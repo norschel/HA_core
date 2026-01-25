@@ -330,6 +330,12 @@
       "evaporator_overheat_temperature": {
         "name": "Evaporator overheat temperature"
       },
+      "exhaust_temperature": {
+        "name": "Exhaust temperature"
+      },
+      "extract_temperature": {
+        "name": "Extract temperature"
+      },
       "filter_hours": {
         "name": "Filter hours"
       },

@@ -428,7 +428,11 @@
           "params": {
             "mode": {
               "constraints": {
-                "enum": ["permanent", "ventilation", "sensorDriven"]
+                "enum": [
+                  "permanent",
+                  "ventilation",
+                  "sensorDriven"
+                ]
               },
               "required": true,
               "type": "string"
@@ -483,7 +487,12 @@
           "params": {
             "level": {
               "constraints": {
-                "enum": ["levelOne", "levelTwo", "levelThree", "levelFour"]
+                "enum": [
+                  "levelOne",
+                  "levelTwo",
+                  "levelThree",
+                  "levelFour"
+                ]
               },
               "required": true,
               "type": "string"
@@ -803,7 +812,12 @@
               "constraints": {
                 "defaultMode": "standby",
                 "maxEntries": 4,
-                "modes": ["levelOne", "levelTwo", "levelThree", "levelFour"],
+                "modes": [
+                  "levelOne",
+                  "levelTwo",
+                  "levelThree",
+                  "levelFour"
+                ],
                 "overlapAllowed": false,
                 "resolution": 10
               },
@@ -1046,6 +1060,50 @@
       },
       "timestamp": "2025-11-05T07:32:48.488Z",
       "uri": "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/#######/gateways/################/devices/0/features/ventilation.sensors.temperature.supply"
+    },
+    {
+      "apiVersion": 1,
+      "commands": {},
+      "deviceId": "0",
+      "feature": "ventilation.sensors.temperature.exhaust",
+      "gatewayId": "################",
+      "isEnabled": true,
+      "isReady": true,
+      "properties": {
+        "status": {
+          "type": "string",
+          "value": "connected"
+        },
+        "value": {
+          "type": "number",
+          "unit": "celsius",
+          "value": 18.5
+        }
+      },
+      "timestamp": "2025-11-05T07:32:48.488Z",
+      "uri": "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/#######/gateways/################/devices/0/features/ventilation.sensors.temperature.exhaust"
+    },
+    {
+      "apiVersion": 1,
+      "commands": {},
+      "deviceId": "0",
+      "feature": "ventilation.sensors.temperature.extract",
+      "gatewayId": "################",
+      "isEnabled": true,
+      "isReady": true,
+      "properties": {
+        "status": {
+          "type": "string",
+          "value": "connected"
+        },
+        "value": {
+          "type": "number",
+          "unit": "celsius",
+          "value": 21.2
+        }
+      },
+      "timestamp": "2025-11-05T07:32:48.488Z",
+      "uri": "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/#######/gateways/################/devices/0/features/ventilation.sensors.temperature.extract"
     },
     {
       "apiVersion": 1,
