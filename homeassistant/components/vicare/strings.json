@@ -402,6 +402,9 @@
       "heating_rod_starts": {
         "name": "Heating rod starts"
       },
+      "heat_recovery_efficiency": {
+        "name": "Heat recovery efficiency"
+      },
       "hotwater_gas_consumption_heating_this_month": {
         "name": "DHW gas consumption this month"
       },

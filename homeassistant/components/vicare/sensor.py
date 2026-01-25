@@ -1117,6 +1117,13 @@ GLOBAL_SENSORS: tuple[ViCareSensorEntityDescription, ...] = (
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
     ),
+    ViCareSensorEntityDescription(
+        key="heat_recovery_efficiency",
+        translation_key="heat_recovery_efficiency",
+        native_unit_of_measurement=PERCENTAGE,
+        value_getter=lambda api: api.getHeatRecoveryEfficiency(),
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
 )
 
 CIRCUIT_SENSORS: tuple[ViCareSensorEntityDescription, ...] = (
