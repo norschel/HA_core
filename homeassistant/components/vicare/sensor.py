@@ -1429,9 +1429,33 @@ GLOBAL_SENSORS: tuple[ViCareSensorEntityDescription, ...] = (
     ViCareSensorEntityDescription(
         key="heat_recovery_efficiency",
         translation_key="heat_recovery_efficiency",
-        native_unit_of_measurement=PERCENTAGE,
+        native_unit_of_measurement=UnitOfRatio.PERCENTAGE,
         value_getter=lambda api: api.getHeatRecoveryEfficiency(),
         state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ViCareSensorEntityDescription(
+        key="ventilation_bypass_position",
+        translation_key="ventilation_bypass_position",
+        native_unit_of_measurement=UnitOfRatio.PERCENTAGE,
+        value_getter=lambda api: api.getBypassPosition(),
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    ViCareSensorEntityDescription(
+        key="ventilation_bypass_operating_mode",
+        translation_key="ventilation_bypass_operating_mode",
+        value_getter=lambda api: api.getBypassOperatingModeValue(),
+    ),
+    ViCareSensorEntityDescription(
+        key="ventilation_bypass_operating_mode_state",
+        translation_key="ventilation_bypass_operating_mode_state",
+        value_getter=lambda api: api.getBypassOperatingModeState(),
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+    ViCareSensorEntityDescription(
+        key="ventilation_bypass_operating_mode_level",
+        translation_key="ventilation_bypass_operating_mode_level",
+        value_getter=lambda api: api.getBypassOperatingModeLevel(),
+        entity_category=EntityCategory.DIAGNOSTIC,
     ),
     ViCareSensorEntityDescription(
         key="holiday_start",

@@ -52,6 +52,7 @@ async def test_all_entities(
             {"type:fhtChannel"}, "vicare/FHTChannel.json", gateway_id="fht_gateway"
         ),
         Fixture({"type:virtual;smartRoomControl"}, "vicare/RoomControl.json"),
+        Fixture({"type:ventilation"}, "vicare/VitoPure.json"),
     ]
     with (
         patch(

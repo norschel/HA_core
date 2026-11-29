@@ -335,6 +335,100 @@
       "apiVersion": 1,
       "commands": {},
       "deviceId": "0",
+      "feature": "ventilation.bypass",
+      "gatewayId": "################",
+      "isEnabled": true,
+      "isReady": true,
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "value": true
+        }
+      },
+      "timestamp": "2025-11-05T07:32:48.488Z",
+      "uri": "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/#######/gateways/################/devices/0/features/ventilation.bypass"
+    },
+    {
+      "apiVersion": 1,
+      "commands": {},
+      "deviceId": "0",
+      "feature": "ventilation.bypass.operating.modes.active",
+      "gatewayId": "################",
+      "isEnabled": true,
+      "isReady": true,
+      "properties": {
+        "level": {
+          "type": "string",
+          "value": "dynamicRegulationMode"
+        },
+        "state": {
+          "type": "string",
+          "value": "automatic"
+        },
+        "value": {
+          "type": "string",
+          "value": "automatic"
+        }
+      },
+      "timestamp": "2025-11-05T07:32:48.488Z",
+      "uri": "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/#######/gateways/################/devices/0/features/ventilation.bypass.operating.modes.active"
+    },
+    {
+      "apiVersion": 1,
+      "commands": {},
+      "deviceId": "0",
+      "feature": "ventilation.bypass.operating.modes.automatic",
+      "gatewayId": "################",
+      "isEnabled": true,
+      "isReady": true,
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "value": true
+        }
+      },
+      "timestamp": "2025-11-05T07:32:48.488Z",
+      "uri": "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/#######/gateways/################/devices/0/features/ventilation.bypass.operating.modes.automatic"
+    },
+    {
+      "apiVersion": 1,
+      "commands": {},
+      "deviceId": "0",
+      "feature": "ventilation.bypass.operating.modes.open",
+      "gatewayId": "################",
+      "isEnabled": true,
+      "isReady": true,
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "value": false
+        }
+      },
+      "timestamp": "2025-11-05T07:32:48.488Z",
+      "uri": "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/#######/gateways/################/devices/0/features/ventilation.bypass.operating.modes.open"
+    },
+    {
+      "apiVersion": 1,
+      "commands": {},
+      "deviceId": "0",
+      "feature": "ventilation.bypass.position",
+      "gatewayId": "################",
+      "isEnabled": true,
+      "isReady": true,
+      "properties": {
+        "value": {
+          "type": "number",
+          "unit": "percent",
+          "value": 0
+        }
+      },
+      "timestamp": "2025-11-05T07:32:48.488Z",
+      "uri": "https://api.viessmann-climatesolutions.com/iot/v2/features/installations/#######/gateways/################/devices/0/features/ventilation.bypass.position"
+    },
+    {
+      "apiVersion": 1,
+      "commands": {},
+      "deviceId": "0",
       "feature": "ventilation.features.co",
       "gatewayId": "################",
       "isEnabled": false,
@@ -450,11 +544,7 @@
           "params": {
             "mode": {
               "constraints": {
-                "enum": [
-                  "permanent",
-                  "ventilation",
-                  "sensorDriven"
-                ]
+                "enum": ["permanent", "ventilation", "sensorDriven"]
               },
               "required": true,
               "type": "string"
@@ -509,12 +599,7 @@
           "params": {
             "level": {
               "constraints": {
-                "enum": [
-                  "levelOne",
-                  "levelTwo",
-                  "levelThree",
-                  "levelFour"
-                ]
+                "enum": ["levelOne", "levelTwo", "levelThree", "levelFour"]
               },
               "required": true,
               "type": "string"
@@ -834,12 +919,7 @@
               "constraints": {
                 "defaultMode": "standby",
                 "maxEntries": 4,
-                "modes": [
-                  "levelOne",
-                  "levelTwo",
-                  "levelThree",
-                  "levelFour"
-                ],
+                "modes": ["levelOne", "levelTwo", "levelThree", "levelFour"],
                 "overlapAllowed": false,
                 "resolution": 10
               },

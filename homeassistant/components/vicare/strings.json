@@ -82,6 +82,15 @@
       "valve": {
         "name": "Valve"
       },
+      "ventilation_bypass": {
+        "name": "Ventilation bypass"
+      },
+      "ventilation_bypass_automatic_mode": {
+        "name": "Ventilation bypass automatic mode"
+      },
+      "ventilation_bypass_open_mode": {
+        "name": "Ventilation bypass open mode"
+      },
       "ventilation_frost_protection": {
         "name": "Ventilation frost protection"
       }
@@ -497,6 +506,9 @@
       "heat_production_heating_today": {
         "name": "Heating heat production today"
       },
+      "heat_recovery_efficiency": {
+        "name": "Heat recovery efficiency"
+      },
       "heating_rod_hours": {
         "name": "Heating rod hours"
       },
@@ -508,9 +520,6 @@
       },
       "heating_rod_starts": {
         "name": "Heating rod starts"
-      },
-      "heat_recovery_efficiency": {
-        "name": "Heat recovery efficiency"
       },
       "holiday_at_home_end": {
         "name": "Holiday at home end"
@@ -716,6 +725,18 @@
       },
       "valve_position": {
         "name": "Valve position"
+      },
+      "ventilation_bypass_operating_mode": {
+        "name": "Ventilation bypass operating mode"
+      },
+      "ventilation_bypass_operating_mode_level": {
+        "name": "Ventilation bypass regulation level"
+      },
+      "ventilation_bypass_operating_mode_state": {
+        "name": "Ventilation bypass operating state"
+      },
+      "ventilation_bypass_position": {
+        "name": "Ventilation bypass position"
       },
       "ventilation_input_volumeflow": {
         "name": "Ventilation input volume flow"
