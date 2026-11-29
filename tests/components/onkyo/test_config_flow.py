@@ -4,6 +4,7 @@ from contextlib import AbstractContextManager, nullcontext
 
 from aioonkyo import ReceiverInfo
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant import config_entries
 from homeassistant.components.onkyo.const import (
@@ -24,8 +25,6 @@ from homeassistant.helpers.service_info.ssdp import (
 )
 
 from . import RECEIVER_INFO, RECEIVER_INFO_2, mock_discovery, setup_integration
-
-from tests.common import MockConfigEntry
 
 
 def _receiver_display_name(receiver_info: ReceiverInfo) -> str:
@@ -507,6 +506,8 @@ async def test_reconfigure_error(
             "component.onkyo.options.step.names.sections.input_sources.data_description.TV",
             "component.onkyo.options.step.names.sections.listening_modes.data.STEREO",
             "component.onkyo.options.step.names.sections.listening_modes.data_description.STEREO",
+            # Legacy service uses media_player domain
+            "component.media_player.services.onkyo_select_hdmi_output.",
         ]
     ],
 )

@@ -1,11 +1,10 @@
 """Test Tuya humidifier platform."""
 
-from __future__ import annotations
-
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 from tuya_sharing import CustomerDevice, Manager
 
@@ -23,10 +22,15 @@ from homeassistant.helpers import entity_registry as er
 
 from . import initialize_entry
 
-from tests.common import MockConfigEntry, snapshot_platform
+
+@pytest.fixture(autouse=True)
+def platform_autouse():
+    """Platform fixture."""
+    with patch("homeassistant.components.tuya.PLATFORMS", [Platform.HUMIDIFIER]):
+        yield
 
 
-@patch("homeassistant.components.tuya.PLATFORMS", [Platform.HUMIDIFIER])
+@pytest.mark.usefixtures("no_quirk")
 async def test_platform_setup_and_discovery(
     hass: HomeAssistant,
     mock_manager: Manager,

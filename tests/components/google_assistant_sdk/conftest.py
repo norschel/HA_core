@@ -6,16 +6,16 @@ from typing import Any
 
 from google.oauth2.credentials import Credentials
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.application_credentials import (
+    DOMAIN as APPLICATION_CREDENTIALS_DOMAIN,
     ClientCredential,
     async_import_client_credential,
 )
 from homeassistant.components.google_assistant_sdk.const import DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-
-from tests.common import MockConfigEntry
 
 type ComponentSetup = Callable[[], Awaitable[None]]
 
@@ -24,10 +24,16 @@ CLIENT_SECRET = "5678"
 ACCESS_TOKEN = "mock-access-token"
 
 
+@pytest.fixture(autouse=True)
+async def setup_homeassistant(hass: HomeAssistant) -> None:
+    """Set up the homeassistant integration, which the conversation agent needs."""
+    assert await async_setup_component(hass, "homeassistant", {})
+
+
 @pytest.fixture
 async def setup_credentials(hass: HomeAssistant) -> None:
     """Fixture to setup credentials."""
-    assert await async_setup_component(hass, "application_credentials", {})
+    assert await async_setup_component(hass, APPLICATION_CREDENTIALS_DOMAIN, {})
     await async_import_client_credential(
         hass,
         DOMAIN,

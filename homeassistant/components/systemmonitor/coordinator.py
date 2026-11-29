@@ -1,15 +1,13 @@
 """DataUpdateCoordinators for the System monitor integration."""
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from datetime import datetime
 import logging
 import os
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, NamedTuple, override
 
 from psutil import Process
-from psutil._common import sbattery, sdiskusage, shwtemp, snetio, snicaddr, sswap
+from psutil._ntuples import sbattery, sdiskusage, shwtemp, snetio, snicaddr, sswap
 import psutil_home_assistant as ha_psutil
 
 from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAIN
@@ -19,10 +17,10 @@ from homeassistant.helpers.update_coordinator import TimestampDataUpdateCoordina
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_PROCESS, PROCESS_ERRORS
+from .util import get_all_pressure_info, read_fan_speed
 
 if TYPE_CHECKING:
     from . import SystemMonitorConfigEntry
-from .util import read_fan_speed
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,7 +29,7 @@ _LOGGER = logging.getLogger(__name__)
 class SensorData:
     """Sensor data."""
 
-    addresses: dict[str, list[snicaddr]]
+    addresses: dict[str, list[snicaddr]] | None
     battery: sbattery | None
     boot_time: datetime
     cpu_percent: float | None
@@ -40,6 +38,7 @@ class SensorData:
     io_counters: dict[str, snetio]
     load: tuple[float, float, float]
     memory: VirtualMemory
+    pressure: dict[str, Any]
     process_fds: dict[str, int]
     processes: list[Process]
     swap: sswap
@@ -73,6 +72,7 @@ class SensorData:
             "io_counters": io_counters,
             "load": str(self.load),
             "memory": str(self.memory),
+            "pressure": self.pressure,
             "process_fds": self.process_fds,
             "processes": str(self.processes),
             "swap": str(self.swap),
@@ -141,11 +141,13 @@ class SystemMonitorCoordinator(TimestampDataUpdateCoordinator[SensorData]):
             ("io_counters", ""): set(),
             ("load", ""): set(),
             ("memory", ""): set(),
+            ("pressure", ""): set(),
             ("processes", ""): set(),
             ("swap", ""): set(),
             ("temperatures", ""): set(),
         }
 
+    @override
     async def _async_update_data(self) -> SensorData:
         """Fetch data."""
         _LOGGER.debug("Update list is: %s", self.update_subscribers)
@@ -173,6 +175,7 @@ class SystemMonitorCoordinator(TimestampDataUpdateCoordinator[SensorData]):
             io_counters=_data["io_counters"],
             load=load,
             memory=_data["memory"],
+            pressure=_data["pressure"],
             process_fds=_data["process_fds"],
             processes=_data["processes"],
             swap=_data["swap"],
@@ -221,7 +224,9 @@ class SystemMonitorCoordinator(TimestampDataUpdateCoordinator[SensorData]):
 
         if self._initial_update:
             # Boot time only needs to refresh on first pass
-            self.boot_time = dt_util.utc_from_timestamp(self._psutil.boot_time())
+            self.boot_time = dt_util.utc_from_timestamp(
+                self._psutil.boot_time(), tz=dt_util.get_default_time_zone()
+            )
             _LOGGER.debug("boot time: %s", self.boot_time)
 
         selected_processes: list[Process] = []
@@ -282,8 +287,15 @@ class SystemMonitorCoordinator(TimestampDataUpdateCoordinator[SensorData]):
             try:
                 battery = self._psutil.sensors_battery()
                 _LOGGER.debug("battery: %s", battery)
+            except (FileNotFoundError, PermissionError) as err:
+                _LOGGER.debug("OS error when accessing battery sensors: %s", err)
             except AttributeError:
                 _LOGGER.debug("OS does not provide battery sensors")
+
+        pressure: dict[str, Any] = {}
+        if self.update_subscribers[("pressure", "")] or self._initial_update:
+            pressure = get_all_pressure_info()
+            _LOGGER.debug("pressure: %s", pressure)
 
         return {
             "addresses": addresses,
@@ -293,6 +305,7 @@ class SystemMonitorCoordinator(TimestampDataUpdateCoordinator[SensorData]):
             "fan_speed": fan_speed,
             "io_counters": io_counters,
             "memory": memory,
+            "pressure": pressure,
             "process_fds": process_fds,
             "processes": selected_processes,
             "swap": swap,

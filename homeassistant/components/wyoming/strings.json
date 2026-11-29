@@ -6,11 +6,18 @@
       "no_services": "No services found at endpoint"
     },
     "error": {
-      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]"
+      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
+      "no_services": "[%key:component::wyoming::config::abort::no_services%]"
     },
     "step": {
       "hassio_confirm": {
-        "description": "Do you want to configure Home Assistant to connect to the Wyoming service provided by the add-on: {addon}?"
+        "description": "Do you want to configure Home Assistant to connect to the Wyoming service provided by the app: {addon}?"
+      },
+      "reconfigure": {
+        "data": {
+          "host": "[%key:common::config_flow::data::host%]",
+          "port": "[%key:common::config_flow::data::port%]"
+        }
       },
       "user": {
         "data": {
@@ -55,6 +62,12 @@
           "preferred": "[%key:component::assist_pipeline::entity::select::pipeline::state::preferred%]"
         }
       },
+      "pipeline_n": {
+        "name": "[%key:component::assist_pipeline::entity::select::pipeline_n::name%]",
+        "state": {
+          "preferred": "[%key:component::assist_pipeline::entity::select::pipeline::state::preferred%]"
+        }
+      },
       "vad_sensitivity": {
         "name": "[%key:component::assist_pipeline::entity::select::vad_sensitivity::name%]",
         "state": {
@@ -68,6 +81,17 @@
       "mute": {
         "name": "Mute"
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Unable to connect to {host}:{port}"
+    },
+    "service_error": {
+      "message": "Error from Wyoming service: {error}"
+    },
+    "update_error": {
+      "message": "Unable to get info from {host}:{port}"
     }
   }
 }

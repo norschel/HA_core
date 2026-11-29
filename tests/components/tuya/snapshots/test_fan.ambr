@@ -1,15 +1,16 @@
 # serializer version: 1
 # name: test_platform_setup_and_discovery[fan.arida_stavern-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', '8u5ftxkt52smougesc')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -39,8 +40,8 @@
 # name: test_platform_setup_and_discovery[fan.arida_stavern-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Arida Stavern ',
-      'supported_features': <FanEntityFeature: 48>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Arida Stavern ',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 48>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.arida_stavern',
@@ -52,18 +53,19 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.bree-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': list([
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: list([
         'sleep',
       ]),
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'ppgdpsq1xaxlyzryjk')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -93,12 +95,12 @@
 # name: test_platform_setup_and_discovery[fan.bree-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Bree',
-      'preset_mode': None,
-      'preset_modes': list([
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Bree',
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: list([
         'sleep',
       ]),
-      'supported_features': <FanEntityFeature: 56>,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 56>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.bree',
@@ -110,16 +112,17 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.ceiling_fan_light_v2-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', '6wxksqu35c61sce9dsf')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -149,13 +152,13 @@
 # name: test_platform_setup_and_discovery[fan.ceiling_fan_light_v2-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'direction': 'forward',
-      'friendly_name': 'ceiling fan/Light v2',
-      'percentage': 21,
-      'percentage_step': 1.0,
-      'preset_mode': None,
-      'preset_modes': None,
-      'supported_features': <FanEntityFeature: 53>,
+      <FanEntityStateAttribute.DIRECTION: 'direction'>: 'forward',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'ceiling fan/Light v2',
+      <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 21,
+      <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 1.0,
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 53>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.ceiling_fan_light_v2',
@@ -167,20 +170,21 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.ceiling_fan_with_light-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': list([
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: list([
         'normal',
         'sleep',
         'nature',
       ]),
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'ijzjlqwmv1blwe0gsf')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -210,17 +214,17 @@
 # name: test_platform_setup_and_discovery[fan.ceiling_fan_with_light-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'direction': 'reverse',
-      'friendly_name': 'Ceiling Fan With Light',
-      'percentage': None,
-      'percentage_step': 16.666666666666668,
-      'preset_mode': 'normal',
-      'preset_modes': list([
+      <FanEntityStateAttribute.DIRECTION: 'direction'>: 'reverse',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Ceiling Fan With Light',
+      <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: None,
+      <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 16.666666666666668,
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: 'normal',
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: list([
         'normal',
         'sleep',
         'nature',
       ]),
-      'supported_features': <FanEntityFeature: 61>,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 61>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.ceiling_fan_with_light',
@@ -230,18 +234,76 @@
     'state': 'on',
   })
 # ---
-# name: test_platform_setup_and_discovery[fan.dehumidifer-entry]
+# name: test_platform_setup_and_discovery[fan.d825a_i-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'giqs1xhsekjelfibsc')]>,
+    'disabled_by': None,
+    'domain': 'fan',
+    'entity_category': None,
+    'entity_id': 'fan.d825a_i',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tuya',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <FanEntityFeature: 49>,
+    'translation_key': None,
+    'unique_id': 'tuya.giqs1xhsekjelfibsc',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_platform_setup_and_discovery[fan.d825a_i-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'D825A I',
+      <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 100,
+      <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 25.0,
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'fan.d825a_i',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_platform_setup_and_discovery[fan.dehumidifer-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'ifzgvpgoodrfw2aksc')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -271,9 +333,9 @@
 # name: test_platform_setup_and_discovery[fan.dehumidifer-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dehumidifer',
-      'preset_modes': None,
-      'supported_features': <FanEntityFeature: 49>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dehumidifer',
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.dehumidifer',
@@ -285,15 +347,16 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.dehumidifier-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', '2myxayqtud9aqbizsc')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -323,8 +386,8 @@
 # name: test_platform_setup_and_discovery[fan.dehumidifier-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Dehumidifier',
-      'supported_features': <FanEntityFeature: 48>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Dehumidifier',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 48>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.dehumidifier',
@@ -336,16 +399,17 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.deshumidificateur_silencieux_omnidry_20l_avec_mode_linge-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'ake0bre784zriw0usc')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -375,12 +439,12 @@
 # name: test_platform_setup_and_discovery[fan.deshumidificateur_silencieux_omnidry_20l_avec_mode_linge-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Déshumidificateur Silencieux OmniDry 20L avec Mode Linge',
-      'percentage': 50,
-      'percentage_step': 50.0,
-      'preset_mode': None,
-      'preset_modes': None,
-      'supported_features': <FanEntityFeature: 49>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Déshumidificateur Silencieux OmniDry 20L avec Mode Linge',
+      <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 50,
+      <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 50.0,
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.deshumidificateur_silencieux_omnidry_20l_avec_mode_linge',
@@ -392,16 +456,17 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.hl400-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'zfHZQ7tZUBxAWjACjk')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -431,12 +496,12 @@
 # name: test_platform_setup_and_discovery[fan.hl400-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL400',
-      'percentage': None,
-      'percentage_step': 33.333333333333336,
-      'preset_mode': None,
-      'preset_modes': None,
-      'supported_features': <FanEntityFeature: 49>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL400',
+      <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: None,
+      <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 33.333333333333336,
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.hl400',
@@ -448,15 +513,16 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.ion1000pro-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'owozxdzgbibizu4sjk')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -486,8 +552,8 @@
 # name: test_platform_setup_and_discovery[fan.ion1000pro-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'ION1000PRO',
-      'supported_features': <FanEntityFeature: 48>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'ION1000PRO',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 48>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.ion1000pro',
@@ -499,20 +565,21 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.kalado_air_purifier-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': list([
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: list([
         'manual',
         'auto',
         'sleep',
       ]),
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'yo2karkjuhzztxsfjk')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -542,14 +609,14 @@
 # name: test_platform_setup_and_discovery[fan.kalado_air_purifier-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Kalado Air Purifier',
-      'preset_mode': 'auto',
-      'preset_modes': list([
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Kalado Air Purifier',
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: 'auto',
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: list([
         'manual',
         'auto',
         'sleep',
       ]),
-      'supported_features': <FanEntityFeature: 56>,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 56>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.kalado_air_purifier',
@@ -561,16 +628,17 @@
 # ---
 # name: test_platform_setup_and_discovery[fan.living_room_dehumidifier-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'g1qorlffoy2iyo9bsc')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -600,12 +668,12 @@
 # name: test_platform_setup_and_discovery[fan.living_room_dehumidifier-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Living room dehumidifier',
-      'percentage': 100,
-      'percentage_step': 50.0,
-      'preset_mode': None,
-      'preset_modes': None,
-      'supported_features': <FanEntityFeature: 49>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Living room dehumidifier',
+      <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 100,
+      <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 50.0,
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: None,
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: None,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 49>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.living_room_dehumidifier',
@@ -615,22 +683,75 @@
     'state': 'off',
   })
 # ---
-# name: test_platform_setup_and_discovery[fan.tower_fan_ca_407g_smart-entry]
+# name: test_platform_setup_and_discovery[fan.tion_breezer_4s-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'preset_modes': list([
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('tuya', '3s3efl3dcfqlyllrqtn')]>,
+    'disabled_by': None,
+    'domain': 'fan',
+    'entity_category': None,
+    'entity_id': 'fan.tion_breezer_4s',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'tuya',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': <FanEntityFeature: 48>,
+    'translation_key': None,
+    'unique_id': 'tuya.3s3efl3dcfqlyllrqtn',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_platform_setup_and_discovery[fan.tion_breezer_4s-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'TION Breezer 4S',
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 48>,
+    }),
+    'context': <ANY>,
+    'entity_id': 'fan.tion_breezer_4s',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_platform_setup_and_discovery[fan.tower_fan_ca_407g_smart-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: list([
         'ordinary',
         'nature',
         'sleep',
       ]),
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tuya', 'lflvu8cazha8af9jsk')]>,
     'disabled_by': None,
     'domain': 'fan',
     'entity_category': None,
@@ -660,17 +781,17 @@
 # name: test_platform_setup_and_discovery[fan.tower_fan_ca_407g_smart-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Tower Fan CA-407G Smart',
-      'oscillating': True,
-      'percentage': 37,
-      'percentage_step': 1.0,
-      'preset_mode': 'ordinary',
-      'preset_modes': list([
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Tower Fan CA-407G Smart',
+      <FanEntityStateAttribute.OSCILLATING: 'oscillating'>: True,
+      <FanEntityStateAttribute.PERCENTAGE: 'percentage'>: 37,
+      <FanEntityStateAttribute.PERCENTAGE_STEP: 'percentage_step'>: 1.0,
+      <FanEntityStateAttribute.PRESET_MODE: 'preset_mode'>: 'ordinary',
+      <FanEntityCapabilityAttribute.PRESET_MODES: 'preset_modes'>: list([
         'ordinary',
         'nature',
         'sleep',
       ]),
-      'supported_features': <FanEntityFeature: 59>,
+      <EntityStateAttribute.SUPPORTED_FEATURES: 'supported_features'>: <FanEntityFeature: 59>,
     }),
     'context': <ANY>,
     'entity_id': 'fan.tower_fan_ca_407g_smart',

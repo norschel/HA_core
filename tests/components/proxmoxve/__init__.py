@@ -1,9 +1,38 @@
 """Tests for Proxmox VE integration."""
 
+from pytest_homeassistant.common import MockConfigEntry, load_json_object_fixture
+
+from homeassistant.components.proxmoxve.const import DOMAIN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
-from tests.common import MockConfigEntry
+# Real response for PVEAuditor on /, with ACLs on VMs outside the mocked cluster
+AUDIT_PERMISSIONS = load_json_object_fixture("access_permissions.json", DOMAIN)
+AUDITOR_PRIVILEGES = AUDIT_PERMISSIONS["/"]
+# The real response grants VM 102 exactly the PVEVMUser role
+PVEVMUSER_PRIVILEGES = AUDIT_PERMISSIONS["/vms/102"]
+
+# Paths Proxmox lists for a role granted on /, each with what / propagates
+ROOT_PROPAGATED_PATHS = [
+    path for path in AUDIT_PERMISSIONS if not path.startswith("/vms/")
+]
+
+MERGED_PERMISSIONS = {
+    **{
+        path: {
+            **AUDITOR_PRIVILEGES,
+            "Sys.Modify": 1,
+            "Sys.PowerMgmt": 1,
+            "VM.PowerMgmt": 1,
+            "VM.Snapshot": 1,
+        }
+        for path in ROOT_PROPAGATED_PATHS
+    },
+    # PVEAuditor on VM 101 replaces the power and snapshot rights from /
+    "/vms/101": AUDITOR_PRIVILEGES,
+}
+
+PVEVMUSER_PERMISSIONS = {"/vms": PVEVMUSER_PRIVILEGES}
 
 
 async def setup_integration(

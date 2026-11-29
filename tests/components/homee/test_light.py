@@ -1,9 +1,11 @@
 """Test homee lights."""
 
+from collections.abc import AsyncGenerator
 from typing import Any
 from unittest.mock import MagicMock, call, patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.light import (
@@ -11,17 +13,20 @@ from homeassistant.components.light import (
     ATTR_COLOR_TEMP_KELVIN,
     ATTR_HS_COLOR,
     DOMAIN as LIGHT_DOMAIN,
-    SERVICE_TOGGLE,
-    SERVICE_TURN_OFF,
-    SERVICE_TURN_ON,
+    LightService,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from . import build_mock_node, setup_integration
 
-from tests.common import MockConfigEntry, snapshot_platform
+
+@pytest.fixture(autouse=True)
+async def platforms() -> AsyncGenerator[None]:
+    """Return the platforms to be loaded for this test."""
+    with patch("homeassistant.components.homee.PLATFORMS", [Platform.LIGHT]):
+        yield
 
 
 def mock_attribute_map(attributes) -> dict:
@@ -74,8 +79,8 @@ async def test_turn_on(
 
     await hass.services.async_call(
         LIGHT_DOMAIN,
-        SERVICE_TURN_ON,
-        {ATTR_ENTITY_ID: "light.test_light_light_1"} | data,
+        LightService.TURN_ON,
+        {TargetKey.ENTITY_ID: "light.test_light_light_1"} | data,
         blocking=True,
     )
     assert mock_homee.set_value.call_args_list == calls
@@ -91,9 +96,9 @@ async def test_turn_off(
 
     await hass.services.async_call(
         LIGHT_DOMAIN,
-        SERVICE_TURN_OFF,
+        LightService.TURN_OFF,
         {
-            ATTR_ENTITY_ID: "light.test_light_light_1",
+            TargetKey.ENTITY_ID: "light.test_light_light_1",
         },
         blocking=True,
     )
@@ -110,9 +115,9 @@ async def test_toggle(
 
     await hass.services.async_call(
         LIGHT_DOMAIN,
-        SERVICE_TOGGLE,
+        LightService.TOGGLE,
         {
-            ATTR_ENTITY_ID: "light.test_light_light_1",
+            TargetKey.ENTITY_ID: "light.test_light_light_1",
         },
         blocking=True,
     )
@@ -127,9 +132,9 @@ async def test_toggle(
 
     await hass.services.async_call(
         LIGHT_DOMAIN,
-        SERVICE_TOGGLE,
+        LightService.TOGGLE,
         {
-            ATTR_ENTITY_ID: "light.test_light_light_1",
+            TargetKey.ENTITY_ID: "light.test_light_light_1",
         },
         blocking=True,
     )
@@ -152,7 +157,6 @@ async def test_light_snapshot(
         mock_homee.nodes[i].attribute_map = mock_attribute_map(
             mock_homee.nodes[i].attributes
         )
-    with patch("homeassistant.components.homee.PLATFORMS", [Platform.LIGHT]):
-        await setup_integration(hass, mock_config_entry)
+    await setup_integration(hass, mock_config_entry)
 
     await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)

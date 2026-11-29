@@ -43,6 +43,9 @@
       "cook_time": {
         "default": "mdi:microwave"
       },
+      "music_sync_sensitivity": {
+        "default": "mdi:microphone-settings"
+      },
       "speaker_setpoint": {
         "default": "mdi:speaker"
       }
@@ -50,6 +53,14 @@
     "select": {
       "laundry_washer_spin_speed": {
         "default": "mdi:reload"
+      },
+      "night_vision": {
+        "default": "mdi:weather-night",
+        "state": {
+          "auto": "mdi:weather-night-partly-cloudy",
+          "off": "mdi:weather-sunny",
+          "on": "mdi:weather-night"
+        }
       },
       "power_level": {
         "default": "mdi:power-settings"
@@ -71,6 +82,9 @@
       "battery_charge_state": {
         "default": "mdi:battery-charging"
       },
+      "battery_quantity": {
+        "default": "mdi:battery-plus-outline"
+      },
       "battery_replacement_description": {
         "default": "mdi:battery-sync-outline"
       },
@@ -82,6 +96,9 @@
       },
       "battery_voltage": {
         "default": "mdi:current-dc"
+      },
+      "commodity_price": {
+        "default": "mdi:cash"
       },
       "contamination_state": {
         "default": "mdi:air-filter"
@@ -102,7 +119,7 @@
         "default": "mdi:home-lightning-bolt"
       },
       "eve_weather_trend": {
-        "default": "mdi:weather",
+        "default": "mdi:weather-cloudy",
         "state": {
           "cloudy": "mdi:weather-cloudy",
           "rainy": "mdi:weather-rainy",
@@ -140,6 +157,9 @@
       "pump_status": {
         "default": "mdi:pump"
       },
+      "radon_concentration": {
+        "default": "mdi:radioactive"
+      },
       "tank_percentage": {
         "default": "mdi:water-boiler"
       },
@@ -151,6 +171,9 @@
       }
     },
     "switch": {
+      "audible_alarm_enabled": {
+        "default": "mdi:bullhorn"
+      },
       "child_lock": {
         "default": "mdi:lock",
         "state": {
@@ -161,6 +184,15 @@
       "evse_charging_switch": {
         "default": "mdi:ev-station"
       },
+      "music_sync": {
+        "default": "mdi:music",
+        "state": {
+          "off": "mdi:music-off"
+        }
+      },
+      "one_touch_locking": {
+        "default": "mdi:gesture-tap-button"
+      },
       "privacy_mode_button": {
         "default": "mdi:shield-lock"
       },
@@ -170,10 +202,34 @@
           "off": "mdi:volume-high",
           "on": "mdi:volume-mute"
         }
+      },
+      "visual_alarm_enabled": {
+        "default": "mdi:alarm-light"
       }
     }
   },
   "services": {
+    "clear_lock_credential": {
+      "service": "mdi:key-remove"
+    },
+    "clear_lock_user": {
+      "service": "mdi:account-remove"
+    },
+    "get_lock_credential_status": {
+      "service": "mdi:key-chain"
+    },
+    "get_lock_info": {
+      "service": "mdi:lock-question"
+    },
+    "get_lock_users": {
+      "service": "mdi:account-multiple"
+    },
+    "set_lock_credential": {
+      "service": "mdi:key-plus"
+    },
+    "set_lock_user": {
+      "service": "mdi:account-lock"
+    },
     "water_heater_boost": {
       "service": "mdi:water-boiler"
     }

@@ -26,11 +26,20 @@
       }
     },
     "sensor": {
+      "charcoal_filter_saturation": {
+        "default": "mdi:air-filter"
+      },
       "core_target_temperature": {
         "default": "mdi:thermometer-probe"
       },
       "core_temperature": {
         "default": "mdi:thermometer-probe"
+      },
+      "degreasing_counter": {
+        "default": "mdi:hydro-power"
+      },
+      "descaling_counter": {
+        "default": "mdi:water-alert-outline"
       },
       "drying_step": {
         "default": "mdi:water-outline"
@@ -43,6 +52,12 @@
       },
       "finish": {
         "default": "mdi:clock-end"
+      },
+      "grease_filter_saturation": {
+        "default": "mdi:air-filter"
+      },
+      "milk_cleaning_counter": {
+        "default": "mdi:pipe"
       },
       "plate": {
         "default": "mdi:circle-outline",

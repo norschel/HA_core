@@ -1,16 +1,13 @@
 """Support for UK Met Office weather service."""
 
-from __future__ import annotations
-
-from datetime import datetime
-from typing import Any, cast
-
-from datapoint.Forecast import Forecast
+from typing import Any, cast, override
 
 from homeassistant.components.weather import (
     ATTR_FORECAST_CONDITION,
+    ATTR_FORECAST_HUMIDITY,
     ATTR_FORECAST_IS_DAYTIME,
     ATTR_FORECAST_NATIVE_APPARENT_TEMP,
+    ATTR_FORECAST_NATIVE_DEW_POINT,
     ATTR_FORECAST_NATIVE_PRESSURE,
     ATTR_FORECAST_NATIVE_TEMP,
     ATTR_FORECAST_NATIVE_TEMP_LOW,
@@ -25,7 +22,6 @@ from homeassistant.components.weather import (
     Forecast as WeatherForecast,
     WeatherEntityFeature,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     UnitOfLength,
     UnitOfPressure,
@@ -35,7 +31,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.update_coordinator import TimestampDataUpdateCoordinator
+from homeassistant.util import dt as dt_util
 
 from . import get_device_info
 from .const import (
@@ -45,39 +41,39 @@ from .const import (
     DAY_FORECAST_ATTRIBUTE_MAP,
     DOMAIN,
     HOURLY_FORECAST_ATTRIBUTE_MAP,
-    METOFFICE_COORDINATES,
-    METOFFICE_DAILY_COORDINATOR,
-    METOFFICE_HOURLY_COORDINATOR,
-    METOFFICE_NAME,
-    METOFFICE_TWICE_DAILY_COORDINATOR,
     NIGHT_FORECAST_ATTRIBUTE_MAP,
+)
+from .coordinator import (
+    MetOfficeConfigEntry,
+    MetOfficeRuntimeData,
+    MetOfficeUpdateCoordinator,
 )
 from .helpers import get_attribute
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: MetOfficeConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the Met Office weather sensor platform."""
     entity_registry = er.async_get(hass)
-    hass_data = hass.data[DOMAIN][entry.entry_id]
+    hass_data = entry.runtime_data
 
     # Remove daily entity from legacy config entries
     if entity_id := entity_registry.async_get_entity_id(
         WEATHER_DOMAIN,
         DOMAIN,
-        f"{hass_data[METOFFICE_COORDINATES]}_daily",
+        f"{hass_data.coordinates}_daily",
     ):
         entity_registry.async_remove(entity_id)
 
     async_add_entities(
         [
             MetOfficeWeather(
-                hass_data[METOFFICE_DAILY_COORDINATOR],
-                hass_data[METOFFICE_HOURLY_COORDINATOR],
-                hass_data[METOFFICE_TWICE_DAILY_COORDINATOR],
+                hass_data.daily_coordinator,
+                hass_data.hourly_coordinator,
+                hass_data.twice_daily_coordinator,
                 hass_data,
             )
         ],
@@ -121,8 +117,12 @@ def _populate_forecast_data(
     weather_code = get_mapped_attribute(ATTR_FORECAST_CONDITION)
     if weather_code is not None:
         forecast[ATTR_FORECAST_CONDITION] = CONDITION_MAP.get(weather_code)
+    forecast[ATTR_FORECAST_HUMIDITY] = get_mapped_attribute(ATTR_FORECAST_HUMIDITY)
     forecast[ATTR_FORECAST_NATIVE_APPARENT_TEMP] = get_mapped_attribute(
         ATTR_FORECAST_NATIVE_APPARENT_TEMP
+    )
+    forecast[ATTR_FORECAST_NATIVE_DEW_POINT] = get_mapped_attribute(
+        ATTR_FORECAST_NATIVE_DEW_POINT
     )
     forecast[ATTR_FORECAST_NATIVE_PRESSURE] = get_mapped_attribute(
         ATTR_FORECAST_NATIVE_PRESSURE
@@ -153,9 +153,9 @@ def _populate_forecast_data(
 
 class MetOfficeWeather(
     CoordinatorWeatherEntity[
-        TimestampDataUpdateCoordinator[Forecast],
-        TimestampDataUpdateCoordinator[Forecast],
-        TimestampDataUpdateCoordinator[Forecast],
+        MetOfficeUpdateCoordinator,
+        MetOfficeUpdateCoordinator,
+        MetOfficeUpdateCoordinator,
     ]
 ):
     """Implementation of a Met Office weather condition."""
@@ -177,10 +177,10 @@ class MetOfficeWeather(
 
     def __init__(
         self,
-        coordinator_daily: TimestampDataUpdateCoordinator[Forecast],
-        coordinator_hourly: TimestampDataUpdateCoordinator[Forecast],
-        coordinator_twice_daily: TimestampDataUpdateCoordinator[Forecast],
-        hass_data: dict[str, Any],
+        coordinator_daily: MetOfficeUpdateCoordinator,
+        coordinator_hourly: MetOfficeUpdateCoordinator,
+        coordinator_twice_daily: MetOfficeUpdateCoordinator,
+        hass_data: MetOfficeRuntimeData,
     ) -> None:
         """Initialise the platform with a data instance."""
         observation_coordinator = coordinator_hourly
@@ -192,11 +192,12 @@ class MetOfficeWeather(
         )
 
         self._attr_device_info = get_device_info(
-            coordinates=hass_data[METOFFICE_COORDINATES], name=hass_data[METOFFICE_NAME]
+            coordinates=hass_data.coordinates, name=hass_data.name
         )
-        self._attr_unique_id = hass_data[METOFFICE_COORDINATES]
+        self._attr_unique_id = hass_data.coordinates
 
     @property
+    @override
     def condition(self) -> str | None:
         """Return the current condition."""
         weather_now = self.coordinator.data.now()
@@ -207,6 +208,7 @@ class MetOfficeWeather(
         return None
 
     @property
+    @override
     def native_temperature(self) -> float | None:
         """Return the platform temperature."""
         weather_now = self.coordinator.data.now()
@@ -214,6 +216,15 @@ class MetOfficeWeather(
         return float(value) if value is not None else None
 
     @property
+    @override
+    def native_apparent_temperature(self) -> float | None:
+        """Return the apparent temperature."""
+        weather_now = self.coordinator.data.now()
+        value = get_attribute(weather_now, "feelsLikeTemperature")
+        return float(value) if value is not None else None
+
+    @property
+    @override
     def native_dew_point(self) -> float | None:
         """Return the dew point."""
         weather_now = self.coordinator.data.now()
@@ -221,6 +232,7 @@ class MetOfficeWeather(
         return float(value) if value is not None else None
 
     @property
+    @override
     def native_pressure(self) -> float | None:
         """Return the mean sea-level pressure."""
         weather_now = self.coordinator.data.now()
@@ -228,6 +240,7 @@ class MetOfficeWeather(
         return float(value) if value is not None else None
 
     @property
+    @override
     def humidity(self) -> float | None:
         """Return the relative humidity."""
         weather_now = self.coordinator.data.now()
@@ -235,6 +248,7 @@ class MetOfficeWeather(
         return float(value) if value is not None else None
 
     @property
+    @override
     def uv_index(self) -> float | None:
         """Return the UV index."""
         weather_now = self.coordinator.data.now()
@@ -242,6 +256,7 @@ class MetOfficeWeather(
         return float(value) if value is not None else None
 
     @property
+    @override
     def native_visibility(self) -> float | None:
         """Return the visibility."""
         weather_now = self.coordinator.data.now()
@@ -249,6 +264,7 @@ class MetOfficeWeather(
         return float(value) if value is not None else None
 
     @property
+    @override
     def native_wind_speed(self) -> float | None:
         """Return the wind speed."""
         weather_now = self.coordinator.data.now()
@@ -256,6 +272,15 @@ class MetOfficeWeather(
         return float(value) if value is not None else None
 
     @property
+    @override
+    def native_wind_gust_speed(self) -> float | None:
+        """Return the wind gust speed."""
+        weather_now = self.coordinator.data.now()
+        value = get_attribute(weather_now, "windGustSpeed10m")
+        return float(value) if value is not None else None
+
+    @property
+    @override
     def wind_bearing(self) -> float | None:
         """Return the wind bearing."""
         weather_now = self.coordinator.data.now()
@@ -263,14 +288,15 @@ class MetOfficeWeather(
         return float(value) if value is not None else None
 
     @callback
+    @override
     def _async_forecast_daily(self) -> list[WeatherForecast] | None:
         """Return the daily forecast in native units."""
         coordinator = cast(
-            TimestampDataUpdateCoordinator[Forecast],
+            MetOfficeUpdateCoordinator,
             self.forecast_coordinators["daily"],
         )
         timesteps = coordinator.data.timesteps
-        start_datetime = datetime.now(tz=timesteps[0]["time"].tzinfo).replace(
+        start_datetime = dt_util.now(time_zone=timesteps[0]["time"].tzinfo).replace(
             hour=0, minute=0, second=0, microsecond=0
         )
         return [
@@ -280,15 +306,16 @@ class MetOfficeWeather(
         ]
 
     @callback
+    @override
     def _async_forecast_hourly(self) -> list[WeatherForecast] | None:
         """Return the hourly forecast in native units."""
         coordinator = cast(
-            TimestampDataUpdateCoordinator[Forecast],
+            MetOfficeUpdateCoordinator,
             self.forecast_coordinators["hourly"],
         )
 
         timesteps = coordinator.data.timesteps
-        start_datetime = datetime.now(tz=timesteps[0]["time"].tzinfo).replace(
+        start_datetime = dt_util.now(time_zone=timesteps[0]["time"].tzinfo).replace(
             minute=0, second=0, microsecond=0
         )
         return [
@@ -298,14 +325,15 @@ class MetOfficeWeather(
         ]
 
     @callback
+    @override
     def _async_forecast_twice_daily(self) -> list[WeatherForecast] | None:
         """Return the twice daily forecast in native units."""
         coordinator = cast(
-            TimestampDataUpdateCoordinator[Forecast],
+            MetOfficeUpdateCoordinator,
             self.forecast_coordinators["twice_daily"],
         )
         timesteps = coordinator.data.timesteps
-        start_datetime = datetime.now(tz=timesteps[0]["time"].tzinfo).replace(
+        start_datetime = dt_util.now(time_zone=timesteps[0]["time"].tzinfo).replace(
             hour=0, minute=0, second=0, microsecond=0
         )
         return [

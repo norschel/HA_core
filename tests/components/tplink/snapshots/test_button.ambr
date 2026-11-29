@@ -1,14 +1,15 @@
 # serializer version: 1
 # name: test_states[button.my_device_pair_new_device-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -38,7 +39,7 @@
 # name: test_states[button.my_device_pair_new_device-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'my_device Pair new device',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'my_device Pair new device',
     }),
     'context': <ANY>,
     'entity_id': 'button.my_device_pair_new_device',
@@ -50,14 +51,15 @@
 # ---
 # name: test_states[button.my_device_pan_left-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -87,7 +89,7 @@
 # name: test_states[button.my_device_pan_left-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'my_device Pan left',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'my_device Pan left',
     }),
     'context': <ANY>,
     'entity_id': 'button.my_device_pan_left',
@@ -99,14 +101,15 @@
 # ---
 # name: test_states[button.my_device_pan_right-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -136,7 +139,7 @@
 # name: test_states[button.my_device_pan_right-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'my_device Pan right',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'my_device Pan right',
     }),
     'context': <ANY>,
     'entity_id': 'button.my_device_pan_right',
@@ -148,14 +151,15 @@
 # ---
 # name: test_states[button.my_device_reset_charging_contacts_consumable-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
     'domain': 'button',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -184,14 +188,15 @@
 # ---
 # name: test_states[button.my_device_reset_filter_consumable-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
     'domain': 'button',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -220,14 +225,15 @@
 # ---
 # name: test_states[button.my_device_reset_main_brush_consumable-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
     'domain': 'button',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -256,14 +262,15 @@
 # ---
 # name: test_states[button.my_device_reset_sensor_consumable-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
     'domain': 'button',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -292,14 +299,15 @@
 # ---
 # name: test_states[button.my_device_reset_side_brush_consumable-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
     'domain': 'button',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -328,14 +336,15 @@
 # ---
 # name: test_states[button.my_device_restart-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
     'domain': 'button',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -364,14 +373,15 @@
 # ---
 # name: test_states[button.my_device_stop_alarm-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -401,7 +411,7 @@
 # name: test_states[button.my_device_stop_alarm-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'my_device Stop alarm',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'my_device Stop alarm',
     }),
     'context': <ANY>,
     'entity_id': 'button.my_device_stop_alarm',
@@ -413,14 +423,15 @@
 # ---
 # name: test_states[button.my_device_test_alarm-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -450,7 +461,7 @@
 # name: test_states[button.my_device_test_alarm-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'my_device Test alarm',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'my_device Test alarm',
     }),
     'context': <ANY>,
     'entity_id': 'button.my_device_test_alarm',
@@ -462,14 +473,15 @@
 # ---
 # name: test_states[button.my_device_tilt_down-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -499,7 +511,7 @@
 # name: test_states[button.my_device_tilt_down-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'my_device Tilt down',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'my_device Tilt down',
     }),
     'context': <ANY>,
     'entity_id': 'button.my_device_tilt_down',
@@ -511,14 +523,15 @@
 # ---
 # name: test_states[button.my_device_tilt_up-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -548,7 +561,7 @@
 # name: test_states[button.my_device_tilt_up-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'my_device Tilt up',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'my_device Tilt up',
     }),
     'context': <ANY>,
     'entity_id': 'button.my_device_tilt_up',
@@ -560,14 +573,15 @@
 # ---
 # name: test_states[button.my_device_unpair_device-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('tplink', '123456789ABCDEFGH')]>,
     'disabled_by': <RegistryEntryDisabler.INTEGRATION: 'integration'>,
     'domain': 'button',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -597,8 +611,8 @@
 # name: test_states[my_device-entry]
   DeviceRegistryEntrySnapshot({
     'area_id': None,
-    'config_entries': <ANY>,
-    'config_entries_subentries': <ANY>,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
     'configuration_url': None,
     'connections': set({
       tuple(
@@ -623,7 +637,6 @@
     'model_id': None,
     'name': 'my_device',
     'name_by_user': None,
-    'primary_config_entry': <ANY>,
     'serial_number': None,
     'sw_version': '1.0.0',
     'via_device_id': None,

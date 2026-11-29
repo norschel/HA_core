@@ -5,6 +5,7 @@ from unittest.mock import Mock, _Call, call, patch
 
 from freezegun.api import FrozenDateTimeFactory
 import pytest
+from pytest_homeassistant.common import async_fire_time_changed, snapshot_platform
 from requests.exceptions import HTTPError
 from syrupy.assertion import SnapshotAssertion
 
@@ -20,9 +21,8 @@ from homeassistant.components.climate import (
     PRESET_BOOST,
     PRESET_COMFORT,
     PRESET_ECO,
-    SERVICE_SET_HVAC_MODE,
-    SERVICE_SET_PRESET_MODE,
-    SERVICE_SET_TEMPERATURE,
+    ClimateService,
+    ClimateServiceArgument,
     HVACMode,
 )
 from homeassistant.components.fritzbox.climate import (
@@ -33,7 +33,7 @@ from homeassistant.components.fritzbox.climate import (
 )
 from homeassistant.components.fritzbox.const import DOMAIN
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE, CONF_DEVICES, Platform
+from homeassistant.const import ATTR_TEMPERATURE, CONF_DEVICES, Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
@@ -46,8 +46,6 @@ from . import (
     setup_config_entry,
 )
 from .const import CONF_FAKE_NAME, MOCK_CONFIG
-
-from tests.common import async_fire_time_changed, snapshot_platform
 
 ENTITY_ID = f"{CLIMATE_DOMAIN}.{CONF_FAKE_NAME}"
 
@@ -155,21 +153,21 @@ async def test_automatic_offset(hass: HomeAssistant, fritz: Mock) -> None:
 async def test_update_error(hass: HomeAssistant, fritz: Mock) -> None:
     """Test update with error."""
     device = FritzDeviceClimateMock()
-    fritz().update_devices.side_effect = HTTPError("Boom")
+    fritz().update_devices.side_effect = ["", HTTPError("Boom"), ""]
     entry = await setup_config_entry(
         hass, MOCK_CONFIG[DOMAIN][CONF_DEVICES][0], ENTITY_ID, device, fritz
     )
-    assert entry.state is ConfigEntryState.SETUP_RETRY
+    assert entry.state is ConfigEntryState.LOADED
 
-    assert fritz().update_devices.call_count == 2
-    assert fritz().login.call_count == 2
+    assert fritz().update_devices.call_count == 1
+    assert fritz().login.call_count == 1
 
-    next_update = dt_util.utcnow() + timedelta(seconds=200)
+    next_update = dt_util.utcnow() + timedelta(seconds=35)
     async_fire_time_changed(hass, next_update)
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert fritz().update_devices.call_count == 4
-    assert fritz().login.call_count == 4
+    assert fritz().update_devices.call_count == 3
+    assert fritz().login.call_count == 2
 
 
 @pytest.mark.parametrize(
@@ -215,8 +213,8 @@ async def test_set_temperature(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_TEMPERATURE,
-        {ATTR_ENTITY_ID: ENTITY_ID, **service_data},
+        ClimateService.SET_TEMPERATURE,
+        {TargetKey.ENTITY_ID: ENTITY_ID, **service_data},
         True,
     )
     assert device.set_target_temperature.call_count == len(
@@ -303,8 +301,8 @@ async def test_set_hvac_mode(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_HVAC_MODE,
-        {ATTR_ENTITY_ID: ENTITY_ID, **service_data},
+        ClimateService.SET_HVAC_MODE,
+        {TargetKey.ENTITY_ID: ENTITY_ID, **service_data},
         True,
     )
 
@@ -344,8 +342,11 @@ async def test_set_preset_mode_comfort(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_PRESET_MODE,
-        {ATTR_ENTITY_ID: ENTITY_ID, ATTR_PRESET_MODE: PRESET_COMFORT},
+        ClimateService.SET_PRESET_MODE,
+        {
+            TargetKey.ENTITY_ID: ENTITY_ID,
+            ClimateServiceArgument.PRESET_MODE: PRESET_COMFORT,
+        },
         True,
     )
     assert device.set_hkr_state.call_count == len(expected_call_args)
@@ -377,8 +378,11 @@ async def test_set_preset_mode_eco(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_PRESET_MODE,
-        {ATTR_ENTITY_ID: ENTITY_ID, ATTR_PRESET_MODE: PRESET_ECO},
+        ClimateService.SET_PRESET_MODE,
+        {
+            TargetKey.ENTITY_ID: ENTITY_ID,
+            ClimateServiceArgument.PRESET_MODE: PRESET_ECO,
+        },
         True,
     )
     assert device.set_hkr_state.call_count == len(expected_call_args)
@@ -399,8 +403,11 @@ async def test_set_preset_mode_boost(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_PRESET_MODE,
-        {ATTR_ENTITY_ID: ENTITY_ID, ATTR_PRESET_MODE: PRESET_BOOST},
+        ClimateService.SET_PRESET_MODE,
+        {
+            TargetKey.ENTITY_ID: ENTITY_ID,
+            ClimateServiceArgument.PRESET_MODE: PRESET_BOOST,
+        },
         True,
     )
     assert device.set_hkr_state.call_count == 1
@@ -442,7 +449,7 @@ async def test_preset_mode_update(hass: HomeAssistant, fritz: Mock) -> None:
     assert state
     assert state.attributes[ATTR_PRESET_MODE] == PRESET_ECO
 
-    # test boost preset
+    # test boost preset by special temp
     device.target_temperature = 127  # special temp from the api
     next_update = dt_util.utcnow() + timedelta(seconds=200)
     async_fire_time_changed(hass, next_update)
@@ -450,6 +457,18 @@ async def test_preset_mode_update(hass: HomeAssistant, fritz: Mock) -> None:
     state = hass.states.get(ENTITY_ID)
 
     assert fritz().update_devices.call_count == 4
+    assert state
+    assert state.attributes[ATTR_PRESET_MODE] == PRESET_BOOST
+
+    # test boost preset by boost_active
+    device.target_temperature = 21
+    device.boost_active = True
+    next_update = dt_util.utcnow() + timedelta(seconds=200)
+    async_fire_time_changed(hass, next_update)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    state = hass.states.get(ENTITY_ID)
+
+    assert fritz().update_devices.call_count == 5
     assert state
     assert state.attributes[ATTR_PRESET_MODE] == PRESET_BOOST
 
@@ -502,12 +521,16 @@ async def test_set_temperature_lock(
 
     with pytest.raises(
         HomeAssistantError,
-        match="Can't change settings while manual access for telephone, app, or user interface is disabled on the device",
+        match=(
+            "Can't change settings while manual access for"
+            " telephone, app, or user interface is disabled"
+            " on the device"
+        ),
     ):
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_TEMPERATURE,
-            {ATTR_ENTITY_ID: ENTITY_ID, **service_data},
+            ClimateService.SET_TEMPERATURE,
+            {TargetKey.ENTITY_ID: ENTITY_ID, **service_data},
             True,
         )
 
@@ -560,12 +583,16 @@ async def test_set_hvac_mode_lock(
 
     with pytest.raises(
         HomeAssistantError,
-        match="Can't change settings while manual access for telephone, app, or user interface is disabled on the device",
+        match=(
+            "Can't change settings while manual access for"
+            " telephone, app, or user interface is disabled"
+            " on the device"
+        ),
     ):
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_HVAC_MODE,
-            {ATTR_ENTITY_ID: ENTITY_ID, **service_data},
+            ClimateService.SET_HVAC_MODE,
+            {TargetKey.ENTITY_ID: ENTITY_ID, **service_data},
             True,
         )
 
@@ -607,22 +634,29 @@ async def test_holidy_summer_mode(
 
     with pytest.raises(
         HomeAssistantError,
-        match="Can't change settings while holiday or summer mode is active on the device",
+        match=(
+            "Can't change settings while holiday or summer mode is active on the device"
+        ),
     ):
         await hass.services.async_call(
             "climate",
-            SERVICE_SET_HVAC_MODE,
-            {"entity_id": ENTITY_ID, ATTR_HVAC_MODE: HVACMode.HEAT},
+            ClimateService.SET_HVAC_MODE,
+            {"entity_id": ENTITY_ID, ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT},
             blocking=True,
         )
     with pytest.raises(
         HomeAssistantError,
-        match="Can't change settings while holiday or summer mode is active on the device",
+        match=(
+            "Can't change settings while holiday or summer mode is active on the device"
+        ),
     ):
         await hass.services.async_call(
             "climate",
-            SERVICE_SET_PRESET_MODE,
-            {"entity_id": ENTITY_ID, ATTR_PRESET_MODE: PRESET_HOLIDAY},
+            ClimateService.SET_PRESET_MODE,
+            {
+                "entity_id": ENTITY_ID,
+                ClimateServiceArgument.PRESET_MODE: PRESET_HOLIDAY,
+            },
             blocking=True,
         )
 
@@ -641,22 +675,26 @@ async def test_holidy_summer_mode(
 
     with pytest.raises(
         HomeAssistantError,
-        match="Can't change settings while holiday or summer mode is active on the device",
+        match=(
+            "Can't change settings while holiday or summer mode is active on the device"
+        ),
     ):
         await hass.services.async_call(
             "climate",
-            SERVICE_SET_HVAC_MODE,
-            {"entity_id": ENTITY_ID, ATTR_HVAC_MODE: HVACMode.HEAT},
+            ClimateService.SET_HVAC_MODE,
+            {"entity_id": ENTITY_ID, ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT},
             blocking=True,
         )
     with pytest.raises(
         HomeAssistantError,
-        match="Can't change settings while holiday or summer mode is active on the device",
+        match=(
+            "Can't change settings while holiday or summer mode is active on the device"
+        ),
     ):
         await hass.services.async_call(
             "climate",
-            SERVICE_SET_PRESET_MODE,
-            {"entity_id": ENTITY_ID, ATTR_PRESET_MODE: PRESET_SUMMER},
+            ClimateService.SET_PRESET_MODE,
+            {"entity_id": ENTITY_ID, ClimateServiceArgument.PRESET_MODE: PRESET_SUMMER},
             blocking=True,
         )
 

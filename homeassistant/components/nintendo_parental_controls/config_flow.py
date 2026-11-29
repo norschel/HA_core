@@ -1,15 +1,13 @@
 """Config flow for the Nintendo Switch parental controls integration."""
 
-from __future__ import annotations
-
 from collections.abc import Mapping
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
+import probatio
 from pynintendoauth.exceptions import HttpException, InvalidSessionTokenException
 from pynintendoparental import Authenticator
 from pynintendoparental.api import Api
-import voluptuous as vol
 
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_API_TOKEN
@@ -27,6 +25,7 @@ class NintendoConfigFlow(ConfigFlow, domain=DOMAIN):
         """Initialize a new config flow instance."""
         self.auth: Authenticator | None = None
 
+    @override
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -41,7 +40,7 @@ class NintendoConfigFlow(ConfigFlow, domain=DOMAIN):
             )
             try:
                 await self.auth.async_complete_login(user_input[CONF_API_TOKEN])
-            except (ValueError, InvalidSessionTokenException, HttpException):
+            except ValueError, InvalidSessionTokenException, HttpException:
                 errors["base"] = "invalid_auth"
             else:
                 if TYPE_CHECKING:
@@ -69,7 +68,9 @@ class NintendoConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             description_placeholders={"link": self.auth.login_url},
-            data_schema=vol.Schema({vol.Required(CONF_API_TOKEN): str}),
+            data_schema=probatio.Schema(
+                {probatio.Required(probatio.Secret(CONF_API_TOKEN)): str}
+            ),
             errors=errors,
         )
 
@@ -90,7 +91,7 @@ class NintendoConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             try:
                 await self.auth.async_complete_login(user_input[CONF_API_TOKEN])
-            except (ValueError, InvalidSessionTokenException, HttpException):
+            except ValueError, InvalidSessionTokenException, HttpException:
                 errors["base"] = "invalid_auth"
             else:
                 return self.async_update_reload_and_abort(
@@ -103,6 +104,8 @@ class NintendoConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="reauth_confirm",
             description_placeholders={"link": self.auth.login_url},
-            data_schema=vol.Schema({vol.Required(CONF_API_TOKEN): str}),
+            data_schema=probatio.Schema(
+                {probatio.Required(probatio.Secret(CONF_API_TOKEN)): str}
+            ),
             errors=errors,
         )

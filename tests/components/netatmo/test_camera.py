@@ -1,24 +1,24 @@
 """The tests for Netatmo camera."""
+
 # Webhook push_types MUST follow exactly Netatmo's naming on products!
 # See https://dev.netatmo.com/apidocumentation
 # e.g. cameras: NACamera, NOC, etc.
-
 from datetime import timedelta
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pyatmo
 import pytest
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_capture_events,
+    async_fire_time_changed,
+)
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components import camera
 from homeassistant.components.camera import CameraState
-from homeassistant.components.netatmo.const import (
-    NETATMO_EVENT,
-    SERVICE_SET_CAMERA_LIGHT,
-    SERVICE_SET_PERSON_AWAY,
-    SERVICE_SET_PERSONS_HOME,
-)
+from homeassistant.components.netatmo.const import NETATMO_EVENT, NetatmoService
 from homeassistant.const import CONF_WEBHOOK_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -31,8 +31,6 @@ from .common import (
     simulate_webhook,
     snapshot_platform_entities,
 )
-
-from tests.common import MockConfigEntry, async_capture_events, async_fire_time_changed
 
 
 async def test_entity(
@@ -54,10 +52,11 @@ async def test_entity(
 
 
 @pytest.mark.parametrize(
-    ("camera_type", "camera_id", "camera_entity"),
+    ("camera_type", "camera_id", "camera_entity", "expected_state"),
     [
-        ("NACamera", "12:34:56:00:f1:62", "camera.hall"),
-        ("NOC", "12:34:56:10:b9:0e", "camera.front"),
+        ("NACamera", "12:34:56:00:f1:62", "camera.hall", "streaming"),
+        ("NOC", "12:34:56:10:b9:0e", "camera.front", "streaming"),
+        ("NDB", "12:34:56:10:f1:66", "camera.netatmo_doorbell", "idle"),
     ],
 )
 async def test_setup_component_with_webhook(
@@ -67,6 +66,7 @@ async def test_setup_component_with_webhook(
     camera_type: str,
     camera_id: str,
     camera_entity: str,
+    expected_state: str,
 ) -> None:
     """Test setup with webhook."""
     with selected_platforms([Platform.CAMERA]):
@@ -78,7 +78,8 @@ async def test_setup_component_with_webhook(
     await hass.async_block_till_done()
 
     # Test on/off camera events
-    assert hass.states.get(camera_entity).state == "streaming"
+    assert hass.states.get(camera_entity).state == expected_state
+    assert hass.states.get(camera_entity).attributes.get("monitoring") is True
     response = {
         "event_type": "off",
         "device_id": camera_id,
@@ -89,6 +90,7 @@ async def test_setup_component_with_webhook(
     await simulate_webhook(hass, webhook_id, response)
 
     assert hass.states.get(camera_entity).state == "idle"
+    assert hass.states.get(camera_entity).attributes.get("monitoring") is False
 
     response = {
         "event_type": "on",
@@ -99,7 +101,8 @@ async def test_setup_component_with_webhook(
     }
     await simulate_webhook(hass, webhook_id, response)
 
-    assert hass.states.get(camera_entity).state == "streaming"
+    assert hass.states.get(camera_entity).state == expected_state
+    assert hass.states.get(camera_entity).attributes.get("monitoring") is True
 
     # Test turn_on/turn_off services
     with patch("pyatmo.home.Home.async_set_state") as mock_set_state:
@@ -210,7 +213,7 @@ async def test_service_set_person_away(
 
     with patch("pyatmo.home.Home.async_set_persons_away") as mock_set_persons_away:
         await hass.services.async_call(
-            "netatmo", SERVICE_SET_PERSON_AWAY, service_data=data
+            "netatmo", NetatmoService.SET_PERSON_AWAY, service_data=data
         )
         await hass.async_block_till_done()
         mock_set_persons_away.assert_called_once_with(
@@ -223,7 +226,7 @@ async def test_service_set_person_away(
 
     with patch("pyatmo.home.Home.async_set_persons_away") as mock_set_persons_away:
         await hass.services.async_call(
-            "netatmo", SERVICE_SET_PERSON_AWAY, service_data=data
+            "netatmo", NetatmoService.SET_PERSON_AWAY, service_data=data
         )
         await hass.async_block_till_done()
         mock_set_persons_away.assert_called_once_with(
@@ -250,13 +253,13 @@ async def test_service_set_person_away_invalid_person(
     with pytest.raises(HomeAssistantError) as excinfo:
         await hass.services.async_call(
             "netatmo",
-            SERVICE_SET_PERSON_AWAY,
+            NetatmoService.SET_PERSON_AWAY,
             service_data=data,
             blocking=True,
         )
     await hass.async_block_till_done()
 
-    assert excinfo.value.args == ("Person(s) not registered ['Batman']",)
+    assert str(excinfo.value) == "Person(s) not registered: Batman"
 
 
 async def test_service_set_persons_home_invalid_person(
@@ -278,13 +281,13 @@ async def test_service_set_persons_home_invalid_person(
     with pytest.raises(HomeAssistantError) as excinfo:
         await hass.services.async_call(
             "netatmo",
-            SERVICE_SET_PERSONS_HOME,
+            NetatmoService.SET_PERSONS_HOME,
             service_data=data,
             blocking=True,
         )
     await hass.async_block_till_done()
 
-    assert excinfo.value.args == ("Person(s) not registered ['Batman']",)
+    assert str(excinfo.value) == "Person(s) not registered: Batman"
 
 
 async def test_service_set_persons_home(
@@ -305,7 +308,7 @@ async def test_service_set_persons_home(
 
     with patch("pyatmo.home.Home.async_set_persons_home") as mock_set_persons_home:
         await hass.services.async_call(
-            "netatmo", SERVICE_SET_PERSONS_HOME, service_data=data
+            "netatmo", NetatmoService.SET_PERSONS_HOME, service_data=data
         )
         await hass.async_block_till_done()
         mock_set_persons_home.assert_called_once_with(
@@ -402,7 +405,7 @@ async def test_service_set_camera_light(
     }
     with patch("pyatmo.home.Home.async_set_state") as mock_set_state:
         await hass.services.async_call(
-            "netatmo", SERVICE_SET_CAMERA_LIGHT, service_data=data
+            "netatmo", NetatmoService.SET_CAMERA_LIGHT, service_data=data
         )
         await hass.async_block_till_done()
         mock_set_state.assert_called_once_with(expected_data)
@@ -430,21 +433,22 @@ async def test_service_set_camera_light_invalid_type(
     ):
         await hass.services.async_call(
             "netatmo",
-            SERVICE_SET_CAMERA_LIGHT,
+            NetatmoService.SET_CAMERA_LIGHT,
             service_data=data,
             blocking=True,
         )
     await hass.async_block_till_done()
 
     mock_set_state.assert_not_called()
-    assert "NACamera <Hall> does not have a floodlight" in excinfo.value.args[0]
+    assert str(excinfo.value) == "NACamera <Hall> does not have a floodlight"
 
 
 @pytest.mark.parametrize(
-    ("camera_type", "camera_id", "camera_entity"),
+    ("camera_type", "camera_id", "camera_entity", "expected_state"),
     [
-        ("NACamera", "12:34:56:00:f1:62", "camera.hall"),
-        ("NOC", "12:34:56:10:b9:0e", "camera.front"),
+        ("NACamera", "12:34:56:00:f1:62", "camera.hall", "streaming"),
+        ("NOC", "12:34:56:10:b9:0e", "camera.front", "streaming"),
+        ("NDB", "12:34:56:10:f1:66", "camera.netatmo_doorbell", "idle"),
     ],
 )
 async def test_camera_reconnect_webhook(
@@ -453,6 +457,7 @@ async def test_camera_reconnect_webhook(
     camera_type: str,
     camera_id: str,
     camera_entity: str,
+    expected_state: str,
 ) -> None:
     """Test webhook event on camera reconnect."""
     fake_post_hits = 0
@@ -467,12 +472,12 @@ async def test_camera_reconnect_webhook(
         patch(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth"
         ) as mock_auth,
-        patch("homeassistant.components.netatmo.data_handler.PLATFORMS", ["camera"]),
+        patch("homeassistant.components.netatmo.coordinator.PLATFORMS", ["camera"]),
         patch(
             "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ),
         patch(
-            "homeassistant.components.netatmo.webhook_generate_url",
+            "homeassistant.components.netatmo.webhook.webhook_generate_url",
         ) as mock_webhook,
     ):
         mock_auth.return_value.async_post_api_request.side_effect = fake_post
@@ -511,7 +516,8 @@ async def test_camera_reconnect_webhook(
         assert fake_post_hits >= calls
 
         # Real camera disconnect
-        assert hass.states.get(camera_entity).state == "streaming"
+        assert hass.states.get(camera_entity).state == expected_state
+        assert hass.states.get(camera_entity).attributes.get("monitoring") is True
         response = {
             "event_type": "disconnection",
             "device_id": camera_id,
@@ -522,6 +528,7 @@ async def test_camera_reconnect_webhook(
         await simulate_webhook(hass, webhook_id, response)
 
         assert hass.states.get(camera_entity).state == "idle"
+        assert hass.states.get(camera_entity).attributes.get("monitoring") is False
 
         response = {
             "event_type": "connection",
@@ -532,7 +539,8 @@ async def test_camera_reconnect_webhook(
         }
         await simulate_webhook(hass, webhook_id, response)
 
-        assert hass.states.get(camera_entity).state == "streaming"
+        assert hass.states.get(camera_entity).state == expected_state
+        assert hass.states.get(camera_entity).attributes.get("monitoring") is True
 
 
 @pytest.mark.parametrize(
@@ -577,12 +585,12 @@ async def test_camera_webhook_consistency(
         patch(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth"
         ) as mock_auth,
-        patch("homeassistant.components.netatmo.data_handler.PLATFORMS", ["camera"]),
+        patch("homeassistant.components.netatmo.coordinator.PLATFORMS", ["camera"]),
         patch(
             "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ),
         patch(
-            "homeassistant.components.netatmo.webhook_generate_url",
+            "homeassistant.components.netatmo.webhook.webhook_generate_url",
         ) as mock_webhook,
     ):
         mock_auth.return_value.async_post_api_request.side_effect = fake_post
@@ -687,7 +695,7 @@ async def test_setup_component_no_devices(
     """Test setup with no devices."""
     fake_post_hits = 0
 
-    async def fake_post_no_data(*args, **kwargs):
+    async def fake_post_no_data(*args: Any, **kwargs: Any):
         """Fake error during requesting backend data."""
         nonlocal fake_post_hits
         fake_post_hits += 1
@@ -697,12 +705,12 @@ async def test_setup_component_no_devices(
         patch(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth"
         ) as mock_auth,
-        patch("homeassistant.components.netatmo.data_handler.PLATFORMS", ["camera"]),
+        patch("homeassistant.components.netatmo.coordinator.PLATFORMS", ["camera"]),
         patch(
             "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ),
         patch(
-            "homeassistant.components.netatmo.webhook_generate_url",
+            "homeassistant.components.netatmo.webhook.webhook_generate_url",
         ),
     ):
         mock_auth.return_value.async_post_api_request.side_effect = fake_post_no_data
@@ -740,12 +748,12 @@ async def test_camera_image_raises_exception(
         patch(
             "homeassistant.components.netatmo.api.AsyncConfigEntryNetatmoAuth"
         ) as mock_auth,
-        patch("homeassistant.components.netatmo.data_handler.PLATFORMS", ["camera"]),
+        patch("homeassistant.components.netatmo.coordinator.PLATFORMS", ["camera"]),
         patch(
             "homeassistant.components.netatmo.async_get_config_entry_implementation",
         ),
         patch(
-            "homeassistant.components.netatmo.webhook_generate_url",
+            "homeassistant.components.netatmo.webhook.webhook_generate_url",
         ),
     ):
         mock_auth.return_value.async_post_api_request.side_effect = fake_post
@@ -761,5 +769,5 @@ async def test_camera_image_raises_exception(
     with pytest.raises(Exception) as excinfo:
         await camera.async_get_image(hass, camera_entity_indoor)
 
-    assert excinfo.value.args == ("Unable to get image",)
+    assert excinfo.value.translation_key == "image_unavailable"
     assert fake_post_hits == 9

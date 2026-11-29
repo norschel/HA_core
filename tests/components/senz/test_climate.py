@@ -2,8 +2,9 @@
 
 from unittest.mock import MagicMock, patch
 
-from httpx import RequestError
+from httpx2 import RequestError
 import pytest
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import (
@@ -17,8 +18,6 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from . import setup_integration
-
-from tests.common import MockConfigEntry, snapshot_platform
 
 TEST_DOMAIN = CLIMATE_DOMAIN
 TEST_ENTITY_ID = "climate.test_room_1"
@@ -52,7 +51,8 @@ async def test_set_target(
     with (
         patch("homeassistant.components.senz.PLATFORMS", [Platform.CLIMATE]),
         patch(
-            "homeassistant.components.senz.Thermostat.manual", return_value=None
+            "homeassistant.components.senz.coordinator.Thermostat.manual",
+            return_value=None,
         ) as mock_manual,
     ):
         await setup_integration(hass, mock_config_entry)
@@ -75,7 +75,7 @@ async def test_set_target_fail(
     with (
         patch("homeassistant.components.senz.PLATFORMS", [Platform.CLIMATE]),
         patch(
-            "homeassistant.components.senz.Thermostat.manual",
+            "homeassistant.components.senz.coordinator.Thermostat.manual",
             side_effect=RequestError("API error"),
         ) as mock_manual,
     ):
@@ -109,10 +109,12 @@ async def test_set_hvac_mode(
     with (
         patch("homeassistant.components.senz.PLATFORMS", [Platform.CLIMATE]),
         patch(
-            "homeassistant.components.senz.Thermostat.manual", return_value=None
+            "homeassistant.components.senz.coordinator.Thermostat.manual",
+            return_value=None,
         ) as mock_manual,
         patch(
-            "homeassistant.components.senz.Thermostat.auto", return_value=None
+            "homeassistant.components.senz.coordinator.Thermostat.auto",
+            return_value=None,
         ) as mock_auto,
     ):
         await setup_integration(hass, mock_config_entry)
@@ -136,7 +138,7 @@ async def test_set_hvac_mode_fail(
     with (
         patch("homeassistant.components.senz.PLATFORMS", [Platform.CLIMATE]),
         patch(
-            "homeassistant.components.senz.Thermostat.manual",
+            "homeassistant.components.senz.coordinator.Thermostat.manual",
             side_effect=RequestError("API error"),
         ) as mock_manual,
     ):

@@ -1,14 +1,16 @@
 """Support for VeSync humidifiers."""
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any, override
 
-from pyvesync.base_devices.vesyncbasedevice import VeSyncBaseDevice
+from pyvesync.base_devices.humidifier_base import VeSyncHumidifier
+from pyvesync.const import DeviceStatus
 
 from homeassistant.components.humidifier import (
     MODE_AUTO,
     MODE_NORMAL,
     MODE_SLEEP,
+    HumidifierDeviceClass,
     HumidifierEntity,
     HumidifierEntityFeature,
 )
@@ -17,6 +19,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .common import is_humidifier
 from .const import (
     VS_DEVICES,
     VS_DISCOVERY,
@@ -51,16 +54,24 @@ async def async_setup_entry(
     coordinator = config_entry.runtime_data
 
     @callback
-    def discover(devices: list[VeSyncBaseDevice]) -> None:
+    def discover(devices: list[VeSyncHumidifier]) -> None:
         """Add new devices to platform."""
-        _setup_entities(devices, async_add_entities, coordinator)
+        _setup_entities(
+            [dev for dev in devices if is_humidifier(dev)],
+            async_add_entities,
+            coordinator,
+        )
 
     config_entry.async_on_unload(
         async_dispatcher_connect(hass, VS_DISCOVERY.format(VS_DEVICES), discover)
     )
 
     _setup_entities(
-        config_entry.runtime_data.manager.devices.humidifiers,
+        [
+            dev
+            for dev in config_entry.runtime_data.manager.devices.humidifiers
+            if is_humidifier(dev)
+        ],
         async_add_entities,
         coordinator,
     )
@@ -68,7 +79,7 @@ async def async_setup_entry(
 
 @callback
 def _setup_entities(
-    devices: list[VeSyncBaseDevice],
+    devices: list[VeSyncHumidifier],
     async_add_entities: AddConfigEntryEntitiesCallback,
     coordinator: VeSyncDataCoordinator,
 ) -> None:
@@ -83,19 +94,21 @@ def _get_ha_mode(vs_mode: str) -> str | None:
     return ha_mode
 
 
-class VeSyncHumidifierHA(VeSyncBaseEntity, HumidifierEntity):
+class VeSyncHumidifierHA(VeSyncBaseEntity[VeSyncHumidifier], HumidifierEntity):
     """Representation of a VeSync humidifier."""
 
-    # The base VeSyncBaseEntity has _attr_has_entity_name and this is to follow the device name
+    # The base VeSyncBaseEntity has _attr_has_entity_name
+    # and this is to follow the device name
     _attr_name = None
 
+    _attr_device_class = HumidifierDeviceClass.HUMIDIFIER
     _attr_supported_features = HumidifierEntityFeature.MODES
 
     _attr_translation_key = "vesync"
 
     def __init__(
         self,
-        device: VeSyncBaseDevice,
+        device: VeSyncHumidifier,
         coordinator: VeSyncDataCoordinator,
     ) -> None:
         """Initialize the VeSyncHumidifierHA device."""
@@ -119,25 +132,33 @@ class VeSyncHumidifierHA(VeSyncBaseEntity, HumidifierEntity):
 
         self._available_modes.sort()
 
-    def _get_vs_mode(self, ha_mode: str) -> str | None:
-        return self._ha_to_vs_mode_map.get(ha_mode)
+    def _get_vs_mode(self, ha_mode: str) -> str:
+        return self._ha_to_vs_mode_map[ha_mode]
 
     @property
+    @override
     def available_modes(self) -> list[str]:
         """Return the available mist modes."""
         return self._available_modes
 
     @property
+    @override
     def current_humidity(self) -> int:
         """Return the current humidity."""
+        if TYPE_CHECKING:
+            assert self.device.state.humidity is not None
         return self.device.state.humidity
 
     @property
+    @override
     def target_humidity(self) -> int:
         """Return the humidity we try to reach."""
+        if TYPE_CHECKING:
+            assert self.device.state.auto_humidity is not None
         return self.device.state.auto_humidity
 
     @property
+    @override
     def mode(self) -> str | None:
         """Get the current preset mode."""
         return (
@@ -146,43 +167,46 @@ class VeSyncHumidifierHA(VeSyncBaseEntity, HumidifierEntity):
             else _get_ha_mode(self.device.state.mode)
         )
 
+    @override
     async def async_set_humidity(self, humidity: int) -> None:
         """Set the target humidity of the device."""
-        if not await self.device.set_humidity(humidity):
-            raise HomeAssistantError(self.device.last_response.message)
+        await self._async_send_command(self.device.set_humidity(humidity))
 
+    @override
     async def async_set_mode(self, mode: str) -> None:
         """Set the mode of the device."""
         if mode not in self.available_modes:
             raise HomeAssistantError(
                 f"Invalid mode {mode}. Available modes: {self.available_modes}"
             )
-        if not await self.device.set_mode(self._get_vs_mode(mode)):
-            raise HomeAssistantError(self.device.last_response.message)
+        set_mode = self._get_vs_mode(mode)
+        if set_mode is None:
+            raise HomeAssistantError(f"Could not map mode {mode} to VeSync mode.")
+        await self._async_send_command(self.device.set_mode(self._get_vs_mode(mode)))
 
         if mode == MODE_SLEEP:
-            # We successfully changed the mode. Consider it a success even if display operation fails.
+            # We successfully changed the mode. Consider it
+            # a success even if display operation fails.
             await self.device.toggle_display(False)
 
         self.async_write_ha_state()
 
+    @override
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the device on."""
-        success = await self.device.turn_on()
-        if not success:
-            raise HomeAssistantError(self.device.last_response.message)
+        await self._async_send_command(self.device.turn_on())
 
         self.async_write_ha_state()
 
+    @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the device off."""
-        success = await self.device.turn_off()
-        if not success:
-            raise HomeAssistantError(self.device.last_response.message)
+        await self._async_send_command(self.device.turn_off())
 
         self.async_write_ha_state()
 
     @property
+    @override
     def is_on(self) -> bool:
         """Return True if device is on."""
-        return self.device.state.device_status == "on"
+        return self.device.state.device_status == DeviceStatus.ON

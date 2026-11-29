@@ -1,16 +1,81 @@
 # serializer version: 1
-# name: test_sensors[sensor.hl_l2340dw_b_w_pages-entry]
+# name: test_sensors[sensor.hl_l2340dw-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'idle',
+        'other',
+        'printing',
+        'warmup',
+      ]),
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': None,
+    'entity_id': 'sensor.hl_l2340dw',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': None,
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
+    'original_icon': None,
+    'original_name': None,
+    'platform': 'brother',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'printer_status',
+    'unique_id': '0123456789_printer_status',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'idle',
+        'other',
+        'printing',
+        'warmup',
+      ]),
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.hl_l2340dw',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'idle',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_b_w_pages-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -40,9 +105,9 @@
 # name: test_sensors[sensor.hl_l2340dw_b_w_pages-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW B/W pages',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW B/W pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.hl_l2340dw_b_w_pages',
@@ -52,22 +117,23 @@
     'state': '709',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_belt_unit_remaining_lifetime-entry]
+# name: test_sensors[sensor.hl_l2340dw_belt_unit_life-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_belt_unit_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_belt_unit_life',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -75,12 +141,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Belt unit remaining lifetime',
+    'object_id_base': 'Belt unit life',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Belt unit remaining lifetime',
+    'original_name': 'Belt unit life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -90,37 +156,38 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_belt_unit_remaining_lifetime-state]
+# name: test_sensors[sensor.hl_l2340dw_belt_unit_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Belt unit remaining lifetime',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Belt unit life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_belt_unit_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_belt_unit_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '97',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_black_drum_page_counter-entry]
+# name: test_sensors[sensor.hl_l2340dw_black_drum_life-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_black_drum_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_black_drum_life',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -128,65 +195,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Black drum page counter',
+    'object_id_base': 'Black drum life',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Black drum page counter',
-    'platform': 'brother',
-    'previous_unique_id': None,
-    'suggested_object_id': None,
-    'supported_features': 0,
-    'translation_key': 'black_drum_page_counter',
-    'unique_id': '0123456789_black_drum_counter',
-    'unit_of_measurement': 'pages',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_black_drum_page_counter-state]
-  StateSnapshot({
-    'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Black drum page counter',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
-    }),
-    'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_black_drum_page_counter',
-    'last_changed': <ANY>,
-    'last_reported': <ANY>,
-    'last_updated': <ANY>,
-    'state': '1611',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_black_drum_remaining_lifetime-entry]
-  EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
-    'area_id': None,
-    'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-    }),
-    'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
-    'device_class': None,
-    'device_id': <ANY>,
-    'disabled_by': None,
-    'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_black_drum_remaining_lifetime',
-    'has_entity_name': True,
-    'hidden_by': None,
-    'icon': None,
-    'id': <ANY>,
-    'labels': set({
-    }),
-    'name': None,
-    'object_id_base': 'Black drum remaining lifetime',
-    'options': dict({
-    }),
-    'original_device_class': None,
-    'original_icon': None,
-    'original_name': 'Black drum remaining lifetime',
+    'original_name': 'Black drum life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -196,37 +210,38 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_black_drum_remaining_lifetime-state]
+# name: test_sensors[sensor.hl_l2340dw_black_drum_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Black drum remaining lifetime',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Black drum life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_black_drum_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_black_drum_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '92',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_black_drum_remaining_pages-entry]
+# name: test_sensors[sensor.hl_l2340dw_black_drum_pages-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_black_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_black_drum_pages',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -234,12 +249,66 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Black drum remaining pages',
+    'object_id_base': 'Black drum pages',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Black drum remaining pages',
+    'original_name': 'Black drum pages',
+    'platform': 'brother',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'black_drum_page_counter',
+    'unique_id': '0123456789_black_drum_counter',
+    'unit_of_measurement': 'pages',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_black_drum_pages-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Black drum pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.hl_l2340dw_black_drum_pages',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '1611',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_black_drum_pages_left-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.hl_l2340dw_black_drum_pages_left',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Black drum pages left',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Black drum pages left',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -249,37 +318,38 @@
     'unit_of_measurement': 'pages',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_black_drum_remaining_pages-state]
+# name: test_sensors[sensor.hl_l2340dw_black_drum_pages_left-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Black drum remaining pages',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Black drum pages left',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_black_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_black_drum_pages_left',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '16389',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_black_toner_remaining-entry]
+# name: test_sensors[sensor.hl_l2340dw_black_toner-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_black_toner_remaining',
+    'entity_category': None,
+    'entity_id': 'sensor.hl_l2340dw_black_toner',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -287,12 +357,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Black toner remaining',
+    'object_id_base': 'Black toner',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Black toner remaining',
+    'original_name': 'Black toner',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -302,15 +372,15 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_black_toner_remaining-state]
+# name: test_sensors[sensor.hl_l2340dw_black_toner-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Black toner remaining',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Black toner',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_black_toner_remaining',
+    'entity_id': 'sensor.hl_l2340dw_black_toner',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
@@ -319,16 +389,17 @@
 # ---
 # name: test_sensors[sensor.hl_l2340dw_color_pages-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
@@ -358,9 +429,9 @@
 # name: test_sensors[sensor.hl_l2340dw_color_pages-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Color pages',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Color pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.hl_l2340dw_color_pages',
@@ -370,22 +441,23 @@
     'state': '902',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_cyan_drum_page_counter-entry]
+# name: test_sensors[sensor.hl_l2340dw_cyan_drum_life-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_cyan_drum_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_cyan_drum_life',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -393,65 +465,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Cyan drum page counter',
+    'object_id_base': 'Cyan drum life',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Cyan drum page counter',
-    'platform': 'brother',
-    'previous_unique_id': None,
-    'suggested_object_id': None,
-    'supported_features': 0,
-    'translation_key': 'cyan_drum_page_counter',
-    'unique_id': '0123456789_cyan_drum_counter',
-    'unit_of_measurement': 'pages',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_cyan_drum_page_counter-state]
-  StateSnapshot({
-    'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Cyan drum page counter',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
-    }),
-    'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_cyan_drum_page_counter',
-    'last_changed': <ANY>,
-    'last_reported': <ANY>,
-    'last_updated': <ANY>,
-    'state': '1611',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_cyan_drum_remaining_lifetime-entry]
-  EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
-    'area_id': None,
-    'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-    }),
-    'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
-    'device_class': None,
-    'device_id': <ANY>,
-    'disabled_by': None,
-    'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_cyan_drum_remaining_lifetime',
-    'has_entity_name': True,
-    'hidden_by': None,
-    'icon': None,
-    'id': <ANY>,
-    'labels': set({
-    }),
-    'name': None,
-    'object_id_base': 'Cyan drum remaining lifetime',
-    'options': dict({
-    }),
-    'original_device_class': None,
-    'original_icon': None,
-    'original_name': 'Cyan drum remaining lifetime',
+    'original_name': 'Cyan drum life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -461,37 +480,38 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_cyan_drum_remaining_lifetime-state]
+# name: test_sensors[sensor.hl_l2340dw_cyan_drum_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Cyan drum remaining lifetime',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Cyan drum life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_cyan_drum_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_cyan_drum_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '92',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_cyan_drum_remaining_pages-entry]
+# name: test_sensors[sensor.hl_l2340dw_cyan_drum_pages-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_cyan_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_cyan_drum_pages',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -499,12 +519,66 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Cyan drum remaining pages',
+    'object_id_base': 'Cyan drum pages',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Cyan drum remaining pages',
+    'original_name': 'Cyan drum pages',
+    'platform': 'brother',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'cyan_drum_page_counter',
+    'unique_id': '0123456789_cyan_drum_counter',
+    'unit_of_measurement': 'pages',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_cyan_drum_pages-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Cyan drum pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.hl_l2340dw_cyan_drum_pages',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '1611',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_cyan_drum_pages_left-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.hl_l2340dw_cyan_drum_pages_left',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Cyan drum pages left',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Cyan drum pages left',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -514,37 +588,38 @@
     'unit_of_measurement': 'pages',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_cyan_drum_remaining_pages-state]
+# name: test_sensors[sensor.hl_l2340dw_cyan_drum_pages_left-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Cyan drum remaining pages',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Cyan drum pages left',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_cyan_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_cyan_drum_pages_left',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '16389',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_cyan_toner_remaining-entry]
+# name: test_sensors[sensor.hl_l2340dw_cyan_toner-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_cyan_toner_remaining',
+    'entity_category': None,
+    'entity_id': 'sensor.hl_l2340dw_cyan_toner',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -552,12 +627,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Cyan toner remaining',
+    'object_id_base': 'Cyan toner',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Cyan toner remaining',
+    'original_name': 'Cyan toner',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -567,37 +642,38 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_cyan_toner_remaining-state]
+# name: test_sensors[sensor.hl_l2340dw_cyan_toner-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Cyan toner remaining',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Cyan toner',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_cyan_toner_remaining',
+    'entity_id': 'sensor.hl_l2340dw_cyan_toner',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '10',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_drum_page_counter-entry]
+# name: test_sensors[sensor.hl_l2340dw_drum_life-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_drum_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_drum_life',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -605,65 +681,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Drum page counter',
+    'object_id_base': 'Drum life',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Drum page counter',
-    'platform': 'brother',
-    'previous_unique_id': None,
-    'suggested_object_id': None,
-    'supported_features': 0,
-    'translation_key': 'drum_page_counter',
-    'unique_id': '0123456789_drum_counter',
-    'unit_of_measurement': 'pages',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_drum_page_counter-state]
-  StateSnapshot({
-    'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Drum page counter',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
-    }),
-    'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_drum_page_counter',
-    'last_changed': <ANY>,
-    'last_reported': <ANY>,
-    'last_updated': <ANY>,
-    'state': '986',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_drum_remaining_lifetime-entry]
-  EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
-    'area_id': None,
-    'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-    }),
-    'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
-    'device_class': None,
-    'device_id': <ANY>,
-    'disabled_by': None,
-    'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_drum_remaining_lifetime',
-    'has_entity_name': True,
-    'hidden_by': None,
-    'icon': None,
-    'id': <ANY>,
-    'labels': set({
-    }),
-    'name': None,
-    'object_id_base': 'Drum remaining lifetime',
-    'options': dict({
-    }),
-    'original_device_class': None,
-    'original_icon': None,
-    'original_name': 'Drum remaining lifetime',
+    'original_name': 'Drum life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -673,37 +696,38 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_drum_remaining_lifetime-state]
+# name: test_sensors[sensor.hl_l2340dw_drum_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Drum remaining lifetime',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Drum life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_drum_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_drum_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '92',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_drum_remaining_pages-entry]
+# name: test_sensors[sensor.hl_l2340dw_drum_pages-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_drum_pages',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -711,12 +735,66 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Drum remaining pages',
+    'object_id_base': 'Drum pages',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Drum remaining pages',
+    'original_name': 'Drum pages',
+    'platform': 'brother',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'drum_page_counter',
+    'unique_id': '0123456789_drum_counter',
+    'unit_of_measurement': 'pages',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_drum_pages-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Drum pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.hl_l2340dw_drum_pages',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '986',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_drum_pages_left-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.hl_l2340dw_drum_pages_left',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Drum pages left',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Drum pages left',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -726,37 +804,38 @@
     'unit_of_measurement': 'pages',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_drum_remaining_pages-state]
+# name: test_sensors[sensor.hl_l2340dw_drum_pages_left-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Drum remaining pages',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Drum pages left',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_drum_pages_left',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '11014',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_duplex_unit_page_counter-entry]
+# name: test_sensors[sensor.hl_l2340dw_duplex_pages-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_duplex_unit_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_duplex_pages',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -764,12 +843,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Duplex unit page counter',
+    'object_id_base': 'Duplex pages',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Duplex unit page counter',
+    'original_name': 'Duplex pages',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -779,37 +858,38 @@
     'unit_of_measurement': 'pages',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_duplex_unit_page_counter-state]
+# name: test_sensors[sensor.hl_l2340dw_duplex_pages-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Duplex unit page counter',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Duplex pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_duplex_unit_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_duplex_pages',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '538',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_fuser_remaining_lifetime-entry]
+# name: test_sensors[sensor.hl_l2340dw_fuser_life-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_fuser_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_fuser_life',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -817,12 +897,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Fuser remaining lifetime',
+    'object_id_base': 'Fuser life',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Fuser remaining lifetime',
+    'original_name': 'Fuser life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -832,35 +912,43 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_fuser_remaining_lifetime-state]
+# name: test_sensors[sensor.hl_l2340dw_fuser_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Fuser remaining lifetime',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Fuser life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_fuser_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_fuser_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '97',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_last_restart-entry]
+# name: test_sensors[sensor.hl_l2340dw_health-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
-    'capabilities': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'down',
+        'running',
+        'testing',
+        'warning',
+      ]),
+    }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_last_restart',
+    'entity_id': 'sensor.hl_l2340dw_health',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -868,51 +956,58 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Last restart',
+    'object_id_base': 'Health',
     'options': dict({
     }),
-    'original_device_class': <SensorDeviceClass.TIMESTAMP: 'timestamp'>,
+    'original_device_class': <SensorDeviceClass.ENUM: 'enum'>,
     'original_icon': None,
-    'original_name': 'Last restart',
+    'original_name': 'Health',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'last_restart',
-    'unique_id': '0123456789_uptime',
+    'translation_key': 'device_status',
+    'unique_id': '0123456789_device_status',
     'unit_of_measurement': None,
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_last_restart-state]
+# name: test_sensors[sensor.hl_l2340dw_health-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'timestamp',
-      'friendly_name': 'HL-L2340DW Last restart',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'enum',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Health',
+      <SensorEntityCapabilityAttribute.OPTIONS: 'options'>: list([
+        'down',
+        'running',
+        'testing',
+        'warning',
+      ]),
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_last_restart',
+    'entity_id': 'sensor.hl_l2340dw_health',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '2024-03-03T15:04:24+00:00',
+    'state': 'running',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_magenta_drum_page_counter-entry]
+# name: test_sensors[sensor.hl_l2340dw_ink_capture_box_life-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_magenta_drum_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_ink_capture_box_life',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -920,52 +1015,53 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Magenta drum page counter',
+    'object_id_base': 'Ink capture box life',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Magenta drum page counter',
+    'original_name': 'Ink capture box life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'magenta_drum_page_counter',
-    'unique_id': '0123456789_magenta_drum_counter',
-    'unit_of_measurement': 'pages',
+    'translation_key': 'ink_capture_box_remaining_life',
+    'unique_id': '0123456789_ink_capture_box_remaining_life',
+    'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_magenta_drum_page_counter-state]
+# name: test_sensors[sensor.hl_l2340dw_ink_capture_box_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Magenta drum page counter',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Ink capture box life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_magenta_drum_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_ink_capture_box_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '1611',
+    'state': '75',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_magenta_drum_remaining_lifetime-entry]
+# name: test_sensors[sensor.hl_l2340dw_magenta_drum_life-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_magenta_drum_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_magenta_drum_life',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -973,12 +1069,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Magenta drum remaining lifetime',
+    'object_id_base': 'Magenta drum life',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Magenta drum remaining lifetime',
+    'original_name': 'Magenta drum life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -988,37 +1084,38 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_magenta_drum_remaining_lifetime-state]
+# name: test_sensors[sensor.hl_l2340dw_magenta_drum_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Magenta drum remaining lifetime',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Magenta drum life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_magenta_drum_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_magenta_drum_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '92',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_magenta_drum_remaining_pages-entry]
+# name: test_sensors[sensor.hl_l2340dw_magenta_drum_pages-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_magenta_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_magenta_drum_pages',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -1026,12 +1123,66 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Magenta drum remaining pages',
+    'object_id_base': 'Magenta drum pages',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Magenta drum remaining pages',
+    'original_name': 'Magenta drum pages',
+    'platform': 'brother',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'magenta_drum_page_counter',
+    'unique_id': '0123456789_magenta_drum_counter',
+    'unit_of_measurement': 'pages',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_magenta_drum_pages-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Magenta drum pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.hl_l2340dw_magenta_drum_pages',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '1611',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_magenta_drum_pages_left-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.hl_l2340dw_magenta_drum_pages_left',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Magenta drum pages left',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Magenta drum pages left',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -1041,37 +1192,38 @@
     'unit_of_measurement': 'pages',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_magenta_drum_remaining_pages-state]
+# name: test_sensors[sensor.hl_l2340dw_magenta_drum_pages_left-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Magenta drum remaining pages',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Magenta drum pages left',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_magenta_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_magenta_drum_pages_left',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '16389',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_magenta_toner_remaining-entry]
+# name: test_sensors[sensor.hl_l2340dw_magenta_toner-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_magenta_toner_remaining',
+    'entity_category': None,
+    'entity_id': 'sensor.hl_l2340dw_magenta_toner',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -1079,12 +1231,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Magenta toner remaining',
+    'object_id_base': 'Magenta toner',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Magenta toner remaining',
+    'original_name': 'Magenta toner',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -1094,141 +1246,36 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_magenta_toner_remaining-state]
+# name: test_sensors[sensor.hl_l2340dw_magenta_toner-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Magenta toner remaining',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Magenta toner',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_magenta_toner_remaining',
+    'entity_id': 'sensor.hl_l2340dw_magenta_toner',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '8',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_page_counter-entry]
+# name: test_sensors[sensor.hl_l2340dw_message-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
-    'area_id': None,
-    'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-    }),
-    'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
-    'device_class': None,
-    'device_id': <ANY>,
-    'disabled_by': None,
-    'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_page_counter',
-    'has_entity_name': True,
-    'hidden_by': None,
-    'icon': None,
-    'id': <ANY>,
-    'labels': set({
-    }),
-    'name': None,
-    'object_id_base': 'Page counter',
-    'options': dict({
-    }),
-    'original_device_class': None,
-    'original_icon': None,
-    'original_name': 'Page counter',
-    'platform': 'brother',
-    'previous_unique_id': None,
-    'suggested_object_id': None,
-    'supported_features': 0,
-    'translation_key': 'page_counter',
-    'unique_id': '0123456789_page_counter',
-    'unit_of_measurement': 'pages',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_page_counter-state]
-  StateSnapshot({
-    'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Page counter',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
-    }),
-    'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_page_counter',
-    'last_changed': <ANY>,
-    'last_reported': <ANY>,
-    'last_updated': <ANY>,
-    'state': '986',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_pf_kit_1_remaining_lifetime-entry]
-  EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
-    'area_id': None,
-    'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-    }),
-    'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
-    'device_class': None,
-    'device_id': <ANY>,
-    'disabled_by': None,
-    'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_pf_kit_1_remaining_lifetime',
-    'has_entity_name': True,
-    'hidden_by': None,
-    'icon': None,
-    'id': <ANY>,
-    'labels': set({
-    }),
-    'name': None,
-    'object_id_base': 'PF Kit 1 remaining lifetime',
-    'options': dict({
-    }),
-    'original_device_class': None,
-    'original_icon': None,
-    'original_name': 'PF Kit 1 remaining lifetime',
-    'platform': 'brother',
-    'previous_unique_id': None,
-    'suggested_object_id': None,
-    'supported_features': 0,
-    'translation_key': 'pf_kit_1_remaining_life',
-    'unique_id': '0123456789_pf_kit_1_remaining_life',
-    'unit_of_measurement': '%',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_pf_kit_1_remaining_lifetime-state]
-  StateSnapshot({
-    'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW PF Kit 1 remaining lifetime',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
-    }),
-    'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_pf_kit_1_remaining_lifetime',
-    'last_changed': <ANY>,
-    'last_reported': <ANY>,
-    'last_updated': <ANY>,
-    'state': '98',
-  })
-# ---
-# name: test_sensors[sensor.hl_l2340dw_status-entry]
-  EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_status',
+    'entity_id': 'sensor.hl_l2340dw_message',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -1236,12 +1283,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Status',
+    'object_id_base': 'Message',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Status',
+    'original_name': 'Message',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -1251,35 +1298,36 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_status-state]
+# name: test_sensors[sensor.hl_l2340dw_message-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Status',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Message',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_status',
+    'entity_id': 'sensor.hl_l2340dw_message',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': 'waiting',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_yellow_drum_page_counter-entry]
+# name: test_sensors[sensor.hl_l2340dw_pf_kit_1_life-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_yellow_drum_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_pf_kit_1_life',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -1287,52 +1335,53 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Yellow drum page counter',
+    'object_id_base': 'PF Kit 1 life',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Yellow drum page counter',
+    'original_name': 'PF Kit 1 life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': 'yellow_drum_page_counter',
-    'unique_id': '0123456789_yellow_drum_counter',
-    'unit_of_measurement': 'pages',
+    'translation_key': 'pf_kit_1_remaining_life',
+    'unique_id': '0123456789_pf_kit_1_remaining_life',
+    'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_yellow_drum_page_counter-state]
+# name: test_sensors[sensor.hl_l2340dw_pf_kit_1_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Yellow drum page counter',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW PF Kit 1 life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_yellow_drum_page_counter',
+    'entity_id': 'sensor.hl_l2340dw_pf_kit_1_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '1611',
+    'state': '98',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_yellow_drum_remaining_lifetime-entry]
+# name: test_sensors[sensor.hl_l2340dw_total_pages-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_yellow_drum_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_total_pages',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -1340,12 +1389,117 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Yellow drum remaining lifetime',
+    'object_id_base': 'Total pages',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Yellow drum remaining lifetime',
+    'original_name': 'Total pages',
+    'platform': 'brother',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'page_counter',
+    'unique_id': '0123456789_page_counter',
+    'unit_of_measurement': 'pages',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_total_pages-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Total pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.hl_l2340dw_total_pages',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '986',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_uptime-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.hl_l2340dw_uptime',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Uptime',
+    'options': dict({
+    }),
+    'original_device_class': <SensorDeviceClass.UPTIME: 'uptime'>,
+    'original_icon': None,
+    'original_name': 'Uptime',
+    'platform': 'brother',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': None,
+    'unique_id': '0123456789_uptime',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_uptime-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'uptime',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Uptime',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.hl_l2340dw_uptime',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '2024-03-03T15:04:24+00:00',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_yellow_drum_life-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.hl_l2340dw_yellow_drum_life',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Yellow drum life',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Yellow drum life',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -1355,37 +1509,38 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_yellow_drum_remaining_lifetime-state]
+# name: test_sensors[sensor.hl_l2340dw_yellow_drum_life-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Yellow drum remaining lifetime',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Yellow drum life',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_yellow_drum_remaining_lifetime',
+    'entity_id': 'sensor.hl_l2340dw_yellow_drum_life',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '92',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_yellow_drum_remaining_pages-entry]
+# name: test_sensors[sensor.hl_l2340dw_yellow_drum_pages-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_yellow_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_yellow_drum_pages',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -1393,12 +1548,66 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Yellow drum remaining pages',
+    'object_id_base': 'Yellow drum pages',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Yellow drum remaining pages',
+    'original_name': 'Yellow drum pages',
+    'platform': 'brother',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'yellow_drum_page_counter',
+    'unique_id': '0123456789_yellow_drum_counter',
+    'unit_of_measurement': 'pages',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_yellow_drum_pages-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Yellow drum pages',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
+    }),
+    'context': <ANY>,
+    'entity_id': 'sensor.hl_l2340dw_yellow_drum_pages',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': '1611',
+  })
+# ---
+# name: test_sensors[sensor.hl_l2340dw_yellow_drum_pages_left-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': dict({
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+    }),
+    'config_entry_id': <ANY>,
+    'config_subentry_id': None,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
+    'disabled_by': None,
+    'domain': 'sensor',
+    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
+    'entity_id': 'sensor.hl_l2340dw_yellow_drum_pages_left',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Yellow drum pages left',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Yellow drum pages left',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -1408,37 +1617,38 @@
     'unit_of_measurement': 'pages',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_yellow_drum_remaining_pages-state]
+# name: test_sensors[sensor.hl_l2340dw_yellow_drum_pages_left-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Yellow drum remaining pages',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': 'pages',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Yellow drum pages left',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'pages',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_yellow_drum_remaining_pages',
+    'entity_id': 'sensor.hl_l2340dw_yellow_drum_pages_left',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
     'state': '16389',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_yellow_toner_remaining-entry]
+# name: test_sensors[sensor.hl_l2340dw_yellow_toner-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('brother', '0123456789')]>,
     'disabled_by': None,
     'domain': 'sensor',
-    'entity_category': <EntityCategory.DIAGNOSTIC: 'diagnostic'>,
-    'entity_id': 'sensor.hl_l2340dw_yellow_toner_remaining',
+    'entity_category': None,
+    'entity_id': 'sensor.hl_l2340dw_yellow_toner',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -1446,12 +1656,12 @@
     'labels': set({
     }),
     'name': None,
-    'object_id_base': 'Yellow toner remaining',
+    'object_id_base': 'Yellow toner',
     'options': dict({
     }),
     'original_device_class': None,
     'original_icon': None,
-    'original_name': 'Yellow toner remaining',
+    'original_name': 'Yellow toner',
     'platform': 'brother',
     'previous_unique_id': None,
     'suggested_object_id': None,
@@ -1461,15 +1671,15 @@
     'unit_of_measurement': '%',
   })
 # ---
-# name: test_sensors[sensor.hl_l2340dw_yellow_toner_remaining-state]
+# name: test_sensors[sensor.hl_l2340dw_yellow_toner-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'HL-L2340DW Yellow toner remaining',
-      'state_class': <SensorStateClass.MEASUREMENT: 'measurement'>,
-      'unit_of_measurement': '%',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'HL-L2340DW Yellow toner',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.MEASUREMENT: 'measurement'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: '%',
     }),
     'context': <ANY>,
-    'entity_id': 'sensor.hl_l2340dw_yellow_toner_remaining',
+    'entity_id': 'sensor.hl_l2340dw_yellow_toner',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,

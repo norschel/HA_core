@@ -1,6 +1,6 @@
 """Support for Qbus cover."""
 
-from typing import Any
+from typing import Any, override
 
 from qbusmqttapi.const import (
     KEY_PROPERTIES_SHUTTER_POSITION,
@@ -10,11 +10,10 @@ from qbusmqttapi.discovery import QbusMqttOutput
 from qbusmqttapi.state import QbusMqttShutterState, StateType
 
 from homeassistant.components.cover import (
-    ATTR_POSITION,
-    ATTR_TILT_POSITION,
     CoverDeviceClass,
     CoverEntity,
     CoverEntityFeature,
+    CoverServiceArgument,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -23,6 +22,8 @@ from .coordinator import QbusConfigEntry
 from .entity import QbusEntity, create_new_entities
 
 PARALLEL_UPDATES = 0
+
+OPEN_TILT_POSITION = 50
 
 
 async def async_setup_entry(
@@ -45,7 +46,7 @@ async def async_setup_entry(
         async_add_entities(entities)
 
     _check_outputs()
-    entry.async_on_unload(coordinator.async_add_listener(_check_outputs))
+    coordinator.async_add_listener(_check_outputs)
 
 
 class QbusCover(QbusEntity, CoverEntity):
@@ -56,6 +57,8 @@ class QbusCover(QbusEntity, CoverEntity):
     _attr_name = None
     _attr_supported_features: CoverEntityFeature
     _attr_device_class = CoverDeviceClass.BLIND
+    _attr_tilt_start_angle = -90
+    _attr_tilt_end_angle = 90
 
     def __init__(self, mqtt_output: QbusMqttOutput) -> None:
         """Initialize cover entity."""
@@ -88,6 +91,7 @@ class QbusCover(QbusEntity, CoverEntity):
         self._target_state: str | None = None
         self._previous_state: str | None = None
 
+    @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
 
@@ -100,6 +104,7 @@ class QbusCover(QbusEntity, CoverEntity):
 
         await self._async_publish_output_state(state)
 
+    @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close the cover."""
 
@@ -115,36 +120,42 @@ class QbusCover(QbusEntity, CoverEntity):
 
         await self._async_publish_output_state(state)
 
+    @override
     async def async_stop_cover(self, **kwargs: Any) -> None:
         """Stop the cover."""
         state = QbusMqttShutterState(id=self._mqtt_output.id, type=StateType.STATE)
         state.write_state("stop")
         await self._async_publish_output_state(state)
 
+    @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
         state = QbusMqttShutterState(id=self._mqtt_output.id, type=StateType.STATE)
-        state.write_position(int(kwargs[ATTR_POSITION]))
+        state.write_position(int(kwargs[CoverServiceArgument.POSITION]))
         await self._async_publish_output_state(state)
 
+    @override
     async def async_open_cover_tilt(self, **kwargs: Any) -> None:
         """Open the cover tilt."""
         state = QbusMqttShutterState(id=self._mqtt_output.id, type=StateType.STATE)
-        state.write_slat_position(50)
+        state.write_slat_position(OPEN_TILT_POSITION)
         await self._async_publish_output_state(state)
 
+    @override
     async def async_close_cover_tilt(self, **kwargs: Any) -> None:
         """Close the cover tilt."""
         state = QbusMqttShutterState(id=self._mqtt_output.id, type=StateType.STATE)
         state.write_slat_position(0)
         await self._async_publish_output_state(state)
 
+    @override
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Move the cover tilt to a specific position."""
         state = QbusMqttShutterState(id=self._mqtt_output.id, type=StateType.STATE)
-        state.write_slat_position(int(kwargs[ATTR_TILT_POSITION]))
+        state.write_slat_position(int(kwargs[CoverServiceArgument.TILT_POSITION]))
         await self._async_publish_output_state(state)
 
+    @override
     async def _handle_state_received(self, state: QbusMqttShutterState) -> None:
         output_state = state.read_state()
         shutter_position = state.read_position()

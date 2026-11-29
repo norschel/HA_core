@@ -1,14 +1,15 @@
 # serializer version: 1
 # name: test_button_states[platforms0][button.hood_stop-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'DummyAppliance_18')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -38,7 +39,7 @@
 # name: test_button_states[platforms0][button.hood_stop-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Hood Stop',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hood Stop',
     }),
     'context': <ANY>,
     'entity_id': 'button.hood_stop',
@@ -50,14 +51,15 @@
 # ---
 # name: test_button_states[platforms0][button.oven_start-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'DummyAppliance_12')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -87,7 +89,7 @@
 # name: test_button_states[platforms0][button.oven_start-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Oven Start',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Oven Start',
     }),
     'context': <ANY>,
     'entity_id': 'button.oven_start',
@@ -99,14 +101,15 @@
 # ---
 # name: test_button_states[platforms0][button.oven_stop-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'DummyAppliance_12')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -136,7 +139,7 @@
 # name: test_button_states[platforms0][button.oven_stop-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Oven Stop',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Oven Stop',
     }),
     'context': <ANY>,
     'entity_id': 'button.oven_stop',
@@ -148,14 +151,15 @@
 # ---
 # name: test_button_states[platforms0][button.washing_machine_pause-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'Dummy_Appliance_3')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -185,7 +189,7 @@
 # name: test_button_states[platforms0][button.washing_machine_pause-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Washing machine Pause',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Washing machine Pause',
     }),
     'context': <ANY>,
     'entity_id': 'button.washing_machine_pause',
@@ -197,14 +201,15 @@
 # ---
 # name: test_button_states[platforms0][button.washing_machine_start-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'Dummy_Appliance_3')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -234,7 +239,7 @@
 # name: test_button_states[platforms0][button.washing_machine_start-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Washing machine Start',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Washing machine Start',
     }),
     'context': <ANY>,
     'entity_id': 'button.washing_machine_start',
@@ -246,14 +251,15 @@
 # ---
 # name: test_button_states[platforms0][button.washing_machine_stop-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'Dummy_Appliance_3')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -283,7 +289,7 @@
 # name: test_button_states[platforms0][button.washing_machine_stop-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Washing machine Stop',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Washing machine Stop',
     }),
     'context': <ANY>,
     'entity_id': 'button.washing_machine_stop',
@@ -295,14 +301,15 @@
 # ---
 # name: test_button_states_api_push[platforms0][button.hood_stop-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'DummyAppliance_18')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -332,7 +339,7 @@
 # name: test_button_states_api_push[platforms0][button.hood_stop-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Hood Stop',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Hood Stop',
     }),
     'context': <ANY>,
     'entity_id': 'button.hood_stop',
@@ -344,14 +351,15 @@
 # ---
 # name: test_button_states_api_push[platforms0][button.oven_start-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'DummyAppliance_12')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -381,7 +389,7 @@
 # name: test_button_states_api_push[platforms0][button.oven_start-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Oven Start',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Oven Start',
     }),
     'context': <ANY>,
     'entity_id': 'button.oven_start',
@@ -393,14 +401,15 @@
 # ---
 # name: test_button_states_api_push[platforms0][button.oven_stop-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'DummyAppliance_12')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -430,7 +439,7 @@
 # name: test_button_states_api_push[platforms0][button.oven_stop-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Oven Stop',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Oven Stop',
     }),
     'context': <ANY>,
     'entity_id': 'button.oven_stop',
@@ -442,14 +451,15 @@
 # ---
 # name: test_button_states_api_push[platforms0][button.washing_machine_pause-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'Dummy_Appliance_3')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -479,7 +489,7 @@
 # name: test_button_states_api_push[platforms0][button.washing_machine_pause-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Washing machine Pause',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Washing machine Pause',
     }),
     'context': <ANY>,
     'entity_id': 'button.washing_machine_pause',
@@ -491,14 +501,15 @@
 # ---
 # name: test_button_states_api_push[platforms0][button.washing_machine_start-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'Dummy_Appliance_3')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -528,7 +539,7 @@
 # name: test_button_states_api_push[platforms0][button.washing_machine_start-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Washing machine Start',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Washing machine Start',
     }),
     'context': <ANY>,
     'entity_id': 'button.washing_machine_start',
@@ -540,14 +551,15 @@
 # ---
 # name: test_button_states_api_push[platforms0][button.washing_machine_stop-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('miele', 'Dummy_Appliance_3')]>,
     'disabled_by': None,
     'domain': 'button',
     'entity_category': None,
@@ -577,7 +589,7 @@
 # name: test_button_states_api_push[platforms0][button.washing_machine_stop-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Washing machine Stop',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Washing machine Stop',
     }),
     'context': <ANY>,
     'entity_id': 'button.washing_machine_stop',

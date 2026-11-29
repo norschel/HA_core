@@ -1,37 +1,51 @@
 """The tests for the InfluxDB component."""
 
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from dataclasses import dataclass
-import datetime
+import datetime as dt
 from http import HTTPStatus
 import logging
+import math
+import threading
+import time
+from typing import Any
 from unittest.mock import ANY, MagicMock, Mock, call, patch
 
+from influxdb_client.client.write_api import SYNCHRONOUS
+import probatio
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components import influxdb
-from homeassistant.components.influxdb.const import DEFAULT_BUCKET
-from homeassistant.const import PERCENTAGE, STATE_OFF, STATE_ON, STATE_STANDBY
+from homeassistant.components.influxdb.const import DEFAULT_BUCKET, DOMAIN
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import (
+    CONF_PATH,
+    EVENT_HOMEASSISTANT_STOP,
+    PERCENTAGE,
+    STATE_OFF,
+    STATE_ON,
+    STATE_STANDBY,
+)
 from homeassistant.core import HomeAssistant, split_entity_id
+from homeassistant.helpers.typing import ConfigType
 from homeassistant.setup import async_setup_component
 
-INFLUX_PATH = "homeassistant.components.influxdb"
-INFLUX_CLIENT_PATH = f"{INFLUX_PATH}.InfluxDBClient"
-BASE_V1_CONFIG = {}
-BASE_V2_CONFIG = {
-    "api_version": influxdb.API_VERSION_2,
-    "organization": "org",
-    "token": "token",
-}
+from . import (
+    BASE_OPTIONS,
+    BASE_V1_CONFIG,
+    BASE_V2_CONFIG,
+    INFLUX_CLIENT_PATH,
+    INFLUX_PATH,
+    _get_write_api_mock_v1,
+    _get_write_api_mock_v2,
+)
 
 
 async def async_wait_for_queue_to_process(hass: HomeAssistant) -> None:
-    """Wait for the queue to be processed.
-
-    In the future we should refactor this away to not have
-    to access hass.data directly.
-    """
-    await hass.async_add_executor_job(hass.data[influxdb.DOMAIN].block_till_done)
+    """Wait for the queue to be processed."""
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    await hass.async_add_executor_job(entry.runtime_data.block_till_done)
 
 
 @dataclass
@@ -40,6 +54,11 @@ class FilterTest:
 
     id: str
     should_pass: bool
+
+
+@pytest.fixture(autouse=True)
+def patch_hass_config(mock_hass_config: None) -> None:
+    """Patch configuration.yaml."""
 
 
 @pytest.fixture(autouse=True)
@@ -82,66 +101,11 @@ def get_mock_call_fixture(request: pytest.FixtureRequest):
     return lambda body, precision=None: call(body, time_precision=precision)
 
 
-def _get_write_api_mock_v1(mock_influx_client):
-    """Return the write api mock for the V1 client."""
-    return mock_influx_client.return_value.write_points
-
-
-def _get_write_api_mock_v2(mock_influx_client):
-    """Return the write api mock for the V2 client."""
-    return mock_influx_client.return_value.write_api.return_value.write
-
-
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api"),
+    ("hass_config", "mock_client", "config_base", "config_ext", "expected_client_args"),
     [
         (
-            influxdb.DEFAULT_API_VERSION,
-            {
-                "api_version": influxdb.DEFAULT_API_VERSION,
-                "username": "user",
-                "password": "password",
-                "verify_ssl": "False",
-            },
-            _get_write_api_mock_v1,
-        ),
-        (
-            influxdb.API_VERSION_2,
-            {
-                "api_version": influxdb.API_VERSION_2,
-                "token": "token",
-                "organization": "organization",
-                "bucket": "bucket",
-            },
-            _get_write_api_mock_v2,
-        ),
-    ],
-    indirect=["mock_client"],
-)
-async def test_setup_config_full(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api
-) -> None:
-    """Test the setup with full configuration."""
-    config = {
-        "influxdb": {
-            "host": "host",
-            "port": 123,
-            "database": "db",
-            "max_retries": 4,
-            "ssl": "False",
-        }
-    }
-    config["influxdb"].update(config_ext)
-
-    assert await async_setup_component(hass, influxdb.DOMAIN, config)
-    await hass.async_block_till_done()
-    assert get_write_api(mock_client).call_count == 1
-
-
-@pytest.mark.parametrize(
-    ("mock_client", "config_base", "config_ext", "expected_client_args"),
-    [
-        (
+            {"influxdb": BASE_OPTIONS},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             {
@@ -154,6 +118,7 @@ async def test_setup_config_full(
             },
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             {
@@ -166,6 +131,7 @@ async def test_setup_config_full(
             },
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             {
@@ -179,6 +145,7 @@ async def test_setup_config_full(
             },
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             {
@@ -191,6 +158,7 @@ async def test_setup_config_full(
             },
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             {
@@ -204,6 +172,7 @@ async def test_setup_config_full(
             },
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             {
@@ -215,6 +184,7 @@ async def test_setup_config_full(
             },
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             {
@@ -226,6 +196,7 @@ async def test_setup_config_full(
             },
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             {
@@ -239,6 +210,7 @@ async def test_setup_config_full(
             },
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             {
@@ -258,94 +230,127 @@ async def test_setup_config_ssl(
     hass: HomeAssistant, mock_client, config_base, config_ext, expected_client_args
 ) -> None:
     """Test the setup with various verify_ssl values."""
-    config = {"influxdb": config_base.copy()}
-    config["influxdb"].update(config_ext)
+    config = config_base.copy()
+    config.update(config_ext)
 
     with (
         patch("os.access", return_value=True),
         patch("os.path.isfile", return_value=True),
     ):
-        assert await async_setup_component(hass, influxdb.DOMAIN, config)
+        mock_entry = MockConfigEntry(domain=DOMAIN, data=config)
+
+        mock_entry.add_to_hass(hass)
+
+        await hass.config_entries.async_setup(mock_entry.entry_id)
         await hass.async_block_till_done()
 
         assert expected_client_args.items() <= mock_client.call_args.kwargs.items()
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api"),
+    ("mock_client", "config_ext", "expected_path"),
     [
-        (influxdb.DEFAULT_API_VERSION, BASE_V1_CONFIG, _get_write_api_mock_v1),
-        (influxdb.API_VERSION_2, BASE_V2_CONFIG, _get_write_api_mock_v2),
+        pytest.param(
+            influxdb.DEFAULT_API_VERSION,
+            {CONF_PATH: "/"},
+            None,
+            id="root_path_excluded",
+        ),
+        pytest.param(
+            influxdb.DEFAULT_API_VERSION,
+            {CONF_PATH: "/custom_path"},
+            "/custom_path",
+            id="custom_path_included",
+        ),
+        pytest.param(
+            influxdb.DEFAULT_API_VERSION,
+            {},
+            None,
+            id="no_path_excluded",
+        ),
     ],
     indirect=["mock_client"],
 )
-async def test_setup_minimal_config(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api
+async def test_setup_config_path(
+    hass: HomeAssistant, mock_client, config_ext: dict, expected_path: str | None
 ) -> None:
-    """Test the setup with minimal configuration and defaults."""
-    config = {"influxdb": {}}
-    config["influxdb"].update(config_ext)
+    """Test that path='/' is not passed to InfluxDBClient, but other paths are."""
+    config = BASE_V1_CONFIG.copy()
+    config.update(config_ext)
 
-    assert await async_setup_component(hass, influxdb.DOMAIN, config)
+    mock_entry = MockConfigEntry(domain=DOMAIN, data=config)
+    mock_entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(mock_entry.entry_id)
     await hass.async_block_till_done()
-    assert get_write_api(mock_client).call_count == 1
+
+    assert mock_client.call_args.kwargs.get(CONF_PATH) == expected_path
+
+
+async def test_invalid_config_schema(hass: HomeAssistant) -> None:
+    """Test that invalid options are rejected in YAML."""
+    with pytest.raises(probatio.Invalid):
+        influxdb.CONFIG_SCHEMA({"influxdb": {"precision": "invalid"}})
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api"),
+    ("hass_config", "mock_client", "config_base"),
     [
-        (influxdb.DEFAULT_API_VERSION, {"username": "user"}, _get_write_api_mock_v1),
-        (
+        pytest.param(
+            {"influxdb": {"host": "host", "port": 123, "precision": "s"}},
             influxdb.DEFAULT_API_VERSION,
-            {"token": "token", "organization": "organization"},
-            _get_write_api_mock_v1,
+            BASE_V1_CONFIG,
+            id="v1",
         ),
-        (
-            influxdb.API_VERSION_2,
-            {"api_version": influxdb.API_VERSION_2},
-            _get_write_api_mock_v2,
-        ),
-        (
-            influxdb.API_VERSION_2,
-            {"api_version": influxdb.API_VERSION_2, "organization": "organization"},
-            _get_write_api_mock_v2,
-        ),
-        (
-            influxdb.API_VERSION_2,
+        pytest.param(
             {
-                "api_version": influxdb.API_VERSION_2,
-                "token": "token",
-                "organization": "organization",
-                "username": "user",
-                "password": "pass",
+                "influxdb": {
+                    "api_version": influxdb.API_VERSION_2,
+                    "token": "token",
+                    "organization": "organization",
+                    "bucket": "bucket",
+                    "precision": "s",
+                }
             },
-            _get_write_api_mock_v2,
+            influxdb.API_VERSION_2,
+            BASE_V2_CONFIG,
+            id="v2",
         ),
     ],
     indirect=["mock_client"],
 )
-async def test_invalid_config(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api
+async def test_removed_connection_keys(
+    hass: HomeAssistant,
+    hass_config: ConfigType,
+    mock_client: MagicMock,
+    config_base: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Test the setup with invalid config or config options specified for wrong version."""
-    config = {"influxdb": {}}
-    config["influxdb"].update(config_ext)
+    """Test that leftover YAML connection keys are logged and ignored."""
+    mock_entry = MockConfigEntry(domain=DOMAIN, data=config_base)
+    mock_entry.add_to_hass(hass)
 
-    assert not await async_setup_component(hass, influxdb.DOMAIN, config)
+    assert await async_setup_component(hass, DOMAIN, hass_config)
+    await hass.async_block_till_done()
+
+    assert mock_entry.state is ConfigEntryState.LOADED
+    for key in hass_config[DOMAIN].keys() - {"precision"}:
+        assert f"The '{key}' option has been removed" in caplog.text
+    assert "The 'precision' option" not in caplog.text
 
 
 async def _setup(
-    hass: HomeAssistant, mock_influx_client, config_ext, get_write_api
+    hass: HomeAssistant, mock_influx_client, config, get_write_api
 ) -> None:
     """Prepare client for next test and return event handler method."""
-    config = {
-        "influxdb": {
-            "host": "host",
-            "exclude": {"entities": ["fake.excluded"], "domains": ["another_fake"]},
-        }
-    }
-    config["influxdb"].update(config_ext)
-    assert await async_setup_component(hass, influxdb.DOMAIN, config)
+    mock_entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=config,
+    )
+
+    mock_entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(mock_entry.entry_id)
     await hass.async_block_till_done()
     # A call is made to the write API during setup to test the connection.
     # Therefore we reset the write API mock here before the test begins.
@@ -353,15 +358,53 @@ async def _setup(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_ext", "get_write_api"),
     [
         (
+            {"influxdb": BASE_OPTIONS},
+            influxdb.DEFAULT_API_VERSION,
+            BASE_V1_CONFIG,
+            _get_write_api_mock_v1,
+        ),
+        (
+            {"influxdb": BASE_OPTIONS},
+            influxdb.API_VERSION_2,
+            BASE_V2_CONFIG,
+            _get_write_api_mock_v2,
+        ),
+    ],
+    indirect=["mock_client"],
+)
+async def test_writer_stopped_on_homeassistant_stop(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    config_ext: dict[str, Any],
+    get_write_api: Callable[[MagicMock], MagicMock],
+) -> None:
+    """Test the writer thread is stopped when Home Assistant stops."""
+    await _setup(hass, mock_client, config_ext, get_write_api)
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    influx_thread = entry.runtime_data
+    assert influx_thread.is_alive()
+
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+
+    assert not influx_thread.is_alive()
+
+
+@pytest.mark.parametrize(
+    ("hass_config", "mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    [
+        (
+            {"influxdb": BASE_OPTIONS},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -393,7 +436,7 @@ async def test_event_listener(
             "battery_level": f"99{PERCENTAGE}",
             "temperature": "20c",
             "last_seen": "Last seen 23 minutes ago",
-            "updated_at": datetime.datetime(2017, 1, 1, 0, 0),
+            "updated_at": dt.datetime(2017, 1, 1, 0, 0),
             "multi_periods": "0.120.240.2023873",
         }
         body = [
@@ -432,15 +475,88 @@ async def test_event_listener(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_ext", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "override_measurement": "state\nlog",
+                    "tags_attributes": ["room"],
+                    "tags": {"site": "first\nfloor"},
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "override_measurement": "state\nlog",
+                    "tags_attributes": ["room"],
+                    "tags": {"site": "first\nfloor"},
+                }
+            },
+            influxdb.API_VERSION_2,
+            BASE_V2_CONFIG,
+            _get_write_api_mock_v2,
+            influxdb.API_VERSION_2,
+        ),
+    ],
+    indirect=["mock_client", "get_mock_call"],
+)
+async def test_event_listener_multiline_strings(
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    config_ext: dict[str, Any],
+    get_write_api: Callable[[MagicMock], MagicMock],
+    get_mock_call: Callable[..., Any],
+) -> None:
+    """Test line breaks in strings are replaced, line protocol has no escape for them."""
+    await _setup(hass, mock_client, config_ext, get_write_api)
+
+    hass.states.async_set(
+        "fake.entity_id",
+        "Avenida de Logroño, 50\n28002 Madrid\r\nEspaña",
+        {"address": "line one\nline two", "room": "living\nroom"},
+    )
+    await hass.async_block_till_done()
+    await async_wait_for_queue_to_process(hass)
+
+    body = [
+        {
+            "measurement": "state log",
+            "tags": {
+                "domain": "fake",
+                "entity_id": "entity_id",
+                "room": "living room",
+                "site": "first floor",
+            },
+            "time": ANY,
+            "fields": {
+                "state": "Avenida de Logroño, 50 28002 Madrid España",
+                "address_str": "line one line two",
+            },
+        }
+    ]
+    write_api = get_write_api(mock_client)
+    assert write_api.call_count == 1
+    assert write_api.call_args == get_mock_call(body)
+
+
+@pytest.mark.parametrize(
+    ("hass_config", "mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    [
+        (
+            {"influxdb": BASE_OPTIONS},
+            influxdb.DEFAULT_API_VERSION,
+            BASE_V1_CONFIG,
+            _get_write_api_mock_v1,
+            influxdb.DEFAULT_API_VERSION,
+        ),
+        (
+            {"influxdb": BASE_OPTIONS},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -479,15 +595,17 @@ async def test_event_listener_no_units(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_ext", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -521,15 +639,17 @@ async def test_event_listener_inf(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_ext", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": BASE_OPTIONS},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -591,15 +711,33 @@ async def execute_filter_test(hass: HomeAssistant, tests, write_api, get_mock_ca
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "exclude": {
+                        "entities": ["fake.denylisted"],
+                        "entity_globs": [],
+                        "domains": [],
+                    }
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "exclude": {
+                        "entities": ["fake.denylisted"],
+                        "entity_globs": [],
+                        "domains": [],
+                    }
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -609,12 +747,14 @@ async def execute_filter_test(hass: HomeAssistant, tests, write_api, get_mock_ca
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_denylist(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant,
+    mock_client,
+    config_base,
+    get_write_api,
+    get_mock_call,
 ) -> None:
     """Test the event listener against a denylist."""
-    config = {"exclude": {"entities": ["fake.denylisted"]}, "include": {}}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
 
     tests = [
@@ -625,15 +765,33 @@ async def test_event_listener_denylist(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "exclude": {
+                        "domains": ["another_fake"],
+                        "entities": [],
+                        "entity_globs": [],
+                    }
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "exclude": {
+                        "domains": ["another_fake"],
+                        "entities": [],
+                        "entity_globs": [],
+                    }
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -643,12 +801,14 @@ async def test_event_listener_denylist(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_denylist_domain(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant,
+    mock_client,
+    config_base,
+    get_write_api,
+    get_mock_call,
 ) -> None:
     """Test the event listener against a domain denylist."""
-    config = {"exclude": {"domains": ["another_fake"]}, "include": {}}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
 
     tests = [
@@ -659,15 +819,33 @@ async def test_event_listener_denylist_domain(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "exclude": {
+                        "entity_globs": ["*.excluded_*"],
+                        "entities": [],
+                        "domains": [],
+                    }
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "exclude": {
+                        "entity_globs": ["*.excluded_*"],
+                        "entities": [],
+                        "domains": [],
+                    }
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -677,12 +855,14 @@ async def test_event_listener_denylist_domain(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_denylist_glob(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant,
+    mock_client,
+    config_base,
+    get_write_api,
+    get_mock_call,
 ) -> None:
     """Test the event listener against a glob denylist."""
-    config = {"exclude": {"entity_globs": ["*.excluded_*"]}, "include": {}}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
 
     tests = [
@@ -693,15 +873,33 @@ async def test_event_listener_denylist_glob(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "include": {
+                        "entities": ["fake.included"],
+                        "entity_globs": [],
+                        "domains": [],
+                    }
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "include": {
+                        "entities": ["fake.included"],
+                        "entity_globs": [],
+                        "domains": [],
+                    }
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -711,12 +909,14 @@ async def test_event_listener_denylist_glob(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_allowlist(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant,
+    mock_client,
+    config_base,
+    get_write_api,
+    get_mock_call,
 ) -> None:
     """Test the event listener against an allowlist."""
-    config = {"include": {"entities": ["fake.included"]}, "exclude": {}}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
 
     tests = [
@@ -727,15 +927,25 @@ async def test_event_listener_allowlist(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "include": {"domains": ["fake"], "entities": [], "entity_globs": []}
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "include": {"domains": ["fake"], "entities": [], "entity_globs": []}
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -745,12 +955,10 @@ async def test_event_listener_allowlist(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_allowlist_domain(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener against a domain allowlist."""
-    config = {"include": {"domains": ["fake"]}, "exclude": {}}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
 
     tests = [
@@ -761,15 +969,33 @@ async def test_event_listener_allowlist_domain(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "include": {
+                        "entity_globs": ["*.included_*"],
+                        "entities": [],
+                        "domains": [],
+                    }
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "include": {
+                        "entity_globs": ["*.included_*"],
+                        "entities": [],
+                        "domains": [],
+                    }
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -779,12 +1005,10 @@ async def test_event_listener_allowlist_domain(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_allowlist_glob(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener against a glob allowlist."""
-    config = {"include": {"entity_globs": ["*.included_*"]}, "exclude": {}}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
 
     tests = [
@@ -795,15 +1019,43 @@ async def test_event_listener_allowlist_glob(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "include": {
+                        "domains": ["fake"],
+                        "entities": ["another_fake.included"],
+                        "entity_globs": ["*.included_*"],
+                    },
+                    "exclude": {
+                        "entities": ["fake.excluded"],
+                        "domains": ["another_fake"],
+                        "entity_globs": ["*.excluded_*"],
+                    },
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "include": {
+                        "domains": ["fake"],
+                        "entities": ["another_fake.included"],
+                        "entity_globs": ["*.included_*"],
+                    },
+                    "exclude": {
+                        "entities": ["fake.excluded"],
+                        "domains": ["another_fake"],
+                        "entity_globs": ["*.excluded_*"],
+                    },
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -813,23 +1065,10 @@ async def test_event_listener_allowlist_glob(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_filtered_allowlist(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener against an allowlist filtered by denylist."""
-    config = {
-        "include": {
-            "domains": ["fake"],
-            "entities": ["another_fake.included"],
-            "entity_globs": "*.included_*",
-        },
-        "exclude": {
-            "entities": ["fake.excluded"],
-            "domains": ["another_fake"],
-            "entity_globs": "*.excluded_*",
-        },
-    }
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
 
     tests = [
@@ -845,15 +1084,43 @@ async def test_event_listener_filtered_allowlist(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "include": {
+                        "entities": ["another_fake.included", "fake.excluded_pass"],
+                        "entity_globs": [],
+                        "domains": [],
+                    },
+                    "exclude": {
+                        "domains": ["another_fake"],
+                        "entity_globs": ["*.excluded_*"],
+                        "entities": [],
+                    },
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "include": {
+                        "entities": ["another_fake.included", "fake.excluded_pass"],
+                        "entity_globs": [],
+                        "domains": [],
+                    },
+                    "exclude": {
+                        "domains": ["another_fake"],
+                        "entity_globs": ["*.excluded_*"],
+                        "entities": [],
+                    },
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -863,15 +1130,10 @@ async def test_event_listener_filtered_allowlist(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_filtered_denylist(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
-    """Test the event listener against a domain/glob denylist with an entity id allowlist."""
-    config = {
-        "include": {"entities": ["another_fake.included", "fake.excluded_pass"]},
-        "exclude": {"domains": ["another_fake"], "entity_globs": "*.excluded_*"},
-    }
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    """Test event listener with domain/glob denylist and entity allowlist."""
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
 
     tests = [
@@ -885,15 +1147,17 @@ async def test_event_listener_filtered_denylist(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_ext", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": {}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": {}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -952,15 +1216,17 @@ async def test_event_listener_invalid_type(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": {"default_measurement": "state"}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": {"default_measurement": "state"}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -970,12 +1236,10 @@ async def test_event_listener_invalid_type(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_default_measurement(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener with a default measurement."""
-    config = {"default_measurement": "state"}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     body = [
         {
             "measurement": "state",
@@ -994,15 +1258,17 @@ async def test_event_listener_default_measurement(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": {"override_measurement": "state"}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": {"override_measurement": "state"}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1012,12 +1278,10 @@ async def test_event_listener_default_measurement(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_unit_of_measurement_field(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener for unit of measurement field."""
-    config = {"override_measurement": "state"}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
 
     attrs = {"unit_of_measurement": "foobars"}
     body = [
@@ -1038,15 +1302,17 @@ async def test_event_listener_unit_of_measurement_field(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": {"tags_attributes": ["friendly_fake"]}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": {"tags_attributes": ["friendly_fake"]}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1056,12 +1322,10 @@ async def test_event_listener_unit_of_measurement_field(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_tags_attributes(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener when some attributes should be tags."""
-    config = {"tags_attributes": ["friendly_fake"]}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
 
     attrs = {"friendly_fake": "tag_str", "field_fake": "field_str"}
     body = [
@@ -1086,15 +1350,41 @@ async def test_event_listener_tags_attributes(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "component_config": {
+                        "sensor.fake_humidity": {"override_measurement": "humidity"}
+                    },
+                    "component_config_glob": {
+                        "binary_sensor.*motion": {"override_measurement": "motion"}
+                    },
+                    "component_config_domain": {
+                        "climate": {"override_measurement": "hvac"}
+                    },
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "component_config": {
+                        "sensor.fake_humidity": {"override_measurement": "humidity"}
+                    },
+                    "component_config_glob": {
+                        "binary_sensor.*motion": {"override_measurement": "motion"}
+                    },
+                    "component_config_domain": {
+                        "climate": {"override_measurement": "hvac"}
+                    },
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1104,20 +1394,10 @@ async def test_event_listener_tags_attributes(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_component_override_measurement(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener with overridden measurements."""
-    config = {
-        "component_config": {
-            "sensor.fake_humidity": {"override_measurement": "humidity"}
-        },
-        "component_config_glob": {
-            "binary_sensor.*motion": {"override_measurement": "motion"}
-        },
-        "component_config_domain": {"climate": {"override_measurement": "hvac"}},
-    }
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
 
     test_components = [
         {"domain": "sensor", "id": "fake_humidity", "res": "humidity"},
@@ -1145,15 +1425,43 @@ async def test_event_listener_component_override_measurement(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "measurement_attr": "domain__device_class",
+                    "component_config": {
+                        "sensor.fake_humidity": {"override_measurement": "humidity"}
+                    },
+                    "component_config_glob": {
+                        "binary_sensor.*motion": {"override_measurement": "motion"}
+                    },
+                    "component_config_domain": {
+                        "climate": {"override_measurement": "hvac"}
+                    },
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "measurement_attr": "domain__device_class",
+                    "component_config": {
+                        "sensor.fake_humidity": {"override_measurement": "humidity"}
+                    },
+                    "component_config_glob": {
+                        "binary_sensor.*motion": {"override_measurement": "motion"}
+                    },
+                    "component_config_domain": {
+                        "climate": {"override_measurement": "hvac"}
+                    },
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1163,21 +1471,10 @@ async def test_event_listener_component_override_measurement(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_component_measurement_attr(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener with a different measurement_attr."""
-    config = {
-        "measurement_attr": "domain__device_class",
-        "component_config": {
-            "sensor.fake_humidity": {"override_measurement": "humidity"}
-        },
-        "component_config_glob": {
-            "binary_sensor.*motion": {"override_measurement": "motion"}
-        },
-        "component_config_domain": {"climate": {"override_measurement": "hvac"}},
-    }
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
 
     test_components = [
         {
@@ -1211,15 +1508,43 @@ async def test_event_listener_component_measurement_attr(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "ignore_attributes": ["ignore"],
+                    "component_config": {
+                        "sensor.fake_humidity": {"ignore_attributes": ["id_ignore"]}
+                    },
+                    "component_config_glob": {
+                        "binary_sensor.*motion": {"ignore_attributes": ["glob_ignore"]}
+                    },
+                    "component_config_domain": {
+                        "climate": {"ignore_attributes": ["domain_ignore"]}
+                    },
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "ignore_attributes": ["ignore"],
+                    "component_config": {
+                        "sensor.fake_humidity": {"ignore_attributes": ["id_ignore"]}
+                    },
+                    "component_config_glob": {
+                        "binary_sensor.*motion": {"ignore_attributes": ["glob_ignore"]}
+                    },
+                    "component_config_domain": {
+                        "climate": {"ignore_attributes": ["domain_ignore"]}
+                    },
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1229,23 +1554,10 @@ async def test_event_listener_component_measurement_attr(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_ignore_attributes(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener with overridden measurements."""
-    config = {
-        "ignore_attributes": ["ignore"],
-        "component_config": {
-            "sensor.fake_humidity": {"ignore_attributes": ["id_ignore"]}
-        },
-        "component_config_glob": {
-            "binary_sensor.*motion": {"ignore_attributes": ["glob_ignore"]}
-        },
-        "component_config_domain": {
-            "climate": {"ignore_attributes": ["domain_ignore"]}
-        },
-    }
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
 
     test_components = [
         {
@@ -1296,15 +1608,35 @@ async def test_event_listener_ignore_attributes(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {
+                "influxdb": {
+                    "component_config": {
+                        "sensor.fake": {"override_measurement": "units"}
+                    },
+                    "component_config_domain": {
+                        "sensor": {"ignore_attributes": ["ignore"]}
+                    },
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {
+                "influxdb": {
+                    "component_config": {
+                        "sensor.fake": {"override_measurement": "units"}
+                    },
+                    "component_config_domain": {
+                        "sensor": {"ignore_attributes": ["ignore"]}
+                    },
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1314,15 +1646,10 @@ async def test_event_listener_ignore_attributes(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_ignore_attributes_overlapping_entities(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener with overridden measurements."""
-    config = {
-        "component_config": {"sensor.fake": {"override_measurement": "units"}},
-        "component_config_domain": {"sensor": {"ignore_attributes": ["ignore"]}},
-    }
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     body = [
         {
             "measurement": "units",
@@ -1342,15 +1669,17 @@ async def test_event_listener_ignore_attributes_overlapping_entities(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_base", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": {"max_retries": 1}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": {"max_retries": 1}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1360,12 +1689,10 @@ async def test_event_listener_ignore_attributes_overlapping_entities(
     indirect=["mock_client", "get_mock_call"],
 )
 async def test_event_listener_scheduled_write(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant, mock_client, config_base, get_write_api, get_mock_call
 ) -> None:
     """Test the event listener retries after a write failure."""
-    config = {"max_retries": 1}
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
     write_api = get_write_api(mock_client)
     write_api.side_effect = OSError("foo")
 
@@ -1388,15 +1715,41 @@ async def test_event_listener_scheduled_write(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client"),
+    [({"influxdb": {}}, influxdb.API_VERSION_2)],
+    indirect=["mock_client"],
+)
+async def test_v2_write_api_is_synchronous(
+    hass: HomeAssistant, mock_client: MagicMock
+) -> None:
+    """Test the V2 write API is synchronous so write errors reach the retry logic."""
+    mock_entry = MockConfigEntry(domain=DOMAIN, data=BASE_V2_CONFIG)
+    mock_entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(mock_entry.entry_id)
+    await hass.async_block_till_done()
+
+    hass.states.async_set("entity.entity_id", 1)
+    await hass.async_block_till_done()
+    await async_wait_for_queue_to_process(hass)
+
+    mock_client.return_value.write_api.assert_called_once_with(
+        write_options=SYNCHRONOUS
+    )
+
+
+@pytest.mark.parametrize(
+    ("hass_config", "mock_client", "config_ext", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": {}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": {}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1428,15 +1781,17 @@ async def test_event_listener_backlog_full(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call"),
+    ("hass_config", "mock_client", "config_ext", "get_write_api", "get_mock_call"),
     [
         (
+            {"influxdb": {}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
             influxdb.DEFAULT_API_VERSION,
         ),
         (
+            {"influxdb": {}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1445,20 +1800,56 @@ async def test_event_listener_backlog_full(
     ],
     indirect=["mock_client", "get_mock_call"],
 )
+@pytest.mark.parametrize(
+    ("attributes", "fields"),
+    [
+        pytest.param(
+            {"value": "value_str"}, {"value__str": "value_str"}, id="state-value"
+        ),
+        pytest.param({"time": 42}, {"time_": 42.0}, id="numeric-time"),
+        pytest.param({"time": "42.5"}, {"time_": 42.5}, id="numeric-string-time"),
+        pytest.param(
+            {"time": "2026-09-28T08:10:53.050Z"},
+            {
+                "time_str": "2026-09-28T08:10:53.050Z",
+                "time_": 20260928081053.05,
+            },
+            id="timestamp-time",
+        ),
+        pytest.param({"time": "unknown"}, {"time_str": "unknown"}, id="string-time"),
+        pytest.param({"time": math.inf}, {}, id="nonfinite-time"),
+        pytest.param(
+            {"time_": 84, "time": 42},
+            {"time_": 84.0, "time__": 42.0},
+            id="reserved-name-conflict",
+        ),
+        pytest.param(
+            {"time": 42, "time_": 84},
+            {"time_": 84.0, "time__": 42.0},
+            id="renamed-field-conflict",
+        ),
+    ],
+)
 async def test_event_listener_attribute_name_conflict(
-    hass: HomeAssistant, mock_client, config_ext, get_write_api, get_mock_call
+    hass: HomeAssistant,
+    mock_client: MagicMock,
+    config_ext: dict[str, Any],
+    get_write_api: Callable[[MagicMock], MagicMock],
+    get_mock_call: Callable[..., Any],
+    attributes: dict[str, Any],
+    fields: dict[str, Any],
 ) -> None:
-    """Test the event listener when an attribute conflicts with another field."""
+    """Test attributes that conflict with an existing or reserved field name."""
     await _setup(hass, mock_client, config_ext, get_write_api)
     body = [
         {
             "measurement": "fake.something",
             "tags": {"domain": "fake", "entity_id": "something"},
             "time": ANY,
-            "fields": {"value": 1, "value__str": "value_str"},
+            "fields": {"value": 1, **fields},
         }
     ]
-    hass.states.async_set("fake.something", 1, {"value": "value_str"})
+    hass.states.async_set("fake.something", 1, attributes)
     await hass.async_block_till_done()
     await async_wait_for_queue_to_process(hass)
 
@@ -1468,9 +1859,17 @@ async def test_event_listener_attribute_name_conflict(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call", "test_exception"),
+    (
+        "hass_config",
+        "mock_client",
+        "config_base",
+        "get_write_api",
+        "get_mock_call",
+        "test_exception",
+    ),
     [
         (
+            {"influxdb": {}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
@@ -1478,6 +1877,7 @@ async def test_event_listener_attribute_name_conflict(
             ConnectionError("fail"),
         ),
         (
+            {"influxdb": {}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
@@ -1485,6 +1885,7 @@ async def test_event_listener_attribute_name_conflict(
             influxdb.exceptions.InfluxDBClientError("fail"),
         ),
         (
+            {"influxdb": {}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
@@ -1492,6 +1893,7 @@ async def test_event_listener_attribute_name_conflict(
             influxdb.exceptions.InfluxDBServerError("fail"),
         ),
         (
+            {"influxdb": {}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1499,6 +1901,7 @@ async def test_event_listener_attribute_name_conflict(
             ConnectionError("fail"),
         ),
         (
+            {"influxdb": {}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1512,7 +1915,7 @@ async def test_connection_failure_on_startup(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
     mock_client,
-    config_ext,
+    config_base,
     get_write_api,
     get_mock_call,
     test_exception,
@@ -1520,23 +1923,32 @@ async def test_connection_failure_on_startup(
     """Test the event listener when it fails to connect to Influx on startup."""
     write_api = get_write_api(mock_client)
     write_api.side_effect = test_exception
-    config = {"influxdb": config_ext}
 
-    with patch(f"{INFLUX_PATH}.event_helper") as event_helper:
-        assert await async_setup_component(hass, influxdb.DOMAIN, config)
-        await hass.async_block_till_done()
+    mock_entry = MockConfigEntry(
+        domain=DOMAIN,
+        data=config_base,
+    )
 
-        assert (
-            len([record for record in caplog.records if record.levelname == "ERROR"])
-            == 1
-        )
-        event_helper.call_later.assert_called_once()
+    mock_entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(mock_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert mock_entry.state is ConfigEntryState.SETUP_RETRY
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call", "test_exception"),
+    (
+        "hass_config",
+        "mock_client",
+        "config_ext",
+        "get_write_api",
+        "get_mock_call",
+        "test_exception",
+    ),
     [
         (
+            {"influxdb": {}},
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
@@ -1546,6 +1958,7 @@ async def test_connection_failure_on_startup(
             ),
         ),
         (
+            {"influxdb": {}},
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1607,9 +2020,21 @@ async def test_invalid_inputs_error(
 
 
 @pytest.mark.parametrize(
-    ("mock_client", "config_ext", "get_write_api", "get_mock_call", "precision"),
+    (
+        "hass_config",
+        "mock_client",
+        "config_base",
+        "get_write_api",
+        "get_mock_call",
+        "precision",
+    ),
     [
         (
+            {
+                "influxdb": {
+                    "precision": "ns",
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
@@ -1617,6 +2042,11 @@ async def test_invalid_inputs_error(
             "ns",
         ),
         (
+            {
+                "influxdb": {
+                    "precision": "ns",
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1624,6 +2054,11 @@ async def test_invalid_inputs_error(
             "ns",
         ),
         (
+            {
+                "influxdb": {
+                    "precision": "us",
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
@@ -1631,6 +2066,11 @@ async def test_invalid_inputs_error(
             "us",
         ),
         (
+            {
+                "influxdb": {
+                    "precision": "us",
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1638,6 +2078,11 @@ async def test_invalid_inputs_error(
             "us",
         ),
         (
+            {
+                "influxdb": {
+                    "precision": "ms",
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
@@ -1645,6 +2090,11 @@ async def test_invalid_inputs_error(
             "ms",
         ),
         (
+            {
+                "influxdb": {
+                    "precision": "ms",
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1652,6 +2102,11 @@ async def test_invalid_inputs_error(
             "ms",
         ),
         (
+            {
+                "influxdb": {
+                    "precision": "s",
+                }
+            },
             influxdb.DEFAULT_API_VERSION,
             BASE_V1_CONFIG,
             _get_write_api_mock_v1,
@@ -1659,6 +2114,11 @@ async def test_invalid_inputs_error(
             "s",
         ),
         (
+            {
+                "influxdb": {
+                    "precision": "s",
+                }
+            },
             influxdb.API_VERSION_2,
             BASE_V2_CONFIG,
             _get_write_api_mock_v2,
@@ -1671,17 +2131,13 @@ async def test_invalid_inputs_error(
 async def test_precision(
     hass: HomeAssistant,
     mock_client,
-    config_ext,
+    config_base,
     get_write_api,
     get_mock_call,
     precision,
 ) -> None:
     """Test the precision setup."""
-    config = {
-        "precision": precision,
-    }
-    config.update(config_ext)
-    await _setup(hass, mock_client, config, get_write_api)
+    await _setup(hass, mock_client, config_base, get_write_api)
 
     value = "1.9"
     body = [
@@ -1706,3 +2162,24 @@ async def test_precision(
     assert write_api.call_count == 1
     assert write_api.call_args == get_mock_call(body, precision)
     write_api.reset_mock()
+
+
+async def test_waiters_released_after_unexpected_write_error(
+    hass: HomeAssistant,
+) -> None:
+    """Test waiters in a batch are released when the write raises an unexpected error."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    influx = MagicMock()
+    influx.write.side_effect = RuntimeError("unexpected")
+    influx_thread = influxdb.InfluxThread(
+        hass, entry, influx, lambda event: {"measurement": "test"}, 0
+    )
+    done = threading.Event()
+    influx_thread.queue.put((time.monotonic(), MagicMock()))
+    influx_thread.queue.put(done)
+    influx_thread.queue.put(None)
+
+    with pytest.raises(RuntimeError):
+        influx_thread.run()
+
+    assert done.is_set()

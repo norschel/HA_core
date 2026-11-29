@@ -7,33 +7,24 @@ from pypck.inputs import ModStatusVar, Unknown
 from pypck.lcn_addr import LcnAddr
 from pypck.lcn_defs import Var, VarUnit, VarValue
 import pytest
+from pytest_homeassistant.common import async_fire_time_changed, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import (
     ATTR_CURRENT_TEMPERATURE,
-    ATTR_HVAC_MODE,
-    ATTR_TARGET_TEMP_HIGH,
-    ATTR_TARGET_TEMP_LOW,
-    DOMAIN as DOMAIN_CLIMATE,
-    SERVICE_SET_HVAC_MODE,
-    SERVICE_SET_TEMPERATURE,
+    DOMAIN as CLIMATE_DOMAIN,
+    ClimateService,
+    ClimateServiceArgument,
     HVACMode,
 )
 from homeassistant.components.lcn.climate import SCAN_INTERVAL
 from homeassistant.components.lcn.helpers import get_device_connection
-from homeassistant.const import (
-    ATTR_ENTITY_ID,
-    ATTR_TEMPERATURE,
-    STATE_UNAVAILABLE,
-    Platform,
-)
+from homeassistant.const import ATTR_TEMPERATURE, STATE_UNAVAILABLE, Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from .conftest import MockConfigEntry, MockDeviceConnection, init_integration
-
-from tests.common import async_fire_time_changed, snapshot_platform
 
 CLIMATE_CLIMATE1 = "climate.testmodule_climate1"
 
@@ -57,11 +48,11 @@ async def test_set_hvac_mode_heat(hass: HomeAssistant, entry: MockConfigEntry) -
 
     with patch.object(MockDeviceConnection, "lock_regulator") as lock_regulator:
         await hass.services.async_call(
-            DOMAIN_CLIMATE,
-            SERVICE_SET_HVAC_MODE,
+            CLIMATE_DOMAIN,
+            ClimateService.SET_HVAC_MODE,
             {
-                ATTR_ENTITY_ID: CLIMATE_CLIMATE1,
-                ATTR_HVAC_MODE: HVACMode.OFF,
+                TargetKey.ENTITY_ID: CLIMATE_CLIMATE1,
+                ClimateServiceArgument.HVAC_MODE: HVACMode.OFF,
             },
             blocking=True,
         )
@@ -70,11 +61,11 @@ async def test_set_hvac_mode_heat(hass: HomeAssistant, entry: MockConfigEntry) -
         lock_regulator.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_CLIMATE,
-            SERVICE_SET_HVAC_MODE,
+            CLIMATE_DOMAIN,
+            ClimateService.SET_HVAC_MODE,
             {
-                ATTR_ENTITY_ID: CLIMATE_CLIMATE1,
-                ATTR_HVAC_MODE: HVACMode.HEAT,
+                TargetKey.ENTITY_ID: CLIMATE_CLIMATE1,
+                ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT,
             },
             blocking=True,
         )
@@ -90,11 +81,11 @@ async def test_set_hvac_mode_heat(hass: HomeAssistant, entry: MockConfigEntry) -
         lock_regulator.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_CLIMATE,
-            SERVICE_SET_HVAC_MODE,
+            CLIMATE_DOMAIN,
+            ClimateService.SET_HVAC_MODE,
             {
-                ATTR_ENTITY_ID: CLIMATE_CLIMATE1,
-                ATTR_HVAC_MODE: HVACMode.HEAT,
+                TargetKey.ENTITY_ID: CLIMATE_CLIMATE1,
+                ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT,
             },
             blocking=True,
         )
@@ -118,11 +109,11 @@ async def test_set_hvac_mode_off(hass: HomeAssistant, entry: MockConfigEntry) ->
         lock_regulator.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_CLIMATE,
-            SERVICE_SET_HVAC_MODE,
+            CLIMATE_DOMAIN,
+            ClimateService.SET_HVAC_MODE,
             {
-                ATTR_ENTITY_ID: CLIMATE_CLIMATE1,
-                ATTR_HVAC_MODE: HVACMode.OFF,
+                TargetKey.ENTITY_ID: CLIMATE_CLIMATE1,
+                ClimateServiceArgument.HVAC_MODE: HVACMode.OFF,
             },
             blocking=True,
         )
@@ -138,11 +129,11 @@ async def test_set_hvac_mode_off(hass: HomeAssistant, entry: MockConfigEntry) ->
         lock_regulator.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_CLIMATE,
-            SERVICE_SET_HVAC_MODE,
+            CLIMATE_DOMAIN,
+            ClimateService.SET_HVAC_MODE,
             {
-                ATTR_ENTITY_ID: CLIMATE_CLIMATE1,
-                ATTR_HVAC_MODE: HVACMode.OFF,
+                TargetKey.ENTITY_ID: CLIMATE_CLIMATE1,
+                ClimateServiceArgument.HVAC_MODE: HVACMode.OFF,
             },
             blocking=True,
         )
@@ -167,12 +158,12 @@ async def test_set_temperature(hass: HomeAssistant, entry: MockConfigEntry) -> N
 
         with pytest.raises(ServiceValidationError):
             await hass.services.async_call(
-                DOMAIN_CLIMATE,
-                SERVICE_SET_TEMPERATURE,
+                CLIMATE_DOMAIN,
+                ClimateService.SET_TEMPERATURE,
                 {
-                    ATTR_ENTITY_ID: CLIMATE_CLIMATE1,
-                    ATTR_TARGET_TEMP_LOW: 24.5,
-                    ATTR_TARGET_TEMP_HIGH: 25.5,
+                    TargetKey.ENTITY_ID: CLIMATE_CLIMATE1,
+                    ClimateServiceArgument.TARGET_TEMP_LOW: 24.5,
+                    ClimateServiceArgument.TARGET_TEMP_HIGH: 25.5,
                 },
                 blocking=True,
             )
@@ -184,9 +175,12 @@ async def test_set_temperature(hass: HomeAssistant, entry: MockConfigEntry) -> N
         var_abs.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_CLIMATE,
-            SERVICE_SET_TEMPERATURE,
-            {ATTR_ENTITY_ID: CLIMATE_CLIMATE1, ATTR_TEMPERATURE: 25.5},
+            CLIMATE_DOMAIN,
+            ClimateService.SET_TEMPERATURE,
+            {
+                TargetKey.ENTITY_ID: CLIMATE_CLIMATE1,
+                ClimateServiceArgument.TEMPERATURE: 25.5,
+            },
             blocking=True,
         )
 
@@ -201,9 +195,12 @@ async def test_set_temperature(hass: HomeAssistant, entry: MockConfigEntry) -> N
         var_abs.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_CLIMATE,
-            SERVICE_SET_TEMPERATURE,
-            {ATTR_ENTITY_ID: CLIMATE_CLIMATE1, ATTR_TEMPERATURE: 25.5},
+            CLIMATE_DOMAIN,
+            ClimateService.SET_TEMPERATURE,
+            {
+                TargetKey.ENTITY_ID: CLIMATE_CLIMATE1,
+                ClimateServiceArgument.TEMPERATURE: 25.5,
+            },
             blocking=True,
         )
 

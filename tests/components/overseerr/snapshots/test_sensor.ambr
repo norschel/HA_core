@@ -1,16 +1,17 @@
 # serializer version: 1
 # name: test_all_entities[sensor.overseerr_audio_issues-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -40,8 +41,8 @@
 # name: test_all_entities[sensor.overseerr_audio_issues-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Audio issues',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Audio issues',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_audio_issues',
@@ -53,16 +54,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_available_requests-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -92,9 +94,9 @@
 # name: test_all_entities[sensor.overseerr_available_requests-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Available requests',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
-      'unit_of_measurement': 'requests',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Available requests',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'requests',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_available_requests',
@@ -106,16 +108,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_closed_issues-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -145,8 +148,8 @@
 # name: test_all_entities[sensor.overseerr_closed_issues-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Closed issues',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Closed issues',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_closed_issues',
@@ -158,16 +161,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_declined_requests-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -197,9 +201,9 @@
 # name: test_all_entities[sensor.overseerr_declined_requests-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Declined requests',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
-      'unit_of_measurement': 'requests',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Declined requests',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'requests',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_declined_requests',
@@ -211,16 +215,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_movie_requests-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -250,9 +255,9 @@
 # name: test_all_entities[sensor.overseerr_movie_requests-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Movie requests',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
-      'unit_of_measurement': 'requests',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Movie requests',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'requests',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_movie_requests',
@@ -264,16 +269,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_open_issues-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -303,8 +309,8 @@
 # name: test_all_entities[sensor.overseerr_open_issues-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Open issues',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Open issues',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_open_issues',
@@ -316,16 +322,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_pending_requests-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -355,9 +362,9 @@
 # name: test_all_entities[sensor.overseerr_pending_requests-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Pending requests',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
-      'unit_of_measurement': 'requests',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Pending requests',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'requests',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_pending_requests',
@@ -369,16 +376,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_processing_requests-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -408,9 +416,9 @@
 # name: test_all_entities[sensor.overseerr_processing_requests-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Processing requests',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
-      'unit_of_measurement': 'requests',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Processing requests',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'requests',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_processing_requests',
@@ -422,16 +430,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_subtitle_issues-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -461,8 +470,8 @@
 # name: test_all_entities[sensor.overseerr_subtitle_issues-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Subtitle issues',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Subtitle issues',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_subtitle_issues',
@@ -474,16 +483,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_total_issues-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -513,8 +523,8 @@
 # name: test_all_entities[sensor.overseerr_total_issues-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Total issues',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Total issues',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_total_issues',
@@ -526,16 +536,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_total_requests-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -565,9 +576,9 @@
 # name: test_all_entities[sensor.overseerr_total_requests-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Total requests',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
-      'unit_of_measurement': 'requests',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Total requests',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'requests',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_total_requests',
@@ -579,16 +590,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_tv_requests-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -618,9 +630,9 @@
 # name: test_all_entities[sensor.overseerr_tv_requests-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr TV requests',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
-      'unit_of_measurement': 'requests',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr TV requests',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.UNIT_OF_MEASUREMENT: 'unit_of_measurement'>: 'requests',
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_tv_requests',
@@ -632,16 +644,17 @@
 # ---
 # name: test_all_entities[sensor.overseerr_video_issues-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': dict({
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('overseerr', '01JG00V55WEVTJ0CJHM0GAD7PC')]>,
     'disabled_by': None,
     'domain': 'sensor',
     'entity_category': None,
@@ -671,8 +684,8 @@
 # name: test_all_entities[sensor.overseerr_video_issues-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Overseerr Video issues',
-      'state_class': <SensorStateClass.TOTAL: 'total'>,
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Overseerr Video issues',
+      <SensorEntityCapabilityAttribute.STATE_CLASS: 'state_class'>: <SensorStateClass.TOTAL: 'total'>,
     }),
     'context': <ANY>,
     'entity_id': 'sensor.overseerr_video_issues',

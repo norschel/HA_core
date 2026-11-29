@@ -1,38 +1,40 @@
 """Config flow for Satel Integra."""
-
-from __future__ import annotations
+# pylint: disable=home-assistant-config-flow-name-field  # Name field is no longer allowed in config flow schemas
 
 import logging
-from typing import Any
+from typing import Any, override
 
-from satel_integra.satel_integra import AsyncSatel
-import voluptuous as vol
+import probatio
+from satel_integra import AsyncSatel
+from satel_integra.exceptions import (
+    SatelConnectFailedError,
+    SatelConnectionInitializationError,
+    SatelPanelBusyError,
+)
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 from homeassistant.config_entries import (
-    ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
-    ConfigSubentryData,
     ConfigSubentryFlow,
+    FlowType,
     OptionsFlow,
     SubentryFlowResult,
 )
-from homeassistant.const import CONF_CODE, CONF_HOST, CONF_NAME, CONF_PORT
+from homeassistant.const import CONF_CODE, CONF_HOST, CONF_NAME, CONF_PORT, Platform
 from homeassistant.core import callback
 from homeassistant.helpers import config_validation as cv, selector
 
 from .const import (
     CONF_ARM_HOME_MODE,
-    CONF_DEVICE_PARTITIONS,
+    CONF_ENABLE_TEMPERATURE_SENSOR,
+    CONF_ENCRYPTION_KEY,
     CONF_OUTPUT_NUMBER,
-    CONF_OUTPUTS,
     CONF_PARTITION_NUMBER,
     CONF_SWITCHABLE_OUTPUT_NUMBER,
-    CONF_SWITCHABLE_OUTPUTS,
     CONF_ZONE_NUMBER,
     CONF_ZONE_TYPE,
-    CONF_ZONES,
     DEFAULT_CONF_ARM_HOME_MODE,
     DEFAULT_PORT,
     DOMAIN,
@@ -40,61 +42,113 @@ from .const import (
     SUBENTRY_TYPE_PARTITION,
     SUBENTRY_TYPE_SWITCHABLE_OUTPUT,
     SUBENTRY_TYPE_ZONE,
-    SatelConfigEntry,
 )
+from .coordinator import SatelConfigEntry
 
 _LOGGER = logging.getLogger(__package__)
 
-CONNECTION_SCHEMA = vol.Schema(
+CONNECTION_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_HOST): str,
-        vol.Required(CONF_PORT, default=DEFAULT_PORT): cv.port,
-        vol.Optional(CONF_CODE): cv.string,
-    }
-)
-
-CODE_SCHEMA = vol.Schema(
-    {
-        vol.Optional(CONF_CODE): cv.string,
-    }
-)
-
-PARTITION_SCHEMA = vol.Schema(
-    {
-        vol.Required(CONF_NAME): cv.string,
-        vol.Required(CONF_ARM_HOME_MODE, default=DEFAULT_CONF_ARM_HOME_MODE): vol.In(
-            [1, 2, 3]
+        probatio.Required(CONF_HOST): str,
+        probatio.Required(CONF_PORT, default=DEFAULT_PORT): probatio.Port(),
+        probatio.Optional(probatio.Secret(CONF_ENCRYPTION_KEY)): selector.TextSelector(
+            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
         ),
     }
 )
 
-ZONE_AND_OUTPUT_SCHEMA = vol.Schema(
+OPTIONS_SCHEMA = probatio.Schema(
     {
-        vol.Required(CONF_NAME): cv.string,
-        vol.Required(
-            CONF_ZONE_TYPE, default=BinarySensorDeviceClass.MOTION
-        ): selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=[cls.value for cls in BinarySensorDeviceClass],
-                mode=selector.SelectSelectorMode.DROPDOWN,
-                translation_key="binary_sensor_device_class",
-                sort=True,
+        probatio.Optional(CONF_CODE): probatio.All(
+            selector.TextSelector(
+                selector.TextSelectorConfig(
+                    type=selector.TextSelectorType.PASSWORD,
+                    autocomplete="current-password",
+                ),
             ),
+            probatio.Match(r"^[0-9]+\Z", msg="invalid_code_format"),
+            probatio.Length(min=4, max=16, msg="invalid_code_length"),
         ),
     }
 )
 
-SWITCHABLE_OUTPUT_SCHEMA = vol.Schema({vol.Required(CONF_NAME): cv.string})
+ARM_HOME_MODE_OPTIONS = ["1", "2", "3"]
+
+PARTITION_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_NAME): cv.string,
+        probatio.Required(
+            CONF_ARM_HOME_MODE, default=DEFAULT_CONF_ARM_HOME_MODE
+        ): probatio.All(
+            probatio.Coerce(str),
+            selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=ARM_HOME_MODE_OPTIONS,
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                    translation_key="arm_home_mode",
+                )
+            ),
+            probatio.Coerce(int),
+        ),
+    }
+)
+
+ZONE_AND_OUTPUT_SCHEMA = probatio.Schema(
+    {
+        probatio.Required(CONF_NAME): cv.string,
+        probatio.Required(
+            CONF_ZONE_TYPE, default=BinarySensorDeviceClass.MOTION
+        ): selector.DeviceClassSelector(
+            selector.DeviceClassSelectorConfig(domain=Platform.BINARY_SENSOR),
+        ),
+    }
+)
+
+ZONE_SCHEMA = ZONE_AND_OUTPUT_SCHEMA.extend(
+    {
+        probatio.Required(CONF_ENABLE_TEMPERATURE_SENSOR, default=False): (
+            selector.BooleanSelector()
+        ),
+    }
+)
+
+
+SWITCHABLE_OUTPUT_SCHEMA = probatio.Schema({probatio.Required(CONF_NAME): cv.string})
+
+
+async def _async_validate_zone_temperature_sensor(
+    entry: SatelConfigEntry, zone_number: int
+) -> dict[str, str]:
+    """Validate that temperature reading can be fetched for the zone."""
+    errors: dict[str, str] = {}
+
+    try:
+        temperature = await entry.runtime_data.client.controller.read_temperature(
+            zone_number
+        )
+
+        if temperature is None:
+            errors[CONF_ENABLE_TEMPERATURE_SENSOR] = "zone_does_not_report_temperature"
+
+    except Exception:
+        _LOGGER.exception(
+            "Unexpected error while validating temperature sensor support for zone %s",
+            zone_number,
+        )
+        errors["base"] = "unknown"
+
+    return errors
 
 
 class SatelConfigFlow(ConfigFlow, domain=DOMAIN):
     """Handle a Satel Integra config flow."""
 
     VERSION = 2
-    MINOR_VERSION = 1
+    MINOR_VERSION = 3
 
     @staticmethod
     @callback
+    @override
     def async_get_options_flow(
         config_entry: SatelConfigEntry,
     ) -> SatelOptionsFlow:
@@ -103,8 +157,9 @@ class SatelConfigFlow(ConfigFlow, domain=DOMAIN):
 
     @classmethod
     @callback
+    @override
     def async_get_supported_subentry_types(
-        cls, config_entry: ConfigEntry
+        cls, config_entry: SatelConfigEntry
     ) -> dict[str, type[ConfigSubentryFlow]]:
         """Return subentries supported by this integration."""
         return {
@@ -114,6 +169,7 @@ class SatelConfigFlow(ConfigFlow, domain=DOMAIN):
             SUBENTRY_TYPE_SWITCHABLE_OUTPUT: SwitchableOutputSubentryFlowHandler,
         }
 
+    @override
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -123,127 +179,118 @@ class SatelConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
 
-            valid = await self.test_connection(
-                user_input[CONF_HOST], user_input[CONF_PORT]
+            errors = await self.test_connection(
+                user_input[CONF_HOST],
+                user_input[CONF_PORT],
+                user_input.get(CONF_ENCRYPTION_KEY),
             )
 
-            if valid:
+            if not errors:
                 return self.async_create_entry(
                     title=user_input[CONF_HOST],
                     data={
                         CONF_HOST: user_input[CONF_HOST],
                         CONF_PORT: user_input[CONF_PORT],
+                        CONF_ENCRYPTION_KEY: user_input.get(CONF_ENCRYPTION_KEY),
                     },
-                    options={CONF_CODE: user_input.get(CONF_CODE)},
                 )
-
-            errors["base"] = "cannot_connect"
 
         return self.async_show_form(
-            step_id="user", data_schema=CONNECTION_SCHEMA, errors=errors
+            step_id="user",
+            data_schema=CONNECTION_SCHEMA,
+            errors=errors,
         )
 
-    async def async_step_import(
-        self, import_config: dict[str, Any]
-    ) -> ConfigFlowResult:
-        """Handle a flow initialized by import."""
-
-        valid = await self.test_connection(
-            import_config[CONF_HOST], import_config.get(CONF_PORT, DEFAULT_PORT)
+    @override
+    async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:
+        """Start the options flow after creating the config entry."""
+        options_flow = await self.hass.config_entries.options.async_init(
+            result["result"].entry_id
         )
-
-        if valid:
-            subentries: list[ConfigSubentryData] = []
-
-            for partition_number, partition_data in import_config.get(
-                CONF_DEVICE_PARTITIONS, {}
-            ).items():
-                subentries.append(
-                    {
-                        "subentry_type": SUBENTRY_TYPE_PARTITION,
-                        "title": f"{partition_data[CONF_NAME]} ({partition_number})",
-                        "unique_id": f"{SUBENTRY_TYPE_PARTITION}_{partition_number}",
-                        "data": {
-                            CONF_NAME: partition_data[CONF_NAME],
-                            CONF_ARM_HOME_MODE: partition_data.get(
-                                CONF_ARM_HOME_MODE, DEFAULT_CONF_ARM_HOME_MODE
-                            ),
-                            CONF_PARTITION_NUMBER: partition_number,
-                        },
-                    }
-                )
-
-            for zone_number, zone_data in import_config.get(CONF_ZONES, {}).items():
-                subentries.append(
-                    {
-                        "subentry_type": SUBENTRY_TYPE_ZONE,
-                        "title": f"{zone_data[CONF_NAME]} ({zone_number})",
-                        "unique_id": f"{SUBENTRY_TYPE_ZONE}_{zone_number}",
-                        "data": {
-                            CONF_NAME: zone_data[CONF_NAME],
-                            CONF_ZONE_NUMBER: zone_number,
-                            CONF_ZONE_TYPE: zone_data.get(
-                                CONF_ZONE_TYPE, BinarySensorDeviceClass.MOTION
-                            ),
-                        },
-                    }
-                )
-
-            for output_number, output_data in import_config.get(
-                CONF_OUTPUTS, {}
-            ).items():
-                subentries.append(
-                    {
-                        "subentry_type": SUBENTRY_TYPE_OUTPUT,
-                        "title": f"{output_data[CONF_NAME]} ({output_number})",
-                        "unique_id": f"{SUBENTRY_TYPE_OUTPUT}_{output_number}",
-                        "data": {
-                            CONF_NAME: output_data[CONF_NAME],
-                            CONF_OUTPUT_NUMBER: output_number,
-                            CONF_ZONE_TYPE: output_data.get(
-                                CONF_ZONE_TYPE, BinarySensorDeviceClass.MOTION
-                            ),
-                        },
-                    }
-                )
-
-            for switchable_output_number, switchable_output_data in import_config.get(
-                CONF_SWITCHABLE_OUTPUTS, {}
-            ).items():
-                subentries.append(
-                    {
-                        "subentry_type": SUBENTRY_TYPE_SWITCHABLE_OUTPUT,
-                        "title": f"{switchable_output_data[CONF_NAME]} ({switchable_output_number})",
-                        "unique_id": f"{SUBENTRY_TYPE_SWITCHABLE_OUTPUT}_{switchable_output_number}",
-                        "data": {
-                            CONF_NAME: switchable_output_data[CONF_NAME],
-                            CONF_SWITCHABLE_OUTPUT_NUMBER: switchable_output_number,
-                        },
-                    }
-                )
-
-            return self.async_create_entry(
-                title=import_config[CONF_HOST],
-                data={
-                    CONF_HOST: import_config[CONF_HOST],
-                    CONF_PORT: import_config.get(CONF_PORT, DEFAULT_PORT),
-                },
-                options={CONF_CODE: import_config.get(CONF_CODE)},
-                subentries=subentries,
-            )
-
-        return self.async_abort(reason="cannot_connect")
-
-    async def test_connection(self, host: str, port: int) -> bool:
-        """Test a connection to the Satel alarm."""
-        controller = AsyncSatel(host, port, self.hass.loop)
-
-        result = await controller.connect()
-
-        # Make sure we close the connection again
-        controller.close()
-
+        result["next_flow"] = (
+            FlowType.OPTIONS_FLOW,
+            options_flow["flow_id"],
+        )
         return result
+
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Handle reconfiguration."""
+        errors: dict[str, str] = {}
+        reconfigure_entry = self._get_reconfigure_entry()
+
+        if user_input is not None:
+            self._async_abort_entries_match({CONF_HOST: user_input[CONF_HOST]})
+
+            # Normalize user_input to include None for missing optional encryption key
+            normalized_input = {CONF_ENCRYPTION_KEY: None, **user_input}
+
+            if (
+                reconfigure_entry.state is not ConfigEntryState.LOADED
+                or reconfigure_entry.data != normalized_input
+            ):
+                errors = await self.test_connection(
+                    normalized_input[CONF_HOST],
+                    normalized_input[CONF_PORT],
+                    normalized_input.get(CONF_ENCRYPTION_KEY),
+                )
+
+            if not errors:
+                update_and_abort = (
+                    self.async_update_and_abort
+                    if reconfigure_entry.update_listeners
+                    else self.async_update_reload_and_abort
+                )
+                return update_and_abort(
+                    reconfigure_entry,
+                    data_updates={
+                        CONF_HOST: normalized_input[CONF_HOST],
+                        CONF_PORT: normalized_input[CONF_PORT],
+                        CONF_ENCRYPTION_KEY: normalized_input.get(CONF_ENCRYPTION_KEY),
+                    },
+                    title=normalized_input[CONF_HOST],
+                )
+
+        suggested_values: dict[str, Any] = {
+            **reconfigure_entry.data,
+            **(user_input or {}),
+        }
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=self.add_suggested_values_to_schema(
+                CONNECTION_SCHEMA, suggested_values
+            ),
+            errors=errors,
+        )
+
+    async def test_connection(
+        self, host: str, port: int, integration_key: str | None = None
+    ) -> dict[str, str]:
+        """Test a connection to the Satel alarm."""
+        errors: dict[str, str] = {}
+        controller = AsyncSatel(host, port, integration_key=integration_key)
+
+        try:
+            await controller.connect(raise_exceptions=True)
+        except SatelPanelBusyError:
+            errors["base"] = "panel_busy"
+        except SatelConnectionInitializationError:
+            errors["base"] = "connection_initialization_failed"
+        except SatelConnectFailedError:
+            errors["base"] = "cannot_connect"
+        except Exception:
+            _LOGGER.exception(
+                "Unexpected error during connection test to %s:%s",
+                host,
+                port,
+            )
+            errors["base"] = "unknown"
+        finally:
+            await controller.close()
+
+        return errors
 
 
 class SatelOptionsFlow(OptionsFlow):
@@ -252,14 +299,14 @@ class SatelOptionsFlow(OptionsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Init step."""
+        """Handle the options flow."""
         if user_input is not None:
-            return self.async_create_entry(data={CONF_CODE: user_input.get(CONF_CODE)})
+            return self.async_create_entry(data=user_input)
 
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                CODE_SCHEMA, self.config_entry.options
+                OPTIONS_SCHEMA, self.config_entry.options
             ),
         )
 
@@ -282,7 +329,9 @@ class PartitionSubentryFlowHandler(ConfigSubentryFlow):
 
             if not errors:
                 return self.async_create_entry(
-                    title=f"{user_input[CONF_NAME]} ({user_input[CONF_PARTITION_NUMBER]})",
+                    title=(
+                        f"{user_input[CONF_NAME]} ({user_input[CONF_PARTITION_NUMBER]})"
+                    ),
                     data=user_input,
                     unique_id=unique_id,
                 )
@@ -290,10 +339,10 @@ class PartitionSubentryFlowHandler(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="user",
             errors=errors,
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(CONF_PARTITION_NUMBER): vol.All(
-                        vol.Coerce(int), vol.Range(min=1)
+                    probatio.Required(CONF_PARTITION_NUMBER): probatio.All(
+                        probatio.Coerce(int), probatio.Range(min=1)
                     ),
                 }
             ).extend(PARTITION_SCHEMA.schema),
@@ -309,7 +358,10 @@ class PartitionSubentryFlowHandler(ConfigSubentryFlow):
             return self.async_update_and_abort(
                 self._get_entry(),
                 subconfig_entry,
-                title=f"{user_input[CONF_NAME]} ({subconfig_entry.data[CONF_PARTITION_NUMBER]})",
+                title=(
+                    f"{user_input[CONF_NAME]}"
+                    f" ({subconfig_entry.data[CONF_PARTITION_NUMBER]})"
+                ),
                 data_updates=user_input,
             )
 
@@ -320,7 +372,7 @@ class PartitionSubentryFlowHandler(ConfigSubentryFlow):
                 subconfig_entry.data,
             ),
             description_placeholders={
-                CONF_PARTITION_NUMBER: subconfig_entry.data[CONF_PARTITION_NUMBER]
+                "partition_number": subconfig_entry.data[CONF_PARTITION_NUMBER]
             },
         )
 
@@ -341,6 +393,15 @@ class ZoneSubentryFlowHandler(ConfigSubentryFlow):
                 if existing_subentry.unique_id == unique_id:
                     errors[CONF_ZONE_NUMBER] = "already_configured"
 
+            if not errors and user_input.get(CONF_ENABLE_TEMPERATURE_SENSOR, False):
+                if self._get_entry().state is not ConfigEntryState.LOADED:
+                    return self.async_abort(reason="entry_not_loaded")
+
+                errors = await _async_validate_zone_temperature_sensor(
+                    self._get_entry(),
+                    user_input[CONF_ZONE_NUMBER],
+                )
+
             if not errors:
                 return self.async_create_entry(
                     title=f"{user_input[CONF_NAME]} ({user_input[CONF_ZONE_NUMBER]})",
@@ -351,13 +412,16 @@ class ZoneSubentryFlowHandler(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="user",
             errors=errors,
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_ZONE_NUMBER): vol.All(
-                        vol.Coerce(int), vol.Range(min=1)
-                    ),
-                }
-            ).extend(ZONE_AND_OUTPUT_SCHEMA.schema),
+            data_schema=self.add_suggested_values_to_schema(
+                probatio.Schema(
+                    {
+                        probatio.Required(CONF_ZONE_NUMBER): probatio.All(
+                            probatio.Coerce(int), probatio.Range(min=1)
+                        ),
+                    }
+                ).extend(ZONE_SCHEMA.schema),
+                user_input or {},
+            ),
         )
 
     async def async_step_reconfigure(
@@ -365,22 +429,44 @@ class ZoneSubentryFlowHandler(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Reconfigure existing zone."""
         subconfig_entry = self._get_reconfigure_subentry()
+        errors: dict[str, str] = {}
 
         if user_input is not None:
-            return self.async_update_and_abort(
-                self._get_entry(),
-                subconfig_entry,
-                title=f"{user_input[CONF_NAME]} ({subconfig_entry.data[CONF_ZONE_NUMBER]})",
-                data_updates=user_input,
-            )
+            if user_input.get(
+                CONF_ENABLE_TEMPERATURE_SENSOR, False
+            ) and not subconfig_entry.data.get(CONF_ENABLE_TEMPERATURE_SENSOR, False):
+                if self._get_entry().state is not ConfigEntryState.LOADED:
+                    return self.async_abort(reason="entry_not_loaded")
+
+                errors = await _async_validate_zone_temperature_sensor(
+                    self._get_entry(),
+                    subconfig_entry.data[CONF_ZONE_NUMBER],
+                )
+
+            if not errors:
+                return self.async_update_and_abort(
+                    self._get_entry(),
+                    subconfig_entry,
+                    title=(
+                        f"{user_input[CONF_NAME]}"
+                        f" ({subconfig_entry.data[CONF_ZONE_NUMBER]})"
+                    ),
+                    data_updates=user_input,
+                )
+
+        suggested_values: dict[str, Any] = {
+            **subconfig_entry.data,
+            **(user_input or {}),
+        }
 
         return self.async_show_form(
             step_id="reconfigure",
+            errors=errors,
             data_schema=self.add_suggested_values_to_schema(
-                ZONE_AND_OUTPUT_SCHEMA, subconfig_entry.data
+                ZONE_SCHEMA, suggested_values
             ),
             description_placeholders={
-                CONF_ZONE_NUMBER: subconfig_entry.data[CONF_ZONE_NUMBER]
+                "zone_number": subconfig_entry.data[CONF_ZONE_NUMBER]
             },
         )
 
@@ -411,10 +497,10 @@ class OutputSubentryFlowHandler(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="user",
             errors=errors,
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(CONF_OUTPUT_NUMBER): vol.All(
-                        vol.Coerce(int), vol.Range(min=1)
+                    probatio.Required(CONF_OUTPUT_NUMBER): probatio.All(
+                        probatio.Coerce(int), probatio.Range(min=1)
                     ),
                 }
             ).extend(ZONE_AND_OUTPUT_SCHEMA.schema),
@@ -430,7 +516,10 @@ class OutputSubentryFlowHandler(ConfigSubentryFlow):
             return self.async_update_and_abort(
                 self._get_entry(),
                 subconfig_entry,
-                title=f"{user_input[CONF_NAME]} ({subconfig_entry.data[CONF_OUTPUT_NUMBER]})",
+                title=(
+                    f"{user_input[CONF_NAME]}"
+                    f" ({subconfig_entry.data[CONF_OUTPUT_NUMBER]})"
+                ),
                 data_updates=user_input,
             )
 
@@ -440,7 +529,7 @@ class OutputSubentryFlowHandler(ConfigSubentryFlow):
                 ZONE_AND_OUTPUT_SCHEMA, subconfig_entry.data
             ),
             description_placeholders={
-                CONF_OUTPUT_NUMBER: subconfig_entry.data[CONF_OUTPUT_NUMBER]
+                "output_number": subconfig_entry.data[CONF_OUTPUT_NUMBER]
             },
         )
 
@@ -455,7 +544,10 @@ class SwitchableOutputSubentryFlowHandler(ConfigSubentryFlow):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            unique_id = f"{SUBENTRY_TYPE_SWITCHABLE_OUTPUT}_{user_input[CONF_SWITCHABLE_OUTPUT_NUMBER]}"
+            unique_id = (
+                f"{SUBENTRY_TYPE_SWITCHABLE_OUTPUT}"
+                f"_{user_input[CONF_SWITCHABLE_OUTPUT_NUMBER]}"
+            )
 
             for existing_subentry in self._get_entry().subentries.values():
                 if existing_subentry.unique_id == unique_id:
@@ -463,7 +555,10 @@ class SwitchableOutputSubentryFlowHandler(ConfigSubentryFlow):
 
             if not errors:
                 return self.async_create_entry(
-                    title=f"{user_input[CONF_NAME]} ({user_input[CONF_SWITCHABLE_OUTPUT_NUMBER]})",
+                    title=(
+                        f"{user_input[CONF_NAME]}"
+                        f" ({user_input[CONF_SWITCHABLE_OUTPUT_NUMBER]})"
+                    ),
                     data=user_input,
                     unique_id=unique_id,
                 )
@@ -471,10 +566,10 @@ class SwitchableOutputSubentryFlowHandler(ConfigSubentryFlow):
         return self.async_show_form(
             step_id="user",
             errors=errors,
-            data_schema=vol.Schema(
+            data_schema=probatio.Schema(
                 {
-                    vol.Required(CONF_SWITCHABLE_OUTPUT_NUMBER): vol.All(
-                        vol.Coerce(int), vol.Range(min=1)
+                    probatio.Required(CONF_SWITCHABLE_OUTPUT_NUMBER): probatio.All(
+                        probatio.Coerce(int), probatio.Range(min=1)
                     ),
                 }
             ).extend(SWITCHABLE_OUTPUT_SCHEMA.schema),
@@ -490,7 +585,10 @@ class SwitchableOutputSubentryFlowHandler(ConfigSubentryFlow):
             return self.async_update_and_abort(
                 self._get_entry(),
                 subconfig_entry,
-                title=f"{user_input[CONF_NAME]} ({subconfig_entry.data[CONF_SWITCHABLE_OUTPUT_NUMBER]})",
+                title=(
+                    f"{user_input[CONF_NAME]}"
+                    f" ({subconfig_entry.data[CONF_SWITCHABLE_OUTPUT_NUMBER]})"
+                ),
                 data_updates=user_input,
             )
 
@@ -500,7 +598,7 @@ class SwitchableOutputSubentryFlowHandler(ConfigSubentryFlow):
                 SWITCHABLE_OUTPUT_SCHEMA, subconfig_entry.data
             ),
             description_placeholders={
-                CONF_SWITCHABLE_OUTPUT_NUMBER: subconfig_entry.data[
+                "switchable_output_number": subconfig_entry.data[
                     CONF_SWITCHABLE_OUTPUT_NUMBER
                 ]
             },

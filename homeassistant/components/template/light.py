@@ -1,211 +1,185 @@
 """Support for Template lights."""
 
-from __future__ import annotations
-
+from collections.abc import Callable
+import contextlib
+from dataclasses import dataclass
+from functools import partial
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self, override
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.components.light import (
-    ATTR_BRIGHTNESS,
-    ATTR_COLOR_TEMP_KELVIN,
-    ATTR_EFFECT,
-    ATTR_HS_COLOR,
-    ATTR_RGB_COLOR,
-    ATTR_RGBW_COLOR,
-    ATTR_RGBWW_COLOR,
-    ATTR_TRANSITION,
+    DEFAULT_MAX_KELVIN,
+    DEFAULT_MIN_KELVIN,
     DOMAIN as LIGHT_DOMAIN,
     ENTITY_ID_FORMAT,
-    PLATFORM_SCHEMA as LIGHT_PLATFORM_SCHEMA,
     ColorMode,
     LightEntity,
+    LightEntityCapabilityAttribute,
     LightEntityFeature,
+    LightEntityStateAttribute,
+    LightServiceArgument,
     filter_supported_color_modes,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
     CONF_EFFECT,
-    CONF_ENTITY_ID,
-    CONF_FRIENDLY_NAME,
-    CONF_LIGHTS,
+    CONF_HS,
     CONF_NAME,
     CONF_RGB,
     CONF_STATE,
-    CONF_UNIQUE_ID,
-    CONF_VALUE_TEMPLATE,
-    STATE_OFF,
-    STATE_ON,
+    CONF_XY,
+    Platform,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import TemplateError
-from homeassistant.helpers import config_validation as cv, template
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.entity_platform import (
     AddConfigEntryEntitiesCallback,
     AddEntitiesCallback,
 )
-from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
+from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
+from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType, Undefined
 from homeassistant.util import color as color_util
 
-from . import TriggerUpdateCoordinator
-from .const import DOMAIN
+from . import validators as tcv
+from .const import (
+    DEFAULT_NAMES,
+    DOMAIN,
+    LIGHT_DEPRECATED_OPTIONS,
+    LIGHT_REQUIRED_ACTIONS_OPTIONS,
+)
+from .coordinator import TriggerUpdateCoordinator
 from .entity import AbstractTemplateEntity
 from .helpers import (
     async_setup_template_entry,
     async_setup_template_platform,
     async_setup_template_preview,
 )
+from .repairs import format_deprecated_options
 from .schemas import (
     TEMPLATE_ENTITY_COMMON_CONFIG_ENTRY_SCHEMA,
-    TEMPLATE_ENTITY_COMMON_SCHEMA_LEGACY,
     TEMPLATE_ENTITY_OPTIMISTIC_SCHEMA,
-    make_template_entity_common_modern_schema,
+    make_template_entity_common_schema,
 )
 from .template_entity import TemplateEntity
 from .trigger_entity import TriggerEntity
 
 _LOGGER = logging.getLogger(__name__)
-_VALID_STATES = [STATE_ON, STATE_OFF, "true", "false"]
 
 # Legacy
 ATTR_COLOR_TEMP = "color_temp"
-CONF_COLOR_ACTION = "set_color"
-CONF_COLOR_TEMPLATE = "color_template"
 
-CONF_HS = "hs"
 CONF_HS_ACTION = "set_hs"
-CONF_HS_TEMPLATE = "hs_template"
 CONF_RGB_ACTION = "set_rgb"
-CONF_RGB_TEMPLATE = "rgb_template"
 CONF_RGBW = "rgbw"
 CONF_RGBW_ACTION = "set_rgbw"
-CONF_RGBW_TEMPLATE = "rgbw_template"
 CONF_RGBWW = "rgbww"
 CONF_RGBWW_ACTION = "set_rgbww"
-CONF_RGBWW_TEMPLATE = "rgbww_template"
 CONF_EFFECT_ACTION = "set_effect"
 CONF_EFFECT_LIST = "effect_list"
-CONF_EFFECT_LIST_TEMPLATE = "effect_list_template"
-CONF_EFFECT_TEMPLATE = "effect_template"
 CONF_LEVEL = "level"
 CONF_LEVEL_ACTION = "set_level"
-CONF_LEVEL_TEMPLATE = "level_template"
+CONF_MAX_KELVIN = "max_kelvin"
 CONF_MAX_MIREDS = "max_mireds"
-CONF_MAX_MIREDS_TEMPLATE = "max_mireds_template"
+CONF_MIN_KELVIN = "min_kelvin"
 CONF_MIN_MIREDS = "min_mireds"
-CONF_MIN_MIREDS_TEMPLATE = "min_mireds_template"
 CONF_OFF_ACTION = "turn_off"
 CONF_ON_ACTION = "turn_on"
 CONF_SUPPORTS_TRANSITION = "supports_transition"
-CONF_SUPPORTS_TRANSITION_TEMPLATE = "supports_transition_template"
 CONF_TEMPERATURE_ACTION = "set_temperature"
 CONF_TEMPERATURE = "temperature"
-CONF_TEMPERATURE_TEMPLATE = "temperature_template"
-CONF_WHITE_VALUE_ACTION = "set_white_value"
-CONF_WHITE_VALUE = "white_value"
-CONF_WHITE_VALUE_TEMPLATE = "white_value_template"
+CONF_TEMPERATURE_KELVIN = "temperature_kelvin"
+CONF_XY_ACTION = "set_xy"
 
-DEFAULT_MIN_MIREDS = 153
-DEFAULT_MAX_MIREDS = 500
+DEPRECATED_TEMPERATURE_ISSUE_ID = "deprecated_light_temperature"
+DEPRECATED_HELPER_MISSING_ACTIONS_ISSUE_ID = "deprecated_light_helper_missing_actions"
 
-LEGACY_FIELDS = {
-    CONF_COLOR_ACTION: CONF_HS_ACTION,
-    CONF_COLOR_TEMPLATE: CONF_HS,
-    CONF_EFFECT_LIST_TEMPLATE: CONF_EFFECT_LIST,
-    CONF_EFFECT_TEMPLATE: CONF_EFFECT,
-    CONF_HS_TEMPLATE: CONF_HS,
-    CONF_LEVEL_TEMPLATE: CONF_LEVEL,
-    CONF_MAX_MIREDS_TEMPLATE: CONF_MAX_MIREDS,
-    CONF_MIN_MIREDS_TEMPLATE: CONF_MIN_MIREDS,
-    CONF_RGB_TEMPLATE: CONF_RGB,
-    CONF_RGBW_TEMPLATE: CONF_RGBW,
-    CONF_RGBWW_TEMPLATE: CONF_RGBWW,
-    CONF_SUPPORTS_TRANSITION_TEMPLATE: CONF_SUPPORTS_TRANSITION,
-    CONF_TEMPERATURE_TEMPLATE: CONF_TEMPERATURE,
-    CONF_VALUE_TEMPLATE: CONF_STATE,
-    CONF_WHITE_VALUE_TEMPLATE: CONF_WHITE_VALUE,
-}
+# Above this, the mireds convert to 0 kelvin
+MAX_MIREDS = 1_000_000
 
-DEFAULT_NAME = "Template Light"
 
-LIGHT_COMMON_SCHEMA = vol.Schema(
+DEFAULT_NAME = DEFAULT_NAMES[Platform.LIGHT]
+
+SCRIPT_FIELDS = (
+    CONF_EFFECT_ACTION,
+    CONF_HS_ACTION,
+    CONF_LEVEL_ACTION,
+    CONF_OFF_ACTION,
+    CONF_ON_ACTION,
+    CONF_RGB_ACTION,
+    CONF_RGBW_ACTION,
+    CONF_RGBWW_ACTION,
+    CONF_TEMPERATURE_ACTION,
+    CONF_XY_ACTION,
+)
+
+LIGHT_COMMON_SCHEMA = probatio.Schema(
     {
-        vol.Inclusive(CONF_EFFECT_ACTION, "effect"): cv.SCRIPT_SCHEMA,
-        vol.Inclusive(CONF_EFFECT_LIST, "effect"): cv.template,
-        vol.Inclusive(CONF_EFFECT, "effect"): cv.template,
-        vol.Optional(CONF_HS_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Optional(CONF_HS): cv.template,
-        vol.Optional(CONF_LEVEL_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Optional(CONF_LEVEL): cv.template,
-        vol.Optional(CONF_MAX_MIREDS): cv.template,
-        vol.Optional(CONF_MIN_MIREDS): cv.template,
-        vol.Required(CONF_OFF_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Required(CONF_ON_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Required(CONF_OFF_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Required(CONF_ON_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Optional(CONF_RGB_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Optional(CONF_RGB): cv.template,
-        vol.Optional(CONF_RGBW_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Optional(CONF_RGBW): cv.template,
-        vol.Optional(CONF_RGBWW_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Optional(CONF_RGBWW): cv.template,
-        vol.Optional(CONF_STATE): cv.template,
-        vol.Optional(CONF_SUPPORTS_TRANSITION): cv.template,
-        vol.Optional(CONF_TEMPERATURE_ACTION): cv.SCRIPT_SCHEMA,
-        vol.Optional(CONF_TEMPERATURE): cv.template,
+        probatio.Optional(CONF_EFFECT_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Optional(CONF_EFFECT_LIST): cv.template,
+        probatio.Optional(CONF_EFFECT): cv.template,
+        probatio.Optional(CONF_HS_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Optional(CONF_HS): cv.template,
+        probatio.Optional(CONF_LEVEL_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Optional(CONF_LEVEL): cv.template,
+        probatio.Optional(CONF_MAX_KELVIN): cv.template,
+        probatio.Optional(CONF_MAX_MIREDS): cv.template,
+        probatio.Optional(CONF_MIN_KELVIN): cv.template,
+        probatio.Optional(CONF_MIN_MIREDS): cv.template,
+        probatio.Required(CONF_OFF_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Required(CONF_ON_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Optional(CONF_RGB_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Optional(CONF_RGB): cv.template,
+        probatio.Optional(CONF_RGBW_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Optional(CONF_RGBW): cv.template,
+        probatio.Optional(CONF_RGBWW_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Optional(CONF_RGBWW): cv.template,
+        probatio.Optional(CONF_STATE): cv.template,
+        probatio.Optional(CONF_SUPPORTS_TRANSITION): cv.template,
+        probatio.Optional(CONF_TEMPERATURE_ACTION): cv.SCRIPT_SCHEMA,
+        probatio.Optional(CONF_TEMPERATURE): cv.template,
+        probatio.Optional(CONF_TEMPERATURE_KELVIN): cv.template,
+        probatio.Optional(CONF_XY): cv.template,
+        probatio.Optional(CONF_XY_ACTION): cv.SCRIPT_SCHEMA,
     }
 )
 
-LIGHT_YAML_SCHEMA = LIGHT_COMMON_SCHEMA.extend(
-    TEMPLATE_ENTITY_OPTIMISTIC_SCHEMA
-).extend(make_template_entity_common_modern_schema(LIGHT_DOMAIN, DEFAULT_NAME).schema)
 
-LIGHT_LEGACY_YAML_SCHEMA = vol.All(
-    cv.deprecated(CONF_ENTITY_ID),
-    vol.Schema(
-        {
-            vol.Exclusive(CONF_COLOR_ACTION, "hs_legacy_action"): cv.SCRIPT_SCHEMA,
-            vol.Exclusive(CONF_COLOR_TEMPLATE, "hs_legacy_template"): cv.template,
-            vol.Exclusive(CONF_HS_ACTION, "hs_legacy_action"): cv.SCRIPT_SCHEMA,
-            vol.Exclusive(CONF_HS_TEMPLATE, "hs_legacy_template"): cv.template,
-            vol.Optional(CONF_RGB_ACTION): cv.SCRIPT_SCHEMA,
-            vol.Optional(CONF_RGB_TEMPLATE): cv.template,
-            vol.Optional(CONF_RGBW_ACTION): cv.SCRIPT_SCHEMA,
-            vol.Optional(CONF_RGBW_TEMPLATE): cv.template,
-            vol.Optional(CONF_RGBWW_ACTION): cv.SCRIPT_SCHEMA,
-            vol.Optional(CONF_RGBWW_TEMPLATE): cv.template,
-            vol.Inclusive(CONF_EFFECT_ACTION, "effect"): cv.SCRIPT_SCHEMA,
-            vol.Inclusive(CONF_EFFECT_LIST_TEMPLATE, "effect"): cv.template,
-            vol.Inclusive(CONF_EFFECT_TEMPLATE, "effect"): cv.template,
-            vol.Optional(CONF_ENTITY_ID): cv.entity_ids,
-            vol.Optional(CONF_FRIENDLY_NAME): cv.string,
-            vol.Optional(CONF_LEVEL_ACTION): cv.SCRIPT_SCHEMA,
-            vol.Optional(CONF_LEVEL_TEMPLATE): cv.template,
-            vol.Optional(CONF_MAX_MIREDS_TEMPLATE): cv.template,
-            vol.Optional(CONF_MIN_MIREDS_TEMPLATE): cv.template,
-            vol.Required(CONF_OFF_ACTION): cv.SCRIPT_SCHEMA,
-            vol.Required(CONF_ON_ACTION): cv.SCRIPT_SCHEMA,
-            vol.Optional(CONF_SUPPORTS_TRANSITION_TEMPLATE): cv.template,
-            vol.Optional(CONF_TEMPERATURE_ACTION): cv.SCRIPT_SCHEMA,
-            vol.Optional(CONF_TEMPERATURE_TEMPLATE): cv.template,
-            vol.Optional(CONF_UNIQUE_ID): cv.string,
-            vol.Optional(CONF_VALUE_TEMPLATE): cv.template,
-        }
-    ).extend(TEMPLATE_ENTITY_COMMON_SCHEMA_LEGACY.schema),
+def _validate_color_temp_range(config: dict[str, Any]) -> dict[str, Any]:
+    """Validate that the color temperature range is not set in mireds and kelvin."""
+    if any(option in config for option in (CONF_MIN_MIREDS, CONF_MAX_MIREDS)) and any(
+        option in config for option in (CONF_MIN_KELVIN, CONF_MAX_KELVIN)
+    ):
+        raise probatio.Invalid(
+            f"'{CONF_MIN_KELVIN}' and '{CONF_MAX_KELVIN}' cannot be used together with"
+            f" '{CONF_MIN_MIREDS}' or '{CONF_MAX_MIREDS}'"
+        )
+    return config
+
+
+_LIGHT_VALIDATION = (
+    tcv.inclusive_group("effect", CONF_EFFECT, CONF_EFFECT_LIST, CONF_EFFECT_ACTION),
+    _validate_color_temp_range,
 )
 
-PLATFORM_SCHEMA = vol.All(
-    # CONF_WHITE_VALUE_* is deprecated, support will be removed in release 2022.9
-    cv.removed(CONF_WHITE_VALUE_ACTION),
-    cv.removed(CONF_WHITE_VALUE_TEMPLATE),
-    LIGHT_PLATFORM_SCHEMA.extend(
-        {vol.Required(CONF_LIGHTS): cv.schema_with_slug_keys(LIGHT_LEGACY_YAML_SCHEMA)}
+_BLOCKED_ATTRIBUTES = tcv.BlockedTemplateAttributes(
+    attributes=(LightEntityCapabilityAttribute, LightEntityStateAttribute),
+)
+
+LIGHT_YAML_SCHEMA = probatio.All(
+    LIGHT_COMMON_SCHEMA.extend(TEMPLATE_ENTITY_OPTIMISTIC_SCHEMA).extend(
+        make_template_entity_common_schema(
+            LIGHT_DOMAIN, DEFAULT_NAME, _BLOCKED_ATTRIBUTES
+        ).schema
     ),
+    *_LIGHT_VALIDATION,
 )
 
-LIGHT_CONFIG_ENTRY_SCHEMA = LIGHT_COMMON_SCHEMA.extend(
-    TEMPLATE_ENTITY_COMMON_CONFIG_ENTRY_SCHEMA.schema
+LIGHT_CONFIG_ENTRY_SCHEMA = probatio.All(
+    LIGHT_COMMON_SCHEMA.extend(TEMPLATE_ENTITY_COMMON_CONFIG_ENTRY_SCHEMA.schema),
+    *_LIGHT_VALIDATION,
 )
 
 
@@ -224,8 +198,7 @@ async def async_setup_platform(
         TriggerLightEntity,
         async_add_entities,
         discovery_info,
-        LEGACY_FIELDS,
-        legacy_key=CONF_LIGHTS,
+        script_options=SCRIPT_FIELDS,
     )
 
 
@@ -235,6 +208,51 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Initialize config entry."""
+    issue_id = f"{DEPRECATED_TEMPERATURE_ISSUE_ID}_{config_entry.entry_id}"
+    if CONF_TEMPERATURE in config_entry.options:
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            breaks_in_ha_version=LIGHT_DEPRECATED_OPTIONS.breaks_in_ha_version,
+            config_entry_id=config_entry.entry_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=DEPRECATED_TEMPERATURE_ISSUE_ID,
+            translation_placeholders={
+                "name": config_entry.title,
+                "breaks_in_ha_version": LIGHT_DEPRECATED_OPTIONS.breaks_in_ha_version,
+            },
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
+    issue_id = f"{DEPRECATED_HELPER_MISSING_ACTIONS_ISSUE_ID}_{config_entry.entry_id}"
+    if missing := LIGHT_REQUIRED_ACTIONS_OPTIONS.deprecated_options(
+        config_entry.options
+    ):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue_id,
+            breaks_in_ha_version=LIGHT_REQUIRED_ACTIONS_OPTIONS.breaks_in_ha_version,
+            config_entry_id=config_entry.entry_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=DEPRECATED_HELPER_MISSING_ACTIONS_ISSUE_ID,
+            translation_placeholders={
+                "name": config_entry.title,
+                "breaks_in_ha_version": (
+                    LIGHT_REQUIRED_ACTIONS_OPTIONS.breaks_in_ha_version
+                ),
+                "options": format_deprecated_options(
+                    hass, LIGHT_REQUIRED_ACTIONS_OPTIONS, missing, {}
+                ),
+            },
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+
     await async_setup_template_entry(
         hass,
         config_entry,
@@ -242,6 +260,7 @@ async def async_setup_entry(
         StateLightEntity,
         LIGHT_CONFIG_ENTRY_SCHEMA,
         True,
+        script_options=SCRIPT_FIELDS,
     )
 
 
@@ -260,39 +279,327 @@ def async_create_preview_light(
     )
 
 
-class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
+def _string_to_list(result: str) -> list[float]:
+    for char in "()[] ":
+        result = result.replace(char, "")
+    return [float(v) for v in result.split(",")]
+
+
+def two_color_list(
+    entity: AbstractTemplateLight,
+    option: str,
+    option_one: str,
+    min_1: int,
+    max_1: int,
+    option_two: str,
+    min_2: int,
+    max_2: int,
+) -> Callable[[Any], list[int | float] | None]:
+    """Convert the result to a list of 2 numbers that represent a color."""
+
+    option_range = f"({min_1}-{max_1}, {min_2}-{max_2})"
+
+    def convert(result: Any) -> list[int | float] | None:
+        if tcv.check_result_for_none(result):
+            return None
+
+        if isinstance(result, str):
+            with contextlib.suppress(ValueError):
+                result = _string_to_list(result)
+
+        if (
+            isinstance(result, (list, tuple))
+            and len(result) == 2
+            and all(isinstance(value, (int, float)) for value in result)
+        ):
+            one, two = result
+            if not (min_1 <= one <= max_1) or not (min_2 <= two <= max_2):
+                tcv.log_validation_result_error(
+                    entity,
+                    option,
+                    result,
+                    (
+                        f"expected {option_one} value between {min_1} and {max_1} and "
+                        f"{option_two} value between {min_2} and {max_2}: {option_range}"
+                    ),
+                )
+                return None
+
+            return list(result)
+
+        tcv.log_validation_result_error(
+            entity,
+            option,
+            result,
+            f"expected a list of numbers: {option_range}",
+        )
+        return None
+
+    return convert
+
+
+def rgb_color_list(
+    entity: AbstractTemplateLight, attribute: str, length: int
+) -> Callable[[Any], list[int] | None]:
+    """Convert the result to a list of numbers that represent a color."""
+    example = "[" + ", ".join(("0-255",) * length) + "]"
+    message = f"expected a list of {length} numbers between 0 and 255: {example}"
+
+    def convert(result: Any) -> list[int] | None:
+        if tcv.check_result_for_none(result):
+            return None
+
+        if isinstance(result, str):
+            with contextlib.suppress(ValueError):
+                result = _string_to_list(result)
+
+        if (
+            isinstance(result, (list, tuple))
+            and len(result) == length
+            and all(isinstance(value, (int, float)) for value in result)
+        ):
+            # Ensure the result are numbers between 0 and 255.
+            if all(0 <= value <= 255 for value in result):
+                return list(result)
+
+        tcv.log_validation_result_error(entity, attribute, result, message)
+        return None
+
+    return convert
+
+
+@dataclass(kw_only=True)
+class LightExtraStoredData(ExtraStoredData):
+    """Object to hold extra stored data."""
+
+    is_on: bool | None
+    brightness: int | None
+    color_mode: ColorMode | None
+    color_temp_kelvin: int | None
+    effect_list: list[str] | None
+    effect: str | None
+    hs_color: tuple[float, float] | None
+    max_color_temp_kelvin: int
+    min_color_temp_kelvin: int
+    rgb_color: tuple[int, int, int] | None
+    rgbw_color: tuple[int, int, int, int] | None
+    rgbww_color: tuple[int, int, int, int, int] | None
+    supported_color_modes: set[ColorMode] | None
+    xy_color: tuple[float, float] | None
+
+    @override
+    def as_dict(self) -> dict[str, Any]:
+        """Return a dict representation of the extra data."""
+        return {
+            "is_on": self.is_on,
+            "brightness": self.brightness,
+            "color_mode": self.color_mode.value if self.color_mode else None,
+            "color_temp_kelvin": self.color_temp_kelvin,
+            "effect_list": self.effect_list,
+            "effect": self.effect,
+            "hs_color": self.hs_color,
+            "max_color_temp_kelvin": self.max_color_temp_kelvin,
+            "min_color_temp_kelvin": self.min_color_temp_kelvin,
+            "rgb_color": self.rgb_color,
+            "rgbw_color": self.rgbw_color,
+            "rgbww_color": self.rgbww_color,
+            "supported_color_modes": (
+                [mode.value for mode in self.supported_color_modes]
+                if self.supported_color_modes
+                else None
+            ),
+            "xy_color": self.xy_color,
+        }
+
+    @classmethod
+    def from_dict(cls, restored: dict[str, Any]) -> Self | None:
+        """Initialize a stored state from a dict."""
+
+        try:
+            color_mode: ColorMode | None = None
+            if _color_mode := restored["color_mode"]:
+                color_mode = ColorMode(_color_mode)
+
+            supported_color_modes: set[ColorMode] | None = None
+            if _supported_color_modes := restored["supported_color_modes"]:
+                supported_color_modes = {
+                    ColorMode(item) for item in _supported_color_modes
+                }
+
+            return cls(
+                is_on=restored["is_on"],
+                brightness=restored["brightness"],
+                color_mode=color_mode,
+                color_temp_kelvin=restored["color_temp_kelvin"],
+                effect_list=restored["effect_list"],
+                effect=restored["effect"],
+                hs_color=restored["hs_color"],
+                max_color_temp_kelvin=restored["max_color_temp_kelvin"],
+                min_color_temp_kelvin=restored["min_color_temp_kelvin"],
+                rgb_color=restored["rgb_color"],
+                rgbw_color=restored["rgbw_color"],
+                rgbww_color=restored["rgbww_color"],
+                supported_color_modes=supported_color_modes,
+                xy_color=restored["xy_color"],
+            )
+        except KeyError, ValueError:
+            return None
+
+
+class AbstractTemplateLight(AbstractTemplateEntity, LightEntity, RestoreEntity):
     """Representation of a template lights features."""
 
     _entity_id_format = ENTITY_ID_FORMAT
     _optimistic_entity = True
+    _attr_max_color_temp_kelvin = DEFAULT_MAX_KELVIN
+    _attr_min_color_temp_kelvin = DEFAULT_MIN_KELVIN
+    _state_option = CONF_STATE
+    _restore_state_extra_data = LightExtraStoredData
+    _restore_state_properties = ("_attr_is_on",)
+    _blocked_attributes = _BLOCKED_ATTRIBUTES
 
-    # The super init is not called because TemplateEntity and TriggerEntity will call AbstractTemplateEntity.__init__.
-    # This ensures that the __init__ on AbstractTemplateEntity is not called twice.
+    # The super init is not called because TemplateEntity
+    # and TriggerEntity will call
+    # AbstractTemplateEntity.__init__. This ensures that
+    # the __init__ on AbstractTemplateEntity is not
+    # called twice.
     def __init__(  # pylint: disable=super-init-not-called
-        self, config: dict[str, Any], initial_state: bool | None = False
+        self, name: str, config: dict[str, Any]
     ) -> None:
         """Initialize the features."""
 
-        # Template attributes
-        self._level_template = config.get(CONF_LEVEL)
-        self._temperature_template = config.get(CONF_TEMPERATURE)
-        self._hs_template = config.get(CONF_HS)
-        self._rgb_template = config.get(CONF_RGB)
-        self._rgbw_template = config.get(CONF_RGBW)
-        self._rgbww_template = config.get(CONF_RGBWW)
-        self._effect_list_template = config.get(CONF_EFFECT_LIST)
-        self._effect_template = config.get(CONF_EFFECT)
-        self._max_mireds_template = config.get(CONF_MAX_MIREDS)
-        self._min_mireds_template = config.get(CONF_MIN_MIREDS)
-        self._supports_transition_template = config.get(CONF_SUPPORTS_TRANSITION)
+        # Setup state and brightness
+        self.setup_state_template("_attr_is_on", tcv.boolean(self, CONF_STATE))
+        self.setup_template(
+            CONF_LEVEL,
+            "_attr_brightness",
+            tcv.number(self, CONF_LEVEL, 0, 255, int),
+        )
+        self.add_assumed_attribute("_attr_brightness", CONF_LEVEL, CONF_LEVEL_ACTION)
+
+        # Min/Max temperature templates, set up first to validate the temperature
+        self.setup_template(
+            CONF_MAX_MIREDS,
+            "_attr_min_color_temp_kelvin",
+            tcv.number(self, CONF_MAX_MIREDS, 1, MAX_MIREDS),
+            partial(
+                self._update_min_kelvin,
+                convert=color_util.color_temperature_mired_to_kelvin,
+            ),
+            none_on_template_error=False,
+        )
+        self.setup_template(
+            CONF_MIN_MIREDS,
+            "_attr_max_color_temp_kelvin",
+            tcv.number(self, CONF_MIN_MIREDS, 1, MAX_MIREDS),
+            partial(
+                self._update_max_kelvin,
+                convert=color_util.color_temperature_mired_to_kelvin,
+            ),
+            none_on_template_error=False,
+        )
+        self.setup_template(
+            CONF_MIN_KELVIN,
+            "_attr_min_color_temp_kelvin",
+            tcv.number(self, CONF_MIN_KELVIN, 1, None, int),
+            self._update_min_kelvin,
+            none_on_template_error=False,
+        )
+        self.setup_template(
+            CONF_MAX_KELVIN,
+            "_attr_max_color_temp_kelvin",
+            tcv.number(self, CONF_MAX_KELVIN, 1, None, int),
+            self._update_max_kelvin,
+            none_on_template_error=False,
+        )
+
+        # Setup Color temperature, temperature_kelvin takes precedence over the
+        # deprecated temperature option
+        self._temperature_option = CONF_TEMPERATURE_KELVIN
+        self._temperature_validator = self._validate_temperature_kelvin
+        if CONF_TEMPERATURE in config and CONF_TEMPERATURE_KELVIN not in config:
+            self._temperature_option = CONF_TEMPERATURE
+            self._temperature_validator = self._validate_temperature
+        # The raw result is cached to revalidate it when the min/max range changes
+        self._rendered_temperature: Any = Undefined
+        self.setup_template(
+            self._temperature_option,
+            "_attr_color_temp_kelvin",
+            on_update=self._update_temperature,
+            none_on_template_error=False,
+        )
+        self.add_assumed_attribute(
+            "_attr_color_temp_kelvin",
+            self._temperature_option,
+            CONF_TEMPERATURE_ACTION,
+        )
+
+        # Setup Hue Saturation
+        self.setup_template(
+            CONF_HS,
+            "_attr_hs_color",
+            two_color_list(self, CONF_HS, "a hue", 0, 360, "a saturation", 0, 100),
+            self._update_color("_attr_hs_color", ColorMode.HS),
+            render_complex=True,
+        )
+        self.add_assumed_attribute("_attr_hs_color", CONF_HS, CONF_HS_ACTION)
+
+        # Setup RGB Colors
+        for option, attribute, length, colormode, action in (
+            (CONF_RGB, "_attr_rgb_color", 3, ColorMode.RGB, CONF_RGB_ACTION),
+            (CONF_RGBW, "_attr_rgbw_color", 4, ColorMode.RGBW, CONF_RGBW_ACTION),
+            (CONF_RGBWW, "_attr_rgbww_color", 5, ColorMode.RGBWW, CONF_RGBWW_ACTION),
+        ):
+            self.setup_template(
+                option,
+                attribute,
+                rgb_color_list(self, option, length),
+                self._update_color(attribute, colormode),
+                render_complex=True,
+            )
+            self.add_assumed_attribute(attribute, option, action)
+
+        # Setup XY Color
+        self.setup_template(
+            CONF_XY,
+            "_attr_xy_color",
+            two_color_list(self, CONF_XY, "an x", 0, 1, "a y", 0, 1),
+            self._update_color("_attr_xy_color", ColorMode.XY),
+            render_complex=True,
+        )
+        self.add_assumed_attribute("_attr_xy_color", CONF_XY, CONF_XY_ACTION)
+
+        # Setup Effect templates
+        self.setup_template(
+            CONF_EFFECT_LIST,
+            "_attr_effect_list",
+            tcv.list_of_strings(self, CONF_EFFECT_LIST, none_on_empty=True),
+            render_complex=True,
+        )
+        self.setup_template(
+            CONF_EFFECT,
+            "_attr_effect",
+            tcv.item_in_list(
+                self,
+                "_attr_effect",
+                "_attr_effect_list",
+                CONF_EFFECT_LIST,
+                stringify_result=True,
+            ),
+        )
+        self.add_assumed_attribute("_attr_effect", CONF_EFFECT, CONF_EFFECT_ACTION)
+
+        # Transition
+        self.setup_template(
+            CONF_SUPPORTS_TRANSITION,
+            "_supports_transition_template",
+            tcv.boolean(self, CONF_SUPPORTS_TRANSITION),
+            self._update_supports_transition,
+        )
 
         # Stored values for template attributes
-        self._attr_is_on = initial_state
         self._supports_transition = False
-        self._attr_color_mode: ColorMode | None = None
-
-    def _setup_light_features(self, config: ConfigType, name: str) -> None:
-        """Setup light scripts, supported color modes, and supported features."""
+        self._inverted_color_temp_range = False
 
         color_modes = {ColorMode.ONOFF}
         for action_id, color_mode in (
@@ -305,6 +612,7 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
             (CONF_RGB_ACTION, ColorMode.RGB),
             (CONF_RGBW_ACTION, ColorMode.RGBW),
             (CONF_RGBWW_ACTION, ColorMode.RGBWW),
+            (CONF_XY_ACTION, ColorMode.XY),
         ):
             if (action_config := config.get(action_id)) is not None:
                 self.add_script(action_id, action_config, name, DOMAIN)
@@ -323,7 +631,40 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
         if self._supports_transition is True:
             self._attr_supported_features |= LightEntityFeature.TRANSITION
 
-    def set_optimistic_attributes(self, **kwargs) -> bool:  # noqa: C901
+    @override
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn the light on."""
+        script_id, script_params = self.get_registered_script(**kwargs)
+        await self.async_run_script(
+            self._action_scripts[script_id],
+            run_variables=script_params,
+            context=self._context,
+        )
+        optimistic_set = self.set_optimistic_attributes(**kwargs)
+
+        if optimistic_set:
+            self.async_write_ha_state()
+
+    @override
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn the light off."""
+        off_script = self._action_scripts[CONF_OFF_ACTION]
+        if (
+            LightServiceArgument.TRANSITION in kwargs
+            and self._supports_transition is True
+        ):
+            await self.async_run_script(
+                off_script,
+                run_variables={"transition": kwargs[LightServiceArgument.TRANSITION]},
+                context=self._context,
+            )
+        else:
+            await self.async_run_script(off_script, context=self._context)
+        if self._attr_assumed_state:
+            self._attr_is_on = False
+            self.async_write_ha_state()
+
+    def set_optimistic_attributes(self, **kwargs) -> bool:
         """Update attributes which should be set optimistically.
 
         Returns True if any attribute was updated.
@@ -333,137 +674,96 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
             self._attr_is_on = True
             optimistic_set = True
 
-        if self._level_template is None and ATTR_BRIGHTNESS in kwargs:
-            _LOGGER.debug(
-                "Optimistically setting brightness to %s", kwargs[ATTR_BRIGHTNESS]
-            )
-            self._attr_brightness = kwargs[ATTR_BRIGHTNESS]
+        if LightServiceArgument.BRIGHTNESS in kwargs and self.update_assumed_attribute(
+            CONF_LEVEL, kwargs[LightServiceArgument.BRIGHTNESS]
+        ):
             optimistic_set = True
 
-        if self._temperature_template is None and ATTR_COLOR_TEMP_KELVIN in kwargs:
-            color_temp = kwargs[ATTR_COLOR_TEMP_KELVIN]
-            _LOGGER.debug(
-                "Optimistically setting color temperature to %s",
-                color_temp,
-            )
-            self._attr_color_mode = ColorMode.COLOR_TEMP
-            self._attr_color_temp_kelvin = color_temp
-            if self._hs_template is None:
-                self._attr_hs_color = None
-            if self._rgb_template is None:
-                self._attr_rgb_color = None
-            if self._rgbw_template is None:
-                self._attr_rgbw_color = None
-            if self._rgbww_template is None:
-                self._attr_rgbww_color = None
+        for option, attr, color_mode, validator in (
+            (
+                self._temperature_option,
+                LightServiceArgument.COLOR_TEMP_KELVIN,
+                ColorMode.COLOR_TEMP,
+                None,
+            ),
+            (
+                self._temperature_option,
+                ATTR_COLOR_TEMP,
+                ColorMode.COLOR_TEMP,
+                color_util.color_temperature_mired_to_kelvin,
+            ),
+            (CONF_HS, LightServiceArgument.HS_COLOR, ColorMode.HS, None),
+            (CONF_RGB, LightServiceArgument.RGB_COLOR, ColorMode.RGB, None),
+            (CONF_RGBW, LightServiceArgument.RGBW_COLOR, ColorMode.RGBW, None),
+            (CONF_RGBWW, LightServiceArgument.RGBWW_COLOR, ColorMode.RGBWW, None),
+            (CONF_XY, LightServiceArgument.XY_COLOR, ColorMode.XY, None),
+        ):
+            if attr in kwargs and self._update_assumed_color(
+                option,
+                validator(kwargs[attr]) if validator else kwargs[attr],
+                color_mode,
+            ):
+                optimistic_set = True
+
+        if (
+            LightServiceArgument.EFFECT in kwargs
+            and self._attr_effect_list is not None
+            and (effect := kwargs[LightServiceArgument.EFFECT])
+            in self._attr_effect_list
+            and self.update_assumed_attribute(CONF_EFFECT, effect)
+        ):
             optimistic_set = True
 
-        if self._temperature_template is None and ATTR_COLOR_TEMP in kwargs:
-            color_temp = kwargs[ATTR_COLOR_TEMP]
-            _LOGGER.debug(
-                "Optimistically setting color temperature to %s",
-                color_temp,
-            )
-            self._attr_color_mode = ColorMode.COLOR_TEMP
-            self._attr_color_temp_kelvin = color_util.color_temperature_mired_to_kelvin(
-                color_temp
-            )
-            if self._hs_template is None:
-                self._attr_hs_color = None
-            if self._rgb_template is None:
-                self._attr_rgb_color = None
-            if self._rgbw_template is None:
-                self._attr_rgbw_color = None
-            if self._rgbww_template is None:
-                self._attr_rgbww_color = None
-            optimistic_set = True
-
-        if self._hs_template is None and ATTR_HS_COLOR in kwargs:
-            _LOGGER.debug(
-                "Optimistically setting hs color to %s",
-                kwargs[ATTR_HS_COLOR],
-            )
-            self._attr_color_mode = ColorMode.HS
-            self._attr_hs_color = kwargs[ATTR_HS_COLOR]
-            if self._temperature_template is None:
-                self._attr_color_temp_kelvin = None
-            if self._rgb_template is None:
-                self._attr_rgb_color = None
-            if self._rgbw_template is None:
-                self._attr_rgbw_color = None
-            if self._rgbww_template is None:
-                self._attr_rgbww_color = None
-            optimistic_set = True
-
-        if self._rgb_template is None and ATTR_RGB_COLOR in kwargs:
-            _LOGGER.debug(
-                "Optimistically setting rgb color to %s",
-                kwargs[ATTR_RGB_COLOR],
-            )
-            self._attr_color_mode = ColorMode.RGB
-            self._attr_rgb_color = kwargs[ATTR_RGB_COLOR]
-            if self._temperature_template is None:
-                self._attr_color_temp_kelvin = None
-            if self._hs_template is None:
-                self._attr_hs_color = None
-            if self._rgbw_template is None:
-                self._attr_rgbw_color = None
-            if self._rgbww_template is None:
-                self._attr_rgbww_color = None
-            optimistic_set = True
-
-        if self._rgbw_template is None and ATTR_RGBW_COLOR in kwargs:
-            _LOGGER.debug(
-                "Optimistically setting rgbw color to %s",
-                kwargs[ATTR_RGBW_COLOR],
-            )
-            self._attr_color_mode = ColorMode.RGBW
-            self._attr_rgbw_color = kwargs[ATTR_RGBW_COLOR]
-            if self._temperature_template is None:
-                self._attr_color_temp_kelvin = None
-            if self._hs_template is None:
-                self._attr_hs_color = None
-            if self._rgb_template is None:
-                self._attr_rgb_color = None
-            if self._rgbww_template is None:
-                self._attr_rgbww_color = None
-            optimistic_set = True
-
-        if self._rgbww_template is None and ATTR_RGBWW_COLOR in kwargs:
-            _LOGGER.debug(
-                "Optimistically setting rgbww color to %s",
-                kwargs[ATTR_RGBWW_COLOR],
-            )
-            self._attr_color_mode = ColorMode.RGBWW
-            self._attr_rgbww_color = kwargs[ATTR_RGBWW_COLOR]
-            if self._temperature_template is None:
-                self._attr_color_temp_kelvin = None
-            if self._hs_template is None:
-                self._attr_hs_color = None
-            if self._rgb_template is None:
-                self._attr_rgb_color = None
-            if self._rgbw_template is None:
-                self._attr_rgbw_color = None
-            optimistic_set = True
+        if optimistic_set and not self._attr_assumed_state:
+            # If we are optmistically setting color or level but the state template
+            # has not rendered, optimisically set the state to 'on'.
+            self._attr_is_on = True
 
         return optimistic_set
+
+    def _update_assumed_color(
+        self, option: str, value: Any, color_mode: ColorMode
+    ) -> bool:
+        if updated := self.update_assumed_attribute(option, value):
+            self._attr_color_mode = color_mode
+
+            for _option in (
+                self._temperature_option,
+                CONF_HS,
+                CONF_RGB,
+                CONF_RGBW,
+                CONF_RGBWW,
+                CONF_XY,
+            ):
+                if _option == option:
+                    continue
+
+                if (assumed_attr := self._assumed_attributes.get(_option)) is not None:
+                    setattr(self, assumed_attr, None)
+
+        return updated
 
     def get_registered_script(self, **kwargs) -> tuple[str, dict]:
         """Get registered script for turn_on."""
         common_params = {}
 
-        if ATTR_BRIGHTNESS in kwargs:
-            common_params["brightness"] = kwargs[ATTR_BRIGHTNESS]
-
-        if ATTR_TRANSITION in kwargs and self._supports_transition is True:
-            common_params["transition"] = kwargs[ATTR_TRANSITION]
+        if LightServiceArgument.BRIGHTNESS in kwargs:
+            brightness = kwargs[LightServiceArgument.BRIGHTNESS]
+            common_params["brightness"] = brightness
+            common_params["brightness_pct"] = round(brightness / 255 * 100)
 
         if (
-            ATTR_COLOR_TEMP_KELVIN in kwargs
+            LightServiceArgument.TRANSITION in kwargs
+            and self._supports_transition is True
+        ):
+            common_params["transition"] = kwargs[LightServiceArgument.TRANSITION]
+
+        if (
+            LightServiceArgument.COLOR_TEMP_KELVIN in kwargs
             and (script := CONF_TEMPERATURE_ACTION) in self._action_scripts
         ):
-            kelvin = kwargs[ATTR_COLOR_TEMP_KELVIN]
-            common_params[ATTR_COLOR_TEMP_KELVIN] = kelvin
+            kelvin = kwargs[LightServiceArgument.COLOR_TEMP_KELVIN]
+            common_params[LightServiceArgument.COLOR_TEMP_KELVIN] = kelvin
             common_params[ATTR_COLOR_TEMP] = (
                 color_util.color_temperature_kelvin_to_mired(kelvin)
             )
@@ -471,11 +771,11 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
             return (script, common_params)
 
         if (
-            ATTR_EFFECT in kwargs
+            LightServiceArgument.EFFECT in kwargs
             and (script := CONF_EFFECT_ACTION) in self._action_scripts
         ):
             assert self._attr_effect_list is not None
-            effect = kwargs[ATTR_EFFECT]
+            effect = kwargs[LightServiceArgument.EFFECT]
             if (
                 self._attr_effect_list is not None
                 and effect not in self._attr_effect_list
@@ -492,10 +792,10 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
             return (script, common_params)
 
         if (
-            ATTR_HS_COLOR in kwargs
+            LightServiceArgument.HS_COLOR in kwargs
             and (script := CONF_HS_ACTION) in self._action_scripts
         ):
-            hs_value = kwargs[ATTR_HS_COLOR]
+            hs_value = kwargs[LightServiceArgument.HS_COLOR]
             common_params["hs"] = hs_value
             common_params["h"] = int(hs_value[0])
             common_params["s"] = int(hs_value[1])
@@ -503,10 +803,10 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
             return (script, common_params)
 
         if (
-            ATTR_RGBWW_COLOR in kwargs
+            LightServiceArgument.RGBWW_COLOR in kwargs
             and (script := CONF_RGBWW_ACTION) in self._action_scripts
         ):
-            rgbww_value = kwargs[ATTR_RGBWW_COLOR]
+            rgbww_value = kwargs[LightServiceArgument.RGBWW_COLOR]
             common_params["rgbww"] = rgbww_value
             common_params["rgb"] = (
                 int(rgbww_value[0]),
@@ -522,10 +822,10 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
             return (script, common_params)
 
         if (
-            ATTR_RGBW_COLOR in kwargs
+            LightServiceArgument.RGBW_COLOR in kwargs
             and (script := CONF_RGBW_ACTION) in self._action_scripts
         ):
-            rgbw_value = kwargs[ATTR_RGBW_COLOR]
+            rgbw_value = kwargs[LightServiceArgument.RGBW_COLOR]
             common_params["rgbw"] = rgbw_value
             common_params["rgb"] = (
                 int(rgbw_value[0]),
@@ -540,10 +840,10 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
             return (script, common_params)
 
         if (
-            ATTR_RGB_COLOR in kwargs
+            LightServiceArgument.RGB_COLOR in kwargs
             and (script := CONF_RGB_ACTION) in self._action_scripts
         ):
-            rgb_value = kwargs[ATTR_RGB_COLOR]
+            rgb_value = kwargs[LightServiceArgument.RGB_COLOR]
             common_params["rgb"] = rgb_value
             common_params["r"] = int(rgb_value[0])
             common_params["g"] = int(rgb_value[1])
@@ -552,351 +852,243 @@ class AbstractTemplateLight(AbstractTemplateEntity, LightEntity):
             return (script, common_params)
 
         if (
-            ATTR_BRIGHTNESS in kwargs
+            LightServiceArgument.XY_COLOR in kwargs
+            and (script := CONF_XY_ACTION) in self._action_scripts
+        ):
+            xy_value = kwargs[LightServiceArgument.XY_COLOR]
+            common_params["xy"] = xy_value
+            common_params["x"] = float(xy_value[0])
+            common_params["y"] = float(xy_value[1])
+
+            return (script, common_params)
+
+        if (
+            LightServiceArgument.BRIGHTNESS in kwargs
             and (script := CONF_LEVEL_ACTION) in self._action_scripts
         ):
             return (script, common_params)
 
         return (CONF_ON_ACTION, common_params)
 
-    @callback
-    def _update_brightness(self, brightness):
-        """Update the brightness from the template."""
-        try:
-            if brightness in (None, "None", ""):
-                self._attr_brightness = None
+    def _update_color(
+        self, attribute: str, color_mode: ColorMode
+    ) -> Callable[[Any], None]:
+        """Update the color."""
+
+        def update(render) -> None:
+            if render is None:
+                setattr(self, attribute, None)
                 return
-            if 0 <= int(brightness) <= 255:
-                self._attr_brightness = int(brightness)
-            else:
-                _LOGGER.error(
-                    "Received invalid brightness : %s for entity %s. Expected: 0-255",
-                    brightness,
-                    self.entity_id,
-                )
-                self._attr_brightness = None
-        except ValueError:
-            _LOGGER.exception(
-                "Template must supply an integer brightness from 0-255, or 'None'"
-            )
-            self._attr_brightness = None
+
+            setattr(self, attribute, render)
+            self._attr_color_mode = color_mode
+
+        return update
 
     @callback
-    def _update_effect_list(self, effect_list):
-        """Update the effect list from the template."""
-        if effect_list in (None, "None", ""):
-            self._attr_effect_list = None
+    def _update_temperature(self, result: Any) -> None:
+        """Store the rendered temperature and validate it against the range."""
+        if isinstance(result, TemplateError):
+            result = None
+        self._rendered_temperature = result
+        self._update_color("_attr_color_temp_kelvin", ColorMode.COLOR_TEMP)(
+            self._temperature_validator(result)
+        )
+
+    @callback
+    def _revalidate_temperature(self) -> None:
+        """Revalidate the rendered temperature after the range changed."""
+        if self._rendered_temperature is Undefined:
             return
 
-        if not isinstance(effect_list, list):
-            _LOGGER.error(
-                (
-                    "Received invalid effect list: %s for entity %s. Expected list of"
-                    " strings"
-                ),
-                effect_list,
+        self._attr_color_temp_kelvin = self._temperature_validator(
+            self._rendered_temperature
+        )
+        # Another color mode stays active, only an unset mode switches over
+        if self._attr_color_temp_kelvin is not None and self._attr_color_mode in (
+            None,
+            ColorMode.UNKNOWN,
+        ):
+            self._attr_color_mode = ColorMode.COLOR_TEMP
+
+    @property
+    def _color_temp_range(self) -> tuple[int, int]:
+        """Return the color temperature range, the default range when inverted."""
+        min_kelvin = self._attr_min_color_temp_kelvin
+        max_kelvin = self._attr_max_color_temp_kelvin
+        if min_kelvin is None or max_kelvin is None or min_kelvin > max_kelvin:
+            return DEFAULT_MIN_KELVIN, DEFAULT_MAX_KELVIN
+        return min_kelvin, max_kelvin
+
+    @property
+    @override
+    def min_color_temp_kelvin(self) -> int:
+        """Return the warmest color temperature this light supports."""
+        return self._color_temp_range[0]
+
+    @property
+    @override
+    def max_color_temp_kelvin(self) -> int:
+        """Return the coldest color temperature this light supports."""
+        return self._color_temp_range[1]
+
+    @property
+    @override
+    def capability_attributes(self) -> dict[str, Any]:
+        """Return capability attributes, warning once about an inverted range."""
+        # Checked on write, the bounds can be inverted between their updates
+        inverted = (
+            self._attr_min_color_temp_kelvin is not None
+            and self._attr_max_color_temp_kelvin is not None
+            and self._attr_min_color_temp_kelvin > self._attr_max_color_temp_kelvin
+        )
+        if inverted and not self._inverted_color_temp_range:
+            _LOGGER.warning(
+                "The color temperature range of %s is inverted, min %s K is above "
+                "max %s K, using the default range %s-%s K",
                 self.entity_id,
+                self._attr_min_color_temp_kelvin,
+                self._attr_max_color_temp_kelvin,
+                DEFAULT_MIN_KELVIN,
+                DEFAULT_MAX_KELVIN,
             )
-            self._attr_effect_list = None
-            return
-
-        if len(effect_list) == 0:
-            self._attr_effect_list = None
-            return
-
-        self._attr_effect_list = effect_list
+        self._inverted_color_temp_range = inverted
+        return super().capability_attributes
 
     @callback
-    def _update_effect(self, effect):
-        """Update the effect from the template."""
-        if effect in (None, "None", ""):
-            self._attr_effect = None
-            return
+    def _validate_temperature(self, result: Any) -> int | None:
+        """Validate the temperature from the template."""
+        if tcv.check_result_for_none(result):
+            return None
 
-        if effect not in self._attr_effect_list:
-            _LOGGER.error(
-                "Received invalid effect: %s for entity %s. Expected one of: %s",
-                effect,
-                self.entity_id,
-                self._attr_effect_list,
-            )
-            self._attr_effect = None
-            return
+        min_kelvin, max_kelvin = self._color_temp_range
+        max_mireds = color_util.color_temperature_kelvin_to_mired(min_kelvin)
+        min_mireds = color_util.color_temperature_kelvin_to_mired(max_kelvin)
 
-        self._attr_effect = effect
+        if isinstance(result, (int, float)) and min_mireds <= result <= max_mireds:
+            return color_util.color_temperature_mired_to_kelvin(result)
 
-    @callback
-    def _update_temperature(self, render):
-        """Update the temperature from the template."""
-        try:
-            if render in (None, "None", ""):
-                self._attr_color_temp_kelvin = None
-                return
-            # Support legacy mireds in template light.
-            temperature = int(render)
-            if (min_kelvin := self._attr_min_color_temp_kelvin) is not None:
-                max_mireds = color_util.color_temperature_kelvin_to_mired(min_kelvin)
-            else:
-                max_mireds = DEFAULT_MAX_MIREDS
-
-            if (max_kelvin := self._attr_max_color_temp_kelvin) is not None:
-                min_mireds = color_util.color_temperature_kelvin_to_mired(max_kelvin)
-            else:
-                min_mireds = DEFAULT_MIN_MIREDS
-            if min_mireds <= temperature <= max_mireds:
-                self._attr_color_temp_kelvin = (
-                    color_util.color_temperature_mired_to_kelvin(temperature)
-                )
-            else:
-                _LOGGER.error(
-                    (
-                        "Received invalid color temperature : %s for entity %s."
-                        " Expected: %s-%s"
-                    ),
-                    temperature,
-                    self.entity_id,
-                    min_mireds,
-                    max_mireds,
-                )
-                self._attr_color_temp_kelvin = None
-        except ValueError:
-            _LOGGER.exception(
-                "Template must supply an integer temperature within the range for"
-                " this light, or 'None'"
-            )
-            self._attr_color_temp_kelvin = None
-        self._attr_color_mode = ColorMode.COLOR_TEMP
+        tcv.log_validation_result_error(
+            self,
+            CONF_TEMPERATURE,
+            result,
+            f"expected a number between {min_mireds} and {max_mireds}",
+        )
+        return None
 
     @callback
-    def _update_hs(self, render):
-        """Update the color from the template."""
-        if render is None:
-            self._attr_hs_color = None
-            return
+    def _validate_temperature_kelvin(self, result: Any) -> int | None:
+        """Validate the temperature in kelvin from the template."""
+        if tcv.check_result_for_none(result):
+            return None
 
-        h_str = s_str = None
-        if isinstance(render, str):
-            if render in ("None", ""):
-                self._attr_hs_color = None
-                return
-            h_str, s_str = map(
-                float, render.replace("(", "").replace(")", "").split(",", 1)
-            )
-        elif isinstance(render, (list, tuple)) and len(render) == 2:
-            h_str, s_str = render
-
+        min_kelvin, max_kelvin = self._color_temp_range
         if (
-            h_str is not None
-            and s_str is not None
-            and isinstance(h_str, (int, float))
-            and isinstance(s_str, (int, float))
-            and 0 <= h_str <= 360
-            and 0 <= s_str <= 100
+            isinstance(result, (int, float))
+            and not isinstance(result, bool)
+            and min_kelvin <= result <= max_kelvin
         ):
-            self._attr_hs_color = (h_str, s_str)
-        elif h_str is not None and s_str is not None:
-            _LOGGER.error(
-                (
-                    "Received invalid hs_color : (%s, %s) for entity %s. Expected:"
-                    " (0-360, 0-100)"
-                ),
-                h_str,
-                s_str,
-                self.entity_id,
-            )
-            self._attr_hs_color = None
-        else:
-            _LOGGER.error(
-                "Received invalid hs_color : (%s) for entity %s", render, self.entity_id
-            )
-            self._attr_hs_color = None
-        self._attr_color_mode = ColorMode.HS
+            return round(result)
+
+        tcv.log_validation_result_error(
+            self,
+            CONF_TEMPERATURE_KELVIN,
+            result,
+            f"expected a number between {min_kelvin} and {max_kelvin}",
+        )
+        return None
 
     @callback
-    def _update_rgb(self, render):
-        """Update the color from the template."""
-        if render is None:
-            self._attr_rgb_color = None
+    def _update_min_kelvin(
+        self, render: Any, convert: Callable[[int], int] | None = None
+    ) -> None:
+        """Update the min kelvin from the template."""
+        if render is None or isinstance(render, TemplateError):
+            self._attr_min_color_temp_kelvin = DEFAULT_MIN_KELVIN
+            self._revalidate_temperature()
             return
-
-        r_int = g_int = b_int = None
-        if isinstance(render, str):
-            if render in ("None", ""):
-                self._attr_rgb_color = None
-                return
-            cleanup_char = ["(", ")", "[", "]", " "]
-            for char in cleanup_char:
-                render = render.replace(char, "")
-            r_int, g_int, b_int = map(int, render.split(",", 3))
-        elif isinstance(render, (list, tuple)) and len(render) == 3:
-            r_int, g_int, b_int = render
-
-        if all(
-            value is not None and isinstance(value, (int, float)) and 0 <= value <= 255
-            for value in (r_int, g_int, b_int)
-        ):
-            self._attr_rgb_color = (r_int, g_int, b_int)
-        elif any(
-            isinstance(value, (int, float)) and not 0 <= value <= 255
-            for value in (r_int, g_int, b_int)
-        ):
-            _LOGGER.error(
-                "Received invalid rgb_color : (%s, %s, %s) for entity %s. Expected: (0-255, 0-255, 0-255)",
-                r_int,
-                g_int,
-                b_int,
-                self.entity_id,
-            )
-            self._attr_rgb_color = None
-        else:
-            _LOGGER.error(
-                "Received invalid rgb_color : (%s) for entity %s",
-                render,
-                self.entity_id,
-            )
-            self._attr_rgb_color = None
-        self._attr_color_mode = ColorMode.RGB
-
-    @callback
-    def _update_rgbw(self, render):
-        """Update the color from the template."""
-        if render is None:
-            self._attr_rgbw_color = None
-            return
-
-        r_int = g_int = b_int = w_int = None
-        if isinstance(render, str):
-            if render in ("None", ""):
-                self._attr_rgb_color = None
-                return
-            cleanup_char = ["(", ")", "[", "]", " "]
-            for char in cleanup_char:
-                render = render.replace(char, "")
-            r_int, g_int, b_int, w_int = map(int, render.split(",", 4))
-        elif isinstance(render, (list, tuple)) and len(render) == 4:
-            r_int, g_int, b_int, w_int = render
-
-        if all(
-            value is not None and isinstance(value, (int, float)) and 0 <= value <= 255
-            for value in (r_int, g_int, b_int, w_int)
-        ):
-            self._attr_rgbw_color = (r_int, g_int, b_int, w_int)
-        elif any(
-            isinstance(value, (int, float)) and not 0 <= value <= 255
-            for value in (r_int, g_int, b_int, w_int)
-        ):
-            _LOGGER.error(
-                "Received invalid rgb_color : (%s, %s, %s, %s) for entity %s. Expected: (0-255, 0-255, 0-255, 0-255)",
-                r_int,
-                g_int,
-                b_int,
-                w_int,
-                self.entity_id,
-            )
-            self._attr_rgbw_color = None
-        else:
-            _LOGGER.error(
-                "Received invalid rgb_color : (%s) for entity %s",
-                render,
-                self.entity_id,
-            )
-            self._attr_rgbw_color = None
-        self._attr_color_mode = ColorMode.RGBW
-
-    @callback
-    def _update_rgbww(self, render):
-        """Update the color from the template."""
-        if render is None:
-            self._attr_rgbww_color = None
-            return
-
-        r_int = g_int = b_int = cw_int = ww_int = None
-        if isinstance(render, str):
-            if render in ("None", ""):
-                self._attr_rgb_color = None
-                return
-            cleanup_char = ["(", ")", "[", "]", " "]
-            for char in cleanup_char:
-                render = render.replace(char, "")
-            r_int, g_int, b_int, cw_int, ww_int = map(int, render.split(",", 5))
-        elif isinstance(render, (list, tuple)) and len(render) == 5:
-            r_int, g_int, b_int, cw_int, ww_int = render
-
-        if all(
-            value is not None and isinstance(value, (int, float)) and 0 <= value <= 255
-            for value in (r_int, g_int, b_int, cw_int, ww_int)
-        ):
-            self._attr_rgbww_color = (r_int, g_int, b_int, cw_int, ww_int)
-        elif any(
-            isinstance(value, (int, float)) and not 0 <= value <= 255
-            for value in (r_int, g_int, b_int, cw_int, ww_int)
-        ):
-            _LOGGER.error(
-                "Received invalid rgb_color : (%s, %s, %s, %s, %s) for entity %s. Expected: (0-255, 0-255, 0-255, 0-255)",
-                r_int,
-                g_int,
-                b_int,
-                cw_int,
-                ww_int,
-                self.entity_id,
-            )
-            self._attr_rgbww_color = None
-        else:
-            _LOGGER.error(
-                "Received invalid rgb_color : (%s) for entity %s",
-                render,
-                self.entity_id,
-            )
-            self._attr_rgbww_color = None
-        self._attr_color_mode = ColorMode.RGBWW
-
-    @callback
-    def _update_max_mireds(self, render):
-        """Update the max mireds from the template."""
 
         try:
-            if render in (None, "None", ""):
-                self._attr_min_color_temp_kelvin = None
-                return
-
-            self._attr_min_color_temp_kelvin = (
-                color_util.color_temperature_mired_to_kelvin(int(render))
-            )
+            value = int(render)
+            self._attr_min_color_temp_kelvin = convert(value) if convert else value
         except ValueError:
             _LOGGER.exception(
                 "Template must supply an integer temperature within the range for"
                 " this light, or 'None'"
             )
-            self._attr_min_color_temp_kelvin = None
+            self._attr_min_color_temp_kelvin = DEFAULT_MIN_KELVIN
+        self._revalidate_temperature()
 
     @callback
-    def _update_min_mireds(self, render):
-        """Update the min mireds from the template."""
-        try:
-            if render in (None, "None", ""):
-                self._attr_max_color_temp_kelvin = None
-                return
+    def _update_max_kelvin(
+        self, render: Any, convert: Callable[[int], int] | None = None
+    ) -> None:
+        """Update the max kelvin from the template."""
+        if render is None or isinstance(render, TemplateError):
+            self._attr_max_color_temp_kelvin = DEFAULT_MAX_KELVIN
+            self._revalidate_temperature()
+            return
 
-            self._attr_max_color_temp_kelvin = (
-                color_util.color_temperature_mired_to_kelvin(int(render))
-            )
+        try:
+            value = int(render)
+            self._attr_max_color_temp_kelvin = convert(value) if convert else value
         except ValueError:
             _LOGGER.exception(
                 "Template must supply an integer temperature within the range for"
                 " this light, or 'None'"
             )
-            self._attr_max_color_temp_kelvin = None
+            self._attr_max_color_temp_kelvin = DEFAULT_MAX_KELVIN
+        self._revalidate_temperature()
 
     @callback
     def _update_supports_transition(self, render):
         """Update the supports transition from the template."""
-        if render in (None, "None", ""):
+        if render is None:
             self._supports_transition = False
             return
         self._attr_supported_features &= ~LightEntityFeature.TRANSITION
         self._supports_transition = bool(render)
         if self._supports_transition:
             self._attr_supported_features |= LightEntityFeature.TRANSITION
+
+    @property
+    @override
+    def extra_restore_state_data(self) -> LightExtraStoredData:
+        """Return weather specific state data to be restored."""
+        return LightExtraStoredData(
+            is_on=self._attr_is_on,
+            brightness=self._attr_brightness,
+            color_mode=self._attr_color_mode,
+            color_temp_kelvin=self._attr_color_temp_kelvin,
+            effect_list=self._attr_effect_list,
+            effect=self._attr_effect,
+            hs_color=self._attr_hs_color,
+            max_color_temp_kelvin=self._attr_max_color_temp_kelvin,
+            min_color_temp_kelvin=self._attr_min_color_temp_kelvin,
+            rgb_color=self._attr_rgb_color,
+            rgbw_color=self._attr_rgbw_color,
+            rgbww_color=self._attr_rgbww_color,
+            supported_color_modes=self._attr_supported_color_modes,
+            xy_color=self._attr_xy_color,
+        )
+
+    @override
+    def restore_extra_data(self, extra_data: LightExtraStoredData) -> None:
+        """Restore the extra data."""
+        self._attr_is_on = extra_data.is_on
+        self._attr_brightness = extra_data.brightness
+        self._attr_color_mode = extra_data.color_mode
+        self._attr_color_temp_kelvin = extra_data.color_temp_kelvin
+        self._attr_effect_list = extra_data.effect_list
+        self._attr_effect = extra_data.effect
+        self._attr_hs_color = extra_data.hs_color
+        self._attr_max_color_temp_kelvin = extra_data.max_color_temp_kelvin
+        self._attr_min_color_temp_kelvin = extra_data.min_color_temp_kelvin
+        self._attr_rgb_color = extra_data.rgb_color
+        self._attr_rgbw_color = extra_data.rgbw_color
+        self._attr_rgbww_color = extra_data.rgbww_color
+        self._attr_supported_color_modes = extra_data.supported_color_modes
+        self._attr_xy_color = extra_data.xy_color
 
 
 class StateLightEntity(TemplateEntity, AbstractTemplateLight):
@@ -912,164 +1104,10 @@ class StateLightEntity(TemplateEntity, AbstractTemplateLight):
     ) -> None:
         """Initialize the light."""
         TemplateEntity.__init__(self, hass, config, unique_id)
-        AbstractTemplateLight.__init__(self, config)
         name = self._attr_name
         if TYPE_CHECKING:
             assert name is not None
-
-        self._setup_light_features(config, name)
-
-    @callback
-    def _async_setup_templates(self) -> None:
-        """Set up templates."""
-        if self._template:
-            self.add_template_attribute(
-                "_attr_is_on", self._template, None, self._update_state
-            )
-        if self._level_template:
-            self.add_template_attribute(
-                "_attr_brightness",
-                self._level_template,
-                None,
-                self._update_brightness,
-                none_on_template_error=True,
-            )
-        if self._max_mireds_template:
-            self.add_template_attribute(
-                "_attr_max_color_temp_kelvin",
-                self._max_mireds_template,
-                None,
-                self._update_max_mireds,
-                none_on_template_error=True,
-            )
-        if self._min_mireds_template:
-            self.add_template_attribute(
-                "_attr_min_color_temp_kelvin",
-                self._min_mireds_template,
-                None,
-                self._update_min_mireds,
-                none_on_template_error=True,
-            )
-        if self._temperature_template:
-            self.add_template_attribute(
-                "_attr_color_temp_kelvin",
-                self._temperature_template,
-                None,
-                self._update_temperature,
-                none_on_template_error=True,
-            )
-        if self._hs_template:
-            self.add_template_attribute(
-                "_attr_hs_color",
-                self._hs_template,
-                None,
-                self._update_hs,
-                none_on_template_error=True,
-            )
-        if self._rgb_template:
-            self.add_template_attribute(
-                "_attr_rgb_color",
-                self._rgb_template,
-                None,
-                self._update_rgb,
-                none_on_template_error=True,
-            )
-        if self._rgbw_template:
-            self.add_template_attribute(
-                "_attr_rgbw_color",
-                self._rgbw_template,
-                None,
-                self._update_rgbw,
-                none_on_template_error=True,
-            )
-        if self._rgbww_template:
-            self.add_template_attribute(
-                "_attr_rgbww_color",
-                self._rgbww_template,
-                None,
-                self._update_rgbww,
-                none_on_template_error=True,
-            )
-        if self._effect_list_template:
-            self.add_template_attribute(
-                "_attr_effect_list",
-                self._effect_list_template,
-                None,
-                self._update_effect_list,
-                none_on_template_error=True,
-            )
-        if self._effect_template:
-            self.add_template_attribute(
-                "_attr_effect",
-                self._effect_template,
-                None,
-                self._update_effect,
-                none_on_template_error=True,
-            )
-        if self._supports_transition_template:
-            self.add_template_attribute(
-                "_supports_transition_template",
-                self._supports_transition_template,
-                None,
-                self._update_supports_transition,
-                none_on_template_error=True,
-            )
-        super()._async_setup_templates()
-
-    @callback
-    def _update_state(self, result):
-        """Update the state from the template."""
-        if isinstance(result, TemplateError):
-            # This behavior is legacy
-            self._attr_is_on = False
-            if not self._availability_template:
-                self._attr_available = True
-            return
-
-        if isinstance(result, bool):
-            self._attr_is_on = result
-            return
-
-        state = str(result).lower()
-        if state in _VALID_STATES:
-            self._attr_is_on = state in ("true", STATE_ON)
-            return
-
-        _LOGGER.error(
-            "Received invalid light is_on state: %s for entity %s. Expected: %s",
-            state,
-            self.entity_id,
-            ", ".join(_VALID_STATES),
-        )
-        self._attr_is_on = None
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn the light on."""
-        optimistic_set = self.set_optimistic_attributes(**kwargs)
-        script_id, script_params = self.get_registered_script(**kwargs)
-        await self.async_run_script(
-            self._action_scripts[script_id],
-            run_variables=script_params,
-            context=self._context,
-        )
-
-        if optimistic_set:
-            self.async_write_ha_state()
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn the light off."""
-        off_script = self._action_scripts[CONF_OFF_ACTION]
-        if ATTR_TRANSITION in kwargs and self._supports_transition is True:
-            await self.async_run_script(
-                off_script,
-                run_variables={"transition": kwargs[ATTR_TRANSITION]},
-                context=self._context,
-            )
-        else:
-            await self.async_run_script(off_script, context=self._context)
-        if self._attr_assumed_state:
-            self._attr_is_on = False
-            self.async_write_ha_state()
+        AbstractTemplateLight.__init__(self, name, config)
 
 
 class TriggerLightEntity(TriggerEntity, AbstractTemplateLight):
@@ -1085,110 +1123,6 @@ class TriggerLightEntity(TriggerEntity, AbstractTemplateLight):
     ) -> None:
         """Initialize the entity."""
         TriggerEntity.__init__(self, hass, coordinator, config)
-        AbstractTemplateLight.__init__(self, config, None)
-
         # Render the _attr_name before initializing TemplateLightEntity
         self._attr_name = name = self._rendered.get(CONF_NAME, DEFAULT_NAME)
-
-        self._optimistic_attrs: dict[str, str] = {}
-        self._optimistic = True
-        for key in (
-            CONF_STATE,
-            CONF_LEVEL,
-            CONF_TEMPERATURE,
-            CONF_RGB,
-            CONF_RGBW,
-            CONF_RGBWW,
-            CONF_EFFECT,
-            CONF_MAX_MIREDS,
-            CONF_MIN_MIREDS,
-            CONF_SUPPORTS_TRANSITION,
-        ):
-            if isinstance(config.get(key), template.Template):
-                if key == CONF_STATE:
-                    self._optimistic = False
-                self._to_render_simple.append(key)
-                self._parse_result.add(key)
-
-        for key in (CONF_EFFECT_LIST, CONF_HS):
-            if isinstance(config.get(key), template.Template):
-                self._to_render_complex.append(key)
-                self._parse_result.add(key)
-
-        self._setup_light_features(config, name)
-
-    @callback
-    def _handle_coordinator_update(self) -> None:
-        """Handle update of the data."""
-        self._process_data()
-
-        if not self.available:
-            return
-
-        write_ha_state = False
-        for key, updater in (
-            (CONF_LEVEL, self._update_brightness),
-            (CONF_EFFECT_LIST, self._update_effect_list),
-            (CONF_EFFECT, self._update_effect),
-            (CONF_TEMPERATURE, self._update_temperature),
-            (CONF_HS, self._update_hs),
-            (CONF_RGB, self._update_rgb),
-            (CONF_RGBW, self._update_rgbw),
-            (CONF_RGBWW, self._update_rgbww),
-            (CONF_MAX_MIREDS, self._update_max_mireds),
-            (CONF_MIN_MIREDS, self._update_min_mireds),
-        ):
-            if (rendered := self._rendered.get(key)) is not None:
-                updater(rendered)
-                write_ha_state = True
-
-        if (rendered := self._rendered.get(CONF_SUPPORTS_TRANSITION)) is not None:
-            self._update_supports_transition(rendered)
-            write_ha_state = True
-
-        if not self._optimistic:
-            raw = self._rendered.get(CONF_STATE)
-            self._attr_is_on = template.result_as_boolean(raw)
-
-            write_ha_state = True
-        elif self._optimistic and len(self._rendered) > 0:
-            # In case any non optimistic template
-            write_ha_state = True
-
-        if write_ha_state:
-            self.async_write_ha_state()
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn the light on."""
-        optimistic_set = self.set_optimistic_attributes(**kwargs)
-        script_id, script_params = self.get_registered_script(**kwargs)
-        if self._template and self._attr_is_on is None:
-            # Ensure an optimistic state is set on the entity when turn_on
-            # is called and the main state hasn't rendered.  This will only
-            # occur when the state is unknown, the template hasn't triggered,
-            # and turn_on is called.
-            self._attr_is_on = True
-
-        await self.async_run_script(
-            self._action_scripts[script_id],
-            run_variables=script_params,
-            context=self._context,
-        )
-
-        if optimistic_set:
-            self.async_write_ha_state()
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn the light off."""
-        off_script = self._action_scripts[CONF_OFF_ACTION]
-        if ATTR_TRANSITION in kwargs and self._supports_transition is True:
-            await self.async_run_script(
-                off_script,
-                run_variables={"transition": kwargs[ATTR_TRANSITION]},
-                context=self._context,
-            )
-        else:
-            await self.async_run_script(off_script, context=self._context)
-        if self._attr_assumed_state:
-            self._attr_is_on = False
-            self.async_write_ha_state()
+        AbstractTemplateLight.__init__(self, name, config)

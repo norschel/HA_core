@@ -12,31 +12,23 @@ from pypck.inputs import (
 from pypck.lcn_addr import LcnAddr
 from pypck.lcn_defs import MotorPositioningMode, MotorReverseTime, MotorStateModifier
 import pytest
+from pytest_homeassistant.common import async_fire_time_changed, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.cover import (
     ATTR_CURRENT_POSITION,
-    ATTR_POSITION,
-    DOMAIN as DOMAIN_COVER,
+    DOMAIN as COVER_DOMAIN,
+    CoverService,
+    CoverServiceArgument,
     CoverState,
 )
 from homeassistant.components.lcn.cover import SCAN_INTERVAL
 from homeassistant.components.lcn.helpers import get_device_connection
-from homeassistant.const import (
-    ATTR_ENTITY_ID,
-    SERVICE_CLOSE_COVER,
-    SERVICE_OPEN_COVER,
-    SERVICE_SET_COVER_POSITION,
-    SERVICE_STOP_COVER,
-    STATE_UNAVAILABLE,
-    Platform,
-)
+from homeassistant.const import STATE_UNAVAILABLE, Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from .conftest import MockConfigEntry, MockDeviceConnection, init_integration
-
-from tests.common import async_fire_time_changed, snapshot_platform
 
 COVER_OUTPUTS = "cover.testmodule_cover_outputs"
 COVER_RELAYS = "cover.testmodule_cover_relays"
@@ -72,9 +64,9 @@ async def test_outputs_open(hass: HomeAssistant, entry: MockConfigEntry) -> None
         control_motor_outputs.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_OPEN_COVER,
-            {ATTR_ENTITY_ID: COVER_OUTPUTS},
+            COVER_DOMAIN,
+            CoverService.OPEN,
+            {TargetKey.ENTITY_ID: COVER_OUTPUTS},
             blocking=True,
         )
 
@@ -91,9 +83,9 @@ async def test_outputs_open(hass: HomeAssistant, entry: MockConfigEntry) -> None
         control_motor_outputs.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_OPEN_COVER,
-            {ATTR_ENTITY_ID: COVER_OUTPUTS},
+            COVER_DOMAIN,
+            CoverService.OPEN,
+            {TargetKey.ENTITY_ID: COVER_OUTPUTS},
             blocking=True,
         )
 
@@ -114,9 +106,9 @@ async def test_outputs_close(hass: HomeAssistant, entry: MockConfigEntry) -> Non
         MockDeviceConnection, "control_motor_outputs"
     ) as control_motor_outputs:
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_OPEN_COVER,
-            {ATTR_ENTITY_ID: COVER_OUTPUTS},
+            COVER_DOMAIN,
+            CoverService.OPEN,
+            {TargetKey.ENTITY_ID: COVER_OUTPUTS},
             blocking=True,
         )
 
@@ -124,9 +116,9 @@ async def test_outputs_close(hass: HomeAssistant, entry: MockConfigEntry) -> Non
         control_motor_outputs.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_CLOSE_COVER,
-            {ATTR_ENTITY_ID: COVER_OUTPUTS},
+            COVER_DOMAIN,
+            CoverService.CLOSE,
+            {TargetKey.ENTITY_ID: COVER_OUTPUTS},
             blocking=True,
         )
 
@@ -143,9 +135,9 @@ async def test_outputs_close(hass: HomeAssistant, entry: MockConfigEntry) -> Non
         control_motor_outputs.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_CLOSE_COVER,
-            {ATTR_ENTITY_ID: COVER_OUTPUTS},
+            COVER_DOMAIN,
+            CoverService.CLOSE,
+            {TargetKey.ENTITY_ID: COVER_OUTPUTS},
             blocking=True,
         )
 
@@ -166,9 +158,9 @@ async def test_outputs_stop(hass: HomeAssistant, entry: MockConfigEntry) -> None
         MockDeviceConnection, "control_motor_outputs"
     ) as control_motor_outputs:
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_CLOSE_COVER,
-            {ATTR_ENTITY_ID: COVER_OUTPUTS},
+            COVER_DOMAIN,
+            CoverService.CLOSE,
+            {TargetKey.ENTITY_ID: COVER_OUTPUTS},
             blocking=True,
         )
 
@@ -176,9 +168,9 @@ async def test_outputs_stop(hass: HomeAssistant, entry: MockConfigEntry) -> None
         control_motor_outputs.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_STOP_COVER,
-            {ATTR_ENTITY_ID: COVER_OUTPUTS},
+            COVER_DOMAIN,
+            CoverService.STOP,
+            {TargetKey.ENTITY_ID: COVER_OUTPUTS},
             blocking=True,
         )
 
@@ -193,9 +185,9 @@ async def test_outputs_stop(hass: HomeAssistant, entry: MockConfigEntry) -> None
         control_motor_outputs.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_STOP_COVER,
-            {ATTR_ENTITY_ID: COVER_OUTPUTS},
+            COVER_DOMAIN,
+            CoverService.STOP,
+            {TargetKey.ENTITY_ID: COVER_OUTPUTS},
             blocking=True,
         )
 
@@ -221,9 +213,9 @@ async def test_relays_open(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         control_motor_relays.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_OPEN_COVER,
-            {ATTR_ENTITY_ID: COVER_RELAYS},
+            COVER_DOMAIN,
+            CoverService.OPEN,
+            {TargetKey.ENTITY_ID: COVER_RELAYS},
             blocking=True,
         )
 
@@ -240,9 +232,9 @@ async def test_relays_open(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         control_motor_relays.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_OPEN_COVER,
-            {ATTR_ENTITY_ID: COVER_RELAYS},
+            COVER_DOMAIN,
+            CoverService.OPEN,
+            {TargetKey.ENTITY_ID: COVER_RELAYS},
             blocking=True,
         )
 
@@ -263,9 +255,9 @@ async def test_relays_close(hass: HomeAssistant, entry: MockConfigEntry) -> None
         MockDeviceConnection, "control_motor_relays"
     ) as control_motor_relays:
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_OPEN_COVER,
-            {ATTR_ENTITY_ID: COVER_RELAYS},
+            COVER_DOMAIN,
+            CoverService.OPEN,
+            {TargetKey.ENTITY_ID: COVER_RELAYS},
             blocking=True,
         )
 
@@ -273,9 +265,9 @@ async def test_relays_close(hass: HomeAssistant, entry: MockConfigEntry) -> None
         control_motor_relays.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_CLOSE_COVER,
-            {ATTR_ENTITY_ID: COVER_RELAYS},
+            COVER_DOMAIN,
+            CoverService.CLOSE,
+            {TargetKey.ENTITY_ID: COVER_RELAYS},
             blocking=True,
         )
 
@@ -292,9 +284,9 @@ async def test_relays_close(hass: HomeAssistant, entry: MockConfigEntry) -> None
         control_motor_relays.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_CLOSE_COVER,
-            {ATTR_ENTITY_ID: COVER_RELAYS},
+            COVER_DOMAIN,
+            CoverService.CLOSE,
+            {TargetKey.ENTITY_ID: COVER_RELAYS},
             blocking=True,
         )
 
@@ -315,9 +307,9 @@ async def test_relays_stop(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         MockDeviceConnection, "control_motor_relays"
     ) as control_motor_relays:
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_CLOSE_COVER,
-            {ATTR_ENTITY_ID: COVER_RELAYS},
+            COVER_DOMAIN,
+            CoverService.CLOSE,
+            {TargetKey.ENTITY_ID: COVER_RELAYS},
             blocking=True,
         )
 
@@ -325,9 +317,9 @@ async def test_relays_stop(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         control_motor_relays.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_STOP_COVER,
-            {ATTR_ENTITY_ID: COVER_RELAYS},
+            COVER_DOMAIN,
+            CoverService.STOP,
+            {TargetKey.ENTITY_ID: COVER_RELAYS},
             blocking=True,
         )
 
@@ -344,9 +336,9 @@ async def test_relays_stop(hass: HomeAssistant, entry: MockConfigEntry) -> None:
         control_motor_relays.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_STOP_COVER,
-            {ATTR_ENTITY_ID: COVER_RELAYS},
+            COVER_DOMAIN,
+            CoverService.STOP,
+            {TargetKey.ENTITY_ID: COVER_RELAYS},
             blocking=True,
         )
 
@@ -387,9 +379,9 @@ async def test_relays_set_position(
         control_motor_relays_position.return_value = False
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_SET_COVER_POSITION,
-            {ATTR_ENTITY_ID: entity_id, ATTR_POSITION: 50},
+            COVER_DOMAIN,
+            CoverService.SET_POSITION,
+            {TargetKey.ENTITY_ID: entity_id, CoverServiceArgument.POSITION: 50},
             blocking=True,
         )
 
@@ -405,9 +397,9 @@ async def test_relays_set_position(
         control_motor_relays_position.return_value = True
 
         await hass.services.async_call(
-            DOMAIN_COVER,
-            SERVICE_SET_COVER_POSITION,
-            {ATTR_ENTITY_ID: entity_id, ATTR_POSITION: 50},
+            COVER_DOMAIN,
+            CoverService.SET_POSITION,
+            {TargetKey.ENTITY_ID: entity_id, CoverServiceArgument.POSITION: 50},
             blocking=True,
         )
 

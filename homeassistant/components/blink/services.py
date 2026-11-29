@@ -1,54 +1,65 @@
 """Services for the Blink integration."""
 
-from __future__ import annotations
+from enum import StrEnum
 
-import voluptuous as vol
+import probatio
 
-from homeassistant.const import ATTR_CONFIG_ENTRY_ID, CONF_PIN
-from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv, issue_registry as ir
+from homeassistant.components.camera import DOMAIN as CAMERA_DOMAIN
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv, service
 
-from .const import DOMAIN, SERVICE_SEND_PIN
-
-SERVICE_SEND_PIN_SCHEMA = vol.Schema(
-    {
-        vol.Required(ATTR_CONFIG_ENTRY_ID): vol.All(cv.ensure_list, [cv.string]),
-        vol.Optional(CONF_PIN): cv.string,
-    }
-)
+from .const import DOMAIN
 
 
-async def _send_pin(call: ServiceCall) -> None:
-    """Call blink to send new pin."""
-    # Create repair issue to inform user about service removal
-    ir.async_create_issue(
-        call.hass,
-        DOMAIN,
-        "service_send_pin_deprecation",
-        is_fixable=False,
-        issue_domain=DOMAIN,
-        severity=ir.IssueSeverity.ERROR,
-        breaks_in_ha_version="2026.5.0",
-        translation_key="service_send_pin_deprecation",
-        translation_placeholders={"service_name": f"{DOMAIN}.{SERVICE_SEND_PIN}"},
-    )
+class BlinkService(StrEnum):
+    """Store keys for Blink services."""
 
-    # Service has been removed - raise exception
-    raise HomeAssistantError(
-        translation_domain=DOMAIN,
-        translation_key="service_removed",
-        translation_placeholders={"service_name": f"{DOMAIN}.{SERVICE_SEND_PIN}"},
-    )
+    RECORD = "record"
+    TRIGGER_CAMERA = "trigger_camera"
+    SAVE_VIDEO = "save_video"
+    SAVE_RECENT_CLIPS = "save_recent_clips"
+
+
+class BlinkServiceArgument(StrEnum):
+    """Store keys for Blink service arguments."""
+
+    FILENAME = "filename"
+    FILE_PATH = "file_path"
 
 
 @callback
 def async_setup_services(hass: HomeAssistant) -> None:
     """Set up the services for the Blink integration."""
 
-    hass.services.async_register(
+    service.async_register_platform_entity_service(
+        hass,
         DOMAIN,
-        SERVICE_SEND_PIN,
-        _send_pin,
-        schema=SERVICE_SEND_PIN_SCHEMA,
+        BlinkService.RECORD,
+        entity_domain=CAMERA_DOMAIN,
+        schema=None,
+        func="record",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        BlinkService.TRIGGER_CAMERA,
+        entity_domain=CAMERA_DOMAIN,
+        schema=None,
+        func="trigger_camera",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        BlinkService.SAVE_RECENT_CLIPS,
+        entity_domain=CAMERA_DOMAIN,
+        schema={probatio.Required(BlinkServiceArgument.FILE_PATH): cv.string},
+        func="save_recent_clips",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        BlinkService.SAVE_VIDEO,
+        entity_domain=CAMERA_DOMAIN,
+        schema={probatio.Required(BlinkServiceArgument.FILENAME): cv.string},
+        func="save_video",
     )

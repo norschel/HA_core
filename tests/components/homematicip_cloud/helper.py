@@ -14,6 +14,7 @@ from homematicip.class_maps import (
 from homematicip.device import Device
 from homematicip.group import Group
 from homematicip.home import Home
+from pytest_homeassistant.common import MockConfigEntry, load_fixture
 
 from homeassistant.components.homematicip_cloud import DOMAIN
 from homeassistant.components.homematicip_cloud.entity import (
@@ -23,8 +24,6 @@ from homeassistant.components.homematicip_cloud.entity import (
 from homeassistant.components.homematicip_cloud.hap import HomematicipHAP
 from homeassistant.core import HomeAssistant, State
 from homeassistant.setup import async_setup_component
-
-from tests.common import MockConfigEntry, load_fixture
 
 HAPID = "3014F7110000000000000001"
 HAPPIN = "5678"
@@ -44,7 +43,9 @@ def get_and_check_entity_basics(
     assert ha_state is not None
     if device_model:
         assert ha_state.attributes[ATTR_MODEL_TYPE] == device_model
-    assert ha_state.name == entity_name
+    assert ha_state.name == entity_name, (
+        f"Expected '{entity_name}', got '{ha_state.name}'"
+    )
 
     hmip_device = mock_hap.hmip_device_by_entity_id.get(entity_id)
 
@@ -77,7 +78,9 @@ async def async_manipulate_test_data(
                 None,
             )
             assert functional_channel is not None, (
-                f"No functional channel with index {channel_real_index} found in hmip_device.functionalChannels"
+                f"No functional channel with index"
+                f" {channel_real_index} found in"
+                " hmip_device.functionalChannels"
             )
         else:
             functional_channel = channels[channel]
@@ -109,7 +112,10 @@ class HomeFactory:
         self.hmip_config_entry = hmip_config_entry
 
     async def async_get_mock_hap(
-        self, test_devices=None, test_groups=None
+        self,
+        test_devices=None,
+        test_groups=None,
+        extra_devices: list[dict[str, Any]] | None = None,
     ) -> HomematicipHAP:
         """Create a mocked homematic access point."""
         home_name = self.hmip_config_entry.data["name"]
@@ -119,6 +125,7 @@ class HomeFactory:
                 home_name=home_name,
                 test_devices=test_devices,
                 test_groups=test_groups,
+                extra_devices=extra_devices,
             )
             .init_home()
             .get_async_home_mock()
@@ -156,7 +163,12 @@ class HomeTemplate(Home):
     _typeSecurityEventMap = TYPE_SECURITY_EVENT_MAP
 
     def __init__(
-        self, connection=None, home_name="", test_devices=None, test_groups=None
+        self,
+        connection=None,
+        home_name="",
+        test_devices=None,
+        test_groups=None,
+        extra_devices: list[dict[str, Any]] | None = None,
     ) -> None:
         """Init template with connection."""
         super().__init__(connection=connection)
@@ -166,8 +178,12 @@ class HomeTemplate(Home):
         self.init_json_state = None
         self.test_devices = test_devices
         self.test_groups = test_groups
+        self.extra_devices = extra_devices or []
 
     def _cleanup_json(self, json):
+        for extra_device in self.extra_devices:
+            json["devices"][extra_device["id"]] = extra_device
+
         if self.test_devices is not None:
             new_devices = {}
             for json_device in json["devices"].items():

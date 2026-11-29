@@ -1,8 +1,7 @@
 {
   "config": {
     "abort": {
-      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
-      "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]"
+      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
     },
     "error": {
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
@@ -87,8 +86,11 @@
     }
   },
   "exceptions": {
+    "cannot_connect": {
+      "message": "Error connecting to {host}"
+    },
     "communication_error": {
-      "message": "Communication error: {error}"
+      "message": "Communication error with sauna control unit"
     },
     "door_open": {
       "message": "Cannot start sauna session when sauna door is open"
@@ -128,6 +130,9 @@
     },
     "set_temperature_failed": {
       "message": "Failed to set temperature to {temperature}"
+    },
+    "start_session_failed": {
+      "message": "Failed to start sauna session"
     }
   },
   "options": {
@@ -145,6 +150,26 @@
         },
         "description": "Customize the names of the three sauna type preset modes"
       }
+    }
+  },
+  "services": {
+    "start_session": {
+      "description": "Starts a sauna session with custom duration, target temperature, and fan duration.",
+      "fields": {
+        "duration": {
+          "description": "Session duration in minutes.",
+          "name": "Duration"
+        },
+        "fan_duration": {
+          "description": "Fan duration in minutes.",
+          "name": "Fan duration"
+        },
+        "target_temperature": {
+          "description": "Target temperature in Celsius.",
+          "name": "Target temperature"
+        }
+      },
+      "name": "Start session"
     }
   }
 }

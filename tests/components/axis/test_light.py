@@ -1,28 +1,31 @@
 """Axis light platform tests."""
 
+import json
+import re
 from typing import Any
 from unittest.mock import patch
 
 from axis.models.api import CONTEXT
 import pytest
-import respx
-from syrupy.assertion import SnapshotAssertion
-
-from homeassistant.components.light import ATTR_BRIGHTNESS, DOMAIN as LIGHT_DOMAIN
-from homeassistant.const import (
-    ATTR_ENTITY_ID,
-    SERVICE_TURN_OFF,
-    SERVICE_TURN_ON,
-    STATE_OFF,
-    Platform,
+from pytest_homeassistant.common import snapshot_platform
+from pytest_homeassistant.test_util.aiohttp import (
+    AiohttpClientMocker,
+    AiohttpClientMockResponse,
 )
+from syrupy.assertion import SnapshotAssertion
+from yarl import URL
+
+from homeassistant.components.light import (
+    DOMAIN as LIGHT_DOMAIN,
+    LightService,
+    LightServiceArgument,
+)
+from homeassistant.const import STATE_OFF, Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from .conftest import ConfigEntryFactoryType, RtspEventMock
 from .const import DEFAULT_HOST, NAME
-
-from tests.common import snapshot_platform
 
 API_DISCOVERY_LIGHT_CONTROL = {
     "id": "light-control",
@@ -51,23 +54,54 @@ def light_control_items() -> list[dict[str, Any]]:
 
 
 @pytest.fixture(autouse=True)
-def light_control_fixture(light_control_items: list[dict[str, Any]]) -> None:
+def light_control_fixture(
+    aioclient_mock: AiohttpClientMocker,
+    light_control_items: list[dict[str, Any]],
+) -> None:
     """Light control mock response."""
-    data = {
-        "apiVersion": "1.1",
-        "context": CONTEXT,
-        "method": "getLightInformation",
-        "data": {"items": light_control_items},
-    }
-    respx.post(
-        f"http://{DEFAULT_HOST}:80/axis-cgi/lightcontrol.cgi",
-        json={
-            "apiVersion": "1.1",
-            "context": CONTEXT,
-            "method": "getLightInformation",
-        },
-    ).respond(
-        json=data,
+
+    async def _light_control_response(
+        _method: str, url: URL, data: bytes | dict[str, Any] | None
+    ) -> AiohttpClientMockResponse:
+        payload: dict[str, Any]
+        if isinstance(data, bytes):
+            payload = json.loads(data)
+        elif isinstance(data, dict):
+            payload = data
+        else:
+            payload = {}
+
+        request_method = payload.get("method")
+
+        if request_method == "getCurrentIntensity":
+            response_data = {
+                "apiVersion": "1.1",
+                "context": "Axis library",
+                "method": "getCurrentIntensity",
+                "data": {"intensity": 100},
+            }
+        elif request_method == "getValidIntensity":
+            response_data = {
+                "apiVersion": "1.1",
+                "context": "Axis library",
+                "method": "getValidIntensity",
+                "data": {"ranges": [{"low": 0, "high": 150}]},
+            }
+        else:
+            response_data = {
+                "apiVersion": "1.1",
+                "context": CONTEXT,
+                "method": "getLightInformation",
+                "data": {"items": light_control_items},
+            }
+
+        return AiohttpClientMockResponse("post", url, json=response_data)
+
+    aioclient_mock.post(
+        re.compile(
+            rf"^https?://{re.escape(DEFAULT_HOST)}(?::\d+)?/axis-cgi/lightcontrol.cgi$"
+        ),
+        side_effect=_light_control_response,
     )
 
 
@@ -100,40 +134,6 @@ async def test_lights(
     snapshot: SnapshotAssertion,
 ) -> None:
     """Test that lights are loaded properly."""
-    # Add light
-    respx.post(
-        f"http://{DEFAULT_HOST}:80/axis-cgi/lightcontrol.cgi",
-        json={
-            "apiVersion": "1.1",
-            "context": CONTEXT,
-            "method": "getCurrentIntensity",
-            "params": {"lightID": "led0"},
-        },
-    ).respond(
-        json={
-            "apiVersion": "1.1",
-            "context": "Axis library",
-            "method": "getCurrentIntensity",
-            "data": {"intensity": 100},
-        },
-    )
-    respx.post(
-        f"http://{DEFAULT_HOST}:80/axis-cgi/lightcontrol.cgi",
-        json={
-            "apiVersion": "1.1",
-            "context": CONTEXT,
-            "method": "getValidIntensity",
-            "params": {"lightID": "led0"},
-        },
-    ).respond(
-        json={
-            "apiVersion": "1.1",
-            "context": "Axis library",
-            "method": "getValidIntensity",
-            "data": {"ranges": [{"low": 0, "high": 150}]},
-        },
-    )
-
     with patch("homeassistant.components.axis.PLATFORMS", [Platform.LIGHT]):
         config_entry = await config_entry_factory()
 
@@ -158,8 +158,8 @@ async def test_lights(
     ):
         await hass.services.async_call(
             LIGHT_DOMAIN,
-            SERVICE_TURN_ON,
-            {ATTR_ENTITY_ID: entity_id, ATTR_BRIGHTNESS: 50},
+            LightService.TURN_ON,
+            {TargetKey.ENTITY_ID: entity_id, LightServiceArgument.BRIGHTNESS: 50},
             blocking=True,
         )
         mock_activate.assert_not_awaited()
@@ -171,8 +171,8 @@ async def test_lights(
     ) as mock_deactivate:
         await hass.services.async_call(
             LIGHT_DOMAIN,
-            SERVICE_TURN_OFF,
-            {ATTR_ENTITY_ID: entity_id},
+            LightService.TURN_OFF,
+            {TargetKey.ENTITY_ID: entity_id},
             blocking=True,
         )
         mock_deactivate.assert_called_once()
@@ -199,8 +199,8 @@ async def test_lights(
     ):
         await hass.services.async_call(
             LIGHT_DOMAIN,
-            SERVICE_TURN_ON,
-            {ATTR_ENTITY_ID: entity_id},
+            LightService.TURN_ON,
+            {TargetKey.ENTITY_ID: entity_id},
             blocking=True,
         )
         mock_activate.assert_called_once()
@@ -212,8 +212,8 @@ async def test_lights(
     ) as mock_deactivate:
         await hass.services.async_call(
             LIGHT_DOMAIN,
-            SERVICE_TURN_OFF,
-            {ATTR_ENTITY_ID: entity_id},
+            LightService.TURN_OFF,
+            {TargetKey.ENTITY_ID: entity_id},
             blocking=True,
         )
         mock_deactivate.assert_not_called()

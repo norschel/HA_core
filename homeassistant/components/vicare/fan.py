@@ -1,20 +1,11 @@
 """Viessmann ViCare ventilation device."""
 
-from __future__ import annotations
-
 from contextlib import suppress
 import enum
 import logging
-from typing import Any
+from typing import Any, override
 
-from PyViCare.PyViCareDevice import Device as PyViCareDevice
-from PyViCare.PyViCareDeviceConfig import PyViCareDeviceConfig
-from PyViCare.PyViCareUtils import (
-    PyViCareInvalidDataError,
-    PyViCareNotSupportedFeatureError,
-    PyViCareRateLimitError,
-)
-from requests.exceptions import ConnectionError as RequestConnectionError
+from PyViCare.PyViCareUtils import PyViCareNotSupportedFeatureError
 
 from homeassistant.components.fan import FanEntity, FanEntityFeature
 from homeassistant.core import HomeAssistant
@@ -26,7 +17,7 @@ from homeassistant.util.percentage import (
 
 from .entity import ViCareEntity
 from .types import ViCareConfigEntry, ViCareDevice
-from .utils import filter_state, get_device_serial, is_supported
+from .utils import filter_state, is_supported
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -102,9 +93,7 @@ def _build_entities(
 ) -> list[ViCareFan]:
     """Create ViCare climate entities for a device."""
     return [
-        ViCareFan(get_device_serial(device.api), device.config, device.api)
-        for device in device_list
-        if device.api.isVentilationDevice()
+        ViCareFan(device) for device in device_list if device.api.isVentilationDevice()
     ]
 
 
@@ -127,18 +116,14 @@ class ViCareFan(ViCareEntity, FanEntity):
 
     _attr_speed_count = len(ORDERED_NAMED_FAN_SPEEDS)
     _attr_translation_key = "ventilation"
-    _attributes: dict[str, Any] = {}
+    _standby: bool = False
 
     def __init__(
         self,
-        device_serial: str | None,
-        device_config: PyViCareDeviceConfig,
-        device: PyViCareDevice,
+        device: ViCareDevice,
     ) -> None:
         """Initialize the fan entity."""
-        super().__init__(
-            self._attr_translation_key, device_serial, device_config, device
-        )
+        super().__init__(self._attr_translation_key, device)
         # init preset_mode
         supported_modes = list[str](self._api.getVentilationModes())
         self._attr_preset_modes = [
@@ -156,26 +141,41 @@ class ViCareFan(ViCareEntity, FanEntity):
             self._attr_supported_features |= FanEntityFeature.SET_SPEED
 
         # evaluate quickmodes
+        self._attributes: dict[str, Any] = {}
         self._attributes["vicare_quickmodes"] = quickmodes = list[str](
-            device.getVentilationQuickmodes()
+            device.api.getVentilationQuickmodes()
             if is_supported(
                 "getVentilationQuickmodes",
                 lambda api: api.getVentilationQuickmodes(),
-                device,
+                device.api,
             )
             else []
         )
         if VentilationQuickmode.STANDBY in quickmodes:
             self._attr_supported_features |= FanEntityFeature.TURN_OFF
+            # The first state is published before the first poll.
+            with suppress(PyViCareNotSupportedFeatureError):
+                self._standby = device.api.getVentilationQuickmode(
+                    VentilationQuickmode.STANDBY
+                )
 
     def update(self) -> None:
         """Update state of fan."""
         level: str | None = None
-        try:
+        with self.vicare_api_handler():
             with suppress(PyViCareNotSupportedFeatureError):
                 self._attr_preset_mode = VentilationMode.from_vicare_mode(
                     self._api.getActiveVentilationMode()
                 )
+
+            if FanEntityFeature.TURN_OFF in self._attr_supported_features:
+                # Clear before the guarded read, a suppressed error would
+                # otherwise keep reporting the fan as off.
+                self._standby = False
+                with suppress(PyViCareNotSupportedFeatureError):
+                    self._standby = self._api.getVentilationQuickmode(
+                        VentilationQuickmode.STANDBY
+                    )
 
             with suppress(PyViCareNotSupportedFeatureError):
                 level = filter_state(self._api.getVentilationLevel())
@@ -185,35 +185,26 @@ class ViCareFan(ViCareEntity, FanEntity):
                 )
             else:
                 self._attr_percentage = 0
-        except RequestConnectionError:
-            _LOGGER.error("Unable to retrieve data from ViCare server")
-        except ValueError:
-            _LOGGER.error("Unable to decode data from ViCare server")
-        except PyViCareRateLimitError as limit_exception:
-            _LOGGER.error("Vicare API rate limit exceeded: %s", limit_exception)
-        except PyViCareInvalidDataError as invalid_data_exception:
-            _LOGGER.error("Invalid data from Vicare server: %s", invalid_data_exception)
 
     @property
+    @override
     def is_on(self) -> bool | None:
         """Return true if the entity is on."""
-        if VentilationQuickmode.STANDBY in self._attributes[
-            "vicare_quickmodes"
-        ] and self._api.getVentilationQuickmode(VentilationQuickmode.STANDBY):
+        if self._standby:
             return False
 
         return self.percentage is not None and self.percentage > 0
 
+    @override
     def turn_off(self, **kwargs: Any) -> None:
         """Turn the entity off."""
         self._api.activateVentilationQuickmode(str(VentilationQuickmode.STANDBY))
 
     @property
+    @override
     def icon(self) -> str | None:
         """Return the icon to use in the frontend."""
-        if VentilationQuickmode.STANDBY in self._attributes[
-            "vicare_quickmodes"
-        ] and self._api.getVentilationQuickmode(VentilationQuickmode.STANDBY):
+        if self._standby:
             return "mdi:fan-off"
         if hasattr(self, "_attr_preset_mode"):
             if self._attr_preset_mode == VentilationMode.VENTILATION:
@@ -236,6 +227,7 @@ class ViCareFan(ViCareEntity, FanEntity):
                         return f"mdi:fan-speed-{level}"
         return "mdi:fan"
 
+    @override
     def set_percentage(self, percentage: int) -> None:
         """Set the speed of the fan, as a percentage."""
         if self._attr_preset_mode != str(VentilationMode.PERMANENT):
@@ -249,6 +241,7 @@ class ViCareFan(ViCareEntity, FanEntity):
         _LOGGER.debug("changing ventilation level to %s", level)
         self._api.setVentilationLevel(level)
 
+    @override
     def set_preset_mode(self, preset_mode: str) -> None:
         """Set new preset mode."""
         target_mode = VentilationMode.to_vicare_mode(preset_mode)
@@ -256,6 +249,7 @@ class ViCareFan(ViCareEntity, FanEntity):
         self._api.activateVentilationMode(target_mode)
 
     @property
+    @override
     def extra_state_attributes(self) -> dict[str, Any]:
         """Show Device Attributes."""
         return self._attributes

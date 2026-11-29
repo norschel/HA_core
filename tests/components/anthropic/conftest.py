@@ -1,11 +1,14 @@
 """Tests helpers."""
 
 from collections.abc import AsyncGenerator, Generator, Iterable
-import datetime
-from unittest.mock import AsyncMock, patch
+import datetime as dt
+from typing import Literal, Unpack
+from unittest.mock import DEFAULT, AsyncMock, MagicMock, patch
 
+from anthropic import AsyncStream
 from anthropic.pagination import AsyncPage
 from anthropic.types import (
+    Container,
     Message,
     MessageDeltaUsage,
     ModelInfo,
@@ -14,30 +17,27 @@ from anthropic.types import (
     RawMessageStartEvent,
     RawMessageStopEvent,
     RawMessageStreamEvent,
+    ServerToolUseBlock,
     ToolUseBlock,
     Usage,
 )
+from anthropic.types.message_create_params import MessageCreateParamsStreaming
 from anthropic.types.raw_message_delta_event import Delta
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.anthropic.const import (
-    CONF_CHAT_MODEL,
-    CONF_WEB_SEARCH,
-    CONF_WEB_SEARCH_CITY,
-    CONF_WEB_SEARCH_COUNTRY,
-    CONF_WEB_SEARCH_MAX_USES,
-    CONF_WEB_SEARCH_REGION,
-    CONF_WEB_SEARCH_TIMEZONE,
-    CONF_WEB_SEARCH_USER_LOCATION,
     DEFAULT_AI_TASK_NAME,
     DEFAULT_CONVERSATION_NAME,
+    DOMAIN,
 )
 from homeassistant.const import CONF_LLM_HASS_API
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
-from tests.common import MockConfigEntry
+from . import model_list
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def mock_config_entry(hass: HomeAssistant) -> MockConfigEntry:
     """Mock a config entry."""
     entry = MockConfigEntry(
         title="Claude",
-        domain="anthropic",
+        domain=DOMAIN,
         data={
             "api_key": "bla",
         },
@@ -83,121 +83,38 @@ def mock_config_entry_with_assist(
 
 
 @pytest.fixture
-def mock_config_entry_with_extended_thinking(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
-) -> MockConfigEntry:
-    """Mock a config entry with extended thinking."""
-    hass.config_entries.async_update_subentry(
-        mock_config_entry,
-        next(iter(mock_config_entry.subentries.values())),
-        data={
-            CONF_LLM_HASS_API: llm.LLM_API_ASSIST,
-            CONF_CHAT_MODEL: "claude-3-7-sonnet-latest",
-        },
-    )
-    return mock_config_entry
+def mock_model_list() -> Generator[AsyncMock]:
+    """Mock the catalogue with the API's lifecycle filtering."""
 
+    def models_list(
+        *,
+        lifecycle: list[Literal["active", "deprecated", "retired"]] | None = None,
+        timeout: float = 10.0,
+    ) -> AsyncPage[ModelInfo]:
+        """Return models matching the requested lifecycle stages."""
+        lifecycles = lifecycle if lifecycle is not None else ["active", "deprecated"]
+        return AsyncPage(
+            data=[model for model in model_list if model.lifecycle in lifecycles],
+            has_more=False,
+        )
 
-@pytest.fixture
-def mock_config_entry_with_web_search(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
-) -> MockConfigEntry:
-    """Mock a config entry with server tools enabled."""
-    hass.config_entries.async_update_subentry(
-        mock_config_entry,
-        next(iter(mock_config_entry.subentries.values())),
-        data={
-            CONF_LLM_HASS_API: llm.LLM_API_ASSIST,
-            CONF_CHAT_MODEL: "claude-sonnet-4-5",
-            CONF_WEB_SEARCH: True,
-            CONF_WEB_SEARCH_MAX_USES: 5,
-            CONF_WEB_SEARCH_USER_LOCATION: True,
-            CONF_WEB_SEARCH_CITY: "San Francisco",
-            CONF_WEB_SEARCH_REGION: "California",
-            CONF_WEB_SEARCH_COUNTRY: "US",
-            CONF_WEB_SEARCH_TIMEZONE: "America/Los_Angeles",
-        },
-    )
-    return mock_config_entry
+    with patch(
+        "anthropic.resources.models.AsyncModels.list",
+        new_callable=AsyncMock,
+        side_effect=models_list,
+    ) as mock_list:
+        yield mock_list
 
 
 @pytest.fixture
 async def mock_init_component(
-    hass: HomeAssistant, mock_config_entry: MockConfigEntry
-) -> AsyncGenerator[None]:
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_model_list: AsyncMock,
+) -> None:
     """Initialize integration."""
-    model_list = AsyncPage(
-        data=[
-            ModelInfo(
-                id="claude-opus-4-5-20251101",
-                created_at=datetime.datetime(2025, 11, 1, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Opus 4.5",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-haiku-4-5-20251001",
-                created_at=datetime.datetime(2025, 10, 15, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Haiku 4.5",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-sonnet-4-5-20250929",
-                created_at=datetime.datetime(2025, 9, 29, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Sonnet 4.5",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-opus-4-1-20250805",
-                created_at=datetime.datetime(2025, 8, 5, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Opus 4.1",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-opus-4-20250514",
-                created_at=datetime.datetime(2025, 5, 22, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Opus 4",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-sonnet-4-20250514",
-                created_at=datetime.datetime(2025, 5, 22, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Sonnet 4",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-3-7-sonnet-20250219",
-                created_at=datetime.datetime(2025, 2, 24, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Sonnet 3.7",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-3-5-haiku-20241022",
-                created_at=datetime.datetime(2024, 10, 22, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Haiku 3.5",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-3-haiku-20240307",
-                created_at=datetime.datetime(2024, 3, 7, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Haiku 3",
-                type="model",
-            ),
-            ModelInfo(
-                id="claude-3-opus-20240229",
-                created_at=datetime.datetime(2024, 2, 29, 0, 0, tzinfo=datetime.UTC),
-                display_name="Claude Opus 3",
-                type="model",
-            ),
-        ]
-    )
-    with patch(
-        "anthropic.resources.models.AsyncModels.list",
-        new_callable=AsyncMock,
-        return_value=model_list,
-    ):
-        assert await async_setup_component(hass, "anthropic", {})
-        await hass.async_block_till_done()
-        yield
+    assert await async_setup_component(hass, DOMAIN, {})
+    await hass.async_block_till_done()
 
 
 @pytest.fixture(autouse=True)
@@ -206,15 +123,40 @@ async def setup_ha(hass: HomeAssistant) -> None:
     assert await async_setup_component(hass, "homeassistant", {})
 
 
+@pytest.fixture(autouse=True, scope="package")
+def build_anthropic_pydantic_schemas() -> None:
+    """Build Pydantic Container schema before freezegun patches datetime."""
+    Container.model_rebuild(force=True)
+
+
+@pytest.fixture
+def mock_setup_entry() -> Generator[AsyncMock]:
+    """Mock setup entry."""
+    with patch(
+        "homeassistant.components.anthropic.async_setup_entry",
+        return_value=None,
+    ) as mock_setup:
+        yield mock_setup
+
+
 @pytest.fixture
 def mock_create_stream() -> Generator[AsyncMock]:
     """Mock stream response."""
 
-    async def mock_generator(events: Iterable[RawMessageStreamEvent], **kwargs):
+    async def mock_generator(
+        events: Iterable[RawMessageStreamEvent],
+        **kwargs: Unpack[MessageCreateParamsStreaming],
+    ) -> AsyncGenerator[RawMessageStreamEvent]:
         """Create a stream of messages with the specified content blocks."""
         stop_reason = "end_turn"
-        refusal_magic_string = "ANTHROPIC_MAGIC_STRING_TRIGGER_REFUSAL_1FAEFB6177B4672DEE07F9D3AFC62588CCD2631EDCF22E8CCC1FB35B501C9C86"
-        for message in kwargs.get("messages"):
+        container = None
+        has_message_delta = False
+        refusal_magic_string = (
+            "ANTHROPIC_MAGIC_STRING_TRIGGER_REFUSAL_"
+            "1FAEFB6177B4672DEE07F9D3AFC62588"
+            "CCD2631EDCF22E8CCC1FB35B501C9C86"
+        )
+        for message in kwargs["messages"]:
             if message["role"] != "user":
                 continue
             if isinstance(message["content"], str):
@@ -235,30 +177,64 @@ def mock_create_stream() -> Generator[AsyncMock]:
                 id="msg_1234567890ABCDEFGHIJKLMN",
                 content=[],
                 role="assistant",
-                model="claude-3-5-sonnet-20240620",
+                model=kwargs["model"],
                 usage=Usage(input_tokens=0, output_tokens=0),
             ),
             type="message_start",
         )
         for event in events:
+            if isinstance(event, RawMessageDeltaEvent):
+                has_message_delta = True
             if isinstance(event, RawContentBlockStartEvent) and isinstance(
                 event.content_block, ToolUseBlock
             ):
                 stop_reason = "tool_use"
+            elif (
+                isinstance(event, RawContentBlockStartEvent)
+                and isinstance(event.content_block, ServerToolUseBlock)
+                and event.content_block.name
+                in [
+                    "code_execution",
+                    "bash_code_execution",
+                    "text_editor_code_execution",
+                ]
+            ):
+                container = Container(
+                    id=kwargs.get("container") or "container_1234567890ABCDEFGHIJKLMN",
+                    expires_at=dt_util.utcnow() + dt.timedelta(minutes=5),
+                )
+
             yield event
-        yield RawMessageDeltaEvent(
-            type="message_delta",
-            delta=Delta(stop_reason=stop_reason, stop_sequence=""),
-            usage=MessageDeltaUsage(output_tokens=0),
-        )
+        if not has_message_delta:
+            yield RawMessageDeltaEvent(
+                type="message_delta",
+                delta=Delta(
+                    stop_reason=stop_reason,
+                    stop_sequence="",
+                    container=container,
+                ),
+                usage=MessageDeltaUsage(output_tokens=0),
+            )
         yield RawMessageStopEvent(type="message_stop")
+
+    def mock_stream(
+        events: Iterable[RawMessageStreamEvent],
+        **kwargs: Unpack[MessageCreateParamsStreaming],
+    ) -> MagicMock:
+        """Create a stream supporting asynchronous iteration and cleanup."""
+        stream = MagicMock(spec=AsyncStream)
+        stream.__aenter__.return_value = stream
+        stream.__aiter__.side_effect = lambda: mock_generator(events, **kwargs)
+        return stream
 
     with patch(
         "anthropic.resources.messages.AsyncMessages.create",
         new_callable=AsyncMock,
     ) as mock_create:
-        mock_create.side_effect = lambda **kwargs: mock_generator(
-            mock_create.return_value.pop(0), **kwargs
+        mock_create.side_effect = lambda **kwargs: (
+            mock_stream(mock_create.return_value.pop(0), **kwargs)
+            if isinstance(mock_create.return_value, list)
+            else DEFAULT
         )
 
         yield mock_create

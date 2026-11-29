@@ -1,4 +1,9 @@
 {
+  "common": {
+    "legend_code_orange": "Code orange",
+    "legend_code_red": "Code red",
+    "legend_code_yellow": "Code yellow"
+  },
   "config": {
     "error": {
       "unknown": "[%key:common::config_flow::error::unknown%]"
@@ -16,6 +21,11 @@
     }
   },
   "entity": {
+    "image": {
+      "map": {
+        "name": "Map"
+      }
+    },
     "sensor": {
       "advice": {
         "name": "Advice code",
@@ -28,14 +38,11 @@
     }
   },
   "exceptions": {
-    "integration_not_found": {
-      "message": "Integration \"{target}\" not found in registry."
+    "location_migration_failed": {
+      "message": "Failed to migrate the location to the new format."
     },
     "no_data_received": {
       "message": "No data received from Stookwijzer."
-    },
-    "not_loaded": {
-      "message": "{target} is not loaded."
     }
   },
   "issues": {

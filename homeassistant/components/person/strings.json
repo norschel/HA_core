@@ -1,8 +1,4 @@
 {
-  "common": {
-    "trigger_behavior_description": "The behavior of the targeted persons to trigger on.",
-    "trigger_behavior_name": "Behavior"
-  },
   "entity_component": {
     "_": {
       "name": "[%key:component::person::title%]",
@@ -29,42 +25,25 @@
       }
     }
   },
-  "selector": {
-    "trigger_behavior": {
-      "options": {
-        "any": "Any",
-        "first": "First",
-        "last": "Last"
-      }
+  "exceptions": {
+    "invalid_picture": {
+      "message": "The picture must be an image uploaded to Home Assistant."
+    },
+    "no_person_linked": {
+      "message": "Your user is not linked to a person. Ask an administrator to link your user to a person first."
+    },
+    "person_not_editable": {
+      "message": "Your person is configured in YAML and cannot be changed from the UI."
+    },
+    "system_generated_user": {
+      "message": "System-generated users cannot change their profile."
     }
   },
   "services": {
     "reload": {
       "description": "Reloads persons from the YAML-configuration.",
-      "name": "[%key:common::action::reload%]"
+      "name": "Reload persons"
     }
   },
-  "title": "Person",
-  "triggers": {
-    "entered_home": {
-      "description": "Triggers when one or more persons enter home.",
-      "fields": {
-        "behavior": {
-          "description": "[%key:component::person::common::trigger_behavior_description%]",
-          "name": "[%key:component::person::common::trigger_behavior_name%]"
-        }
-      },
-      "name": "Entered home"
-    },
-    "left_home": {
-      "description": "Triggers when one or more persons leave home.",
-      "fields": {
-        "behavior": {
-          "description": "[%key:component::person::common::trigger_behavior_description%]",
-          "name": "[%key:component::person::common::trigger_behavior_name%]"
-        }
-      },
-      "name": "Left home"
-    }
-  }
+  "title": "Person"
 }

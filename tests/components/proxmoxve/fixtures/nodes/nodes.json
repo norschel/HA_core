@@ -28,5 +28,19 @@
     "maxdisk": 500000000000,
     "disk": 120000000000,
     "ssl_fingerprint": "7A:E1:DF:...:AC"
+  },
+  {
+    "id": "node/pve3",
+    "type": "node",
+    "status": "offline",
+    "node": "pve3",
+    "ssl_fingerprint": "3F:B9:CC:...:01"
+  },
+  {
+    "id": "node/pve4",
+    "type": "node",
+    "status": "unknown",
+    "node": "pve4",
+    "ssl_fingerprint": "3F:B9:CC:...:04"
   }
 ]

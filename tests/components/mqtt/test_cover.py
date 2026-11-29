@@ -5,48 +5,9 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-
-from homeassistant.components import cover, mqtt
-from homeassistant.components.cover import (
-    ATTR_CURRENT_POSITION,
-    ATTR_CURRENT_TILT_POSITION,
-    ATTR_POSITION,
-    ATTR_TILT_POSITION,
-    CoverState,
-)
-from homeassistant.components.mqtt.const import CONF_STATE_TOPIC
-from homeassistant.components.mqtt.cover import (
-    CONF_GET_POSITION_TEMPLATE,
-    CONF_GET_POSITION_TOPIC,
-    CONF_SET_POSITION_TEMPLATE,
-    CONF_SET_POSITION_TOPIC,
-    CONF_TILT_COMMAND_TEMPLATE,
-    CONF_TILT_COMMAND_TOPIC,
-    CONF_TILT_STATUS_TEMPLATE,
-    CONF_TILT_STATUS_TOPIC,
-    MQTT_COVER_ATTRIBUTES_BLOCKED,
-)
-from homeassistant.const import (
-    ATTR_ASSUMED_STATE,
-    ATTR_ENTITY_ID,
-    CONF_VALUE_TEMPLATE,
-    SERVICE_CLOSE_COVER,
-    SERVICE_CLOSE_COVER_TILT,
-    SERVICE_OPEN_COVER,
-    SERVICE_OPEN_COVER_TILT,
-    SERVICE_SET_COVER_POSITION,
-    SERVICE_SET_COVER_TILT_POSITION,
-    SERVICE_STOP_COVER,
-    SERVICE_STOP_COVER_TILT,
-    SERVICE_TOGGLE,
-    SERVICE_TOGGLE_COVER_TILT,
-    STATE_CLOSED,
-    STATE_OPEN,
-    STATE_UNKNOWN,
-)
-from homeassistant.core import HomeAssistant
-
-from .common import (
+from pytest_homeassistant.common import async_fire_mqtt_message
+from pytest_homeassistant.components.mqtt.common import (
+    MOCK_COVER_SUBENTRY_DATA,
     help_custom_config,
     help_test_availability_when_connection_lost,
     help_test_availability_without_topic,
@@ -77,20 +38,59 @@ from .common import (
     help_test_update_with_json_attrs_bad_json,
     help_test_update_with_json_attrs_not_dict,
 )
+from pytest_homeassistant.typing import MqttMockHAClientGenerator, MqttMockPahoClient
 
-from tests.common import async_fire_mqtt_message
-from tests.typing import MqttMockHAClientGenerator, MqttMockPahoClient
+from homeassistant.components import cover
+from homeassistant.components.cover import (
+    ATTR_CURRENT_POSITION,
+    ATTR_CURRENT_TILT_POSITION,
+    ATTR_POSITION,
+    ATTR_TILT_POSITION,
+    CoverState,
+)
+from homeassistant.components.mqtt.const import CONF_STATE_TOPIC, DOMAIN
+from homeassistant.components.mqtt.cover import (
+    CONF_GET_POSITION_TEMPLATE,
+    CONF_GET_POSITION_TOPIC,
+    CONF_SET_POSITION_TEMPLATE,
+    CONF_SET_POSITION_TOPIC,
+    CONF_TILT_COMMAND_TEMPLATE,
+    CONF_TILT_COMMAND_TOPIC,
+    CONF_TILT_STATUS_TEMPLATE,
+    CONF_TILT_STATUS_TOPIC,
+    MQTT_COVER_ATTRIBUTES_BLOCKED,
+)
+from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.const import (
+    ATTR_ASSUMED_STATE,
+    ATTR_ENTITY_ID,
+    CONF_VALUE_TEMPLATE,
+    SERVICE_CLOSE_COVER,
+    SERVICE_CLOSE_COVER_TILT,
+    SERVICE_OPEN_COVER,
+    SERVICE_OPEN_COVER_TILT,
+    SERVICE_SET_COVER_POSITION,
+    SERVICE_SET_COVER_TILT_POSITION,
+    SERVICE_STOP_COVER,
+    SERVICE_STOP_COVER_TILT,
+    SERVICE_TOGGLE,
+    SERVICE_TOGGLE_COVER_TILT,
+    STATE_CLOSED,
+    STATE_OPEN,
+    STATE_UNKNOWN,
+)
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.json import json_dumps
 
-DEFAULT_CONFIG = {
-    mqtt.DOMAIN: {cover.DOMAIN: {"name": "test", "state_topic": "test-topic"}}
-}
+DEFAULT_CONFIG = {DOMAIN: {cover.DOMAIN: {"name": "test", "state_topic": "test-topic"}}}
 
 
 @pytest.mark.parametrize(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -134,7 +134,7 @@ async def test_state_via_state_topic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -180,7 +180,7 @@ async def test_opening_and_closing_state_via_custom_state_payload(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "position-topic",
@@ -234,7 +234,7 @@ async def test_open_closed_state_from_position_optimistic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "position-topic",
@@ -295,7 +295,7 @@ async def test_open_closed_state_from_position_optimistic_alt_positions(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "tilt_command_topic": "set-position-topic",
@@ -356,7 +356,7 @@ async def test_tilt_open_closed_toggle_optimistic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "tilt_command_topic": "set-position-topic",
@@ -421,7 +421,7 @@ async def test_tilt_open_closed_toggle_optimistic_alt_positions(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "get-position-topic",
@@ -462,7 +462,7 @@ async def test_position_via_position_topic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -503,7 +503,7 @@ async def test_state_via_template(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -546,7 +546,7 @@ async def test_state_via_template_and_entity_id(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -583,7 +583,8 @@ async def test_state_via_template_with_json_value(
 
     async_fire_mqtt_message(hass, "state-topic", '{ "Var2": "other" }')
     assert (
-        "Template variable warning: 'dict object' has no attribute 'Var1' when rendering"
+        "Template variable warning: 'dict object' has no"
+        " attribute 'Var1' when rendering"
     ) in caplog.text
 
 
@@ -591,7 +592,7 @@ async def test_state_via_template_with_json_value(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "get-position-topic",
@@ -637,7 +638,7 @@ async def test_position_via_template_and_entity_id(
     [
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {"name": "test", "qos": 0, "command_topic": "abc"}
                 }
             },
@@ -645,7 +646,7 @@ async def test_position_via_template_and_entity_id(
         ),
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {
                         "name": "test",
                         "qos": 0,
@@ -659,7 +660,7 @@ async def test_position_via_template_and_entity_id(
         # ({"set_position_topic": "abc"}, True), - not a valid configuration
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {
                         "name": "test",
                         "qos": 0,
@@ -672,7 +673,7 @@ async def test_position_via_template_and_entity_id(
         ),
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {
                         "name": "test",
                         "qos": 0,
@@ -684,7 +685,7 @@ async def test_position_via_template_and_entity_id(
         ),
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {
                         "name": "test",
                         "qos": 0,
@@ -715,7 +716,7 @@ async def test_optimistic_flag(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -739,7 +740,9 @@ async def test_optimistic_state_change(
         cover.DOMAIN, SERVICE_OPEN_COVER, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "OPEN", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "OPEN", 0, False, message_expiry_interval=None
+    )
     mqtt_mock.async_publish.reset_mock()
     state = hass.states.get("cover.test")
     assert state.state == CoverState.OPEN
@@ -748,7 +751,9 @@ async def test_optimistic_state_change(
         cover.DOMAIN, SERVICE_CLOSE_COVER, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "CLOSE", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "CLOSE", 0, False, message_expiry_interval=None
+    )
     mqtt_mock.async_publish.reset_mock()
     state = hass.states.get("cover.test")
     assert state.state == CoverState.CLOSED
@@ -757,7 +762,9 @@ async def test_optimistic_state_change(
         cover.DOMAIN, SERVICE_TOGGLE, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "OPEN", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "OPEN", 0, False, message_expiry_interval=None
+    )
     mqtt_mock.async_publish.reset_mock()
     state = hass.states.get("cover.test")
     assert state.state == CoverState.OPEN
@@ -766,7 +773,9 @@ async def test_optimistic_state_change(
         cover.DOMAIN, SERVICE_TOGGLE, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "CLOSE", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "CLOSE", 0, False, message_expiry_interval=None
+    )
     state = hass.states.get("cover.test")
     assert state.state == CoverState.CLOSED
 
@@ -775,7 +784,7 @@ async def test_optimistic_state_change(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "optimistic": True,
@@ -802,7 +811,9 @@ async def test_optimistic_state_change_with_position(
         cover.DOMAIN, SERVICE_OPEN_COVER, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "OPEN", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "OPEN", 0, False, message_expiry_interval=None
+    )
     mqtt_mock.async_publish.reset_mock()
     state = hass.states.get("cover.test")
     assert state.state == CoverState.OPEN
@@ -812,7 +823,9 @@ async def test_optimistic_state_change_with_position(
         cover.DOMAIN, SERVICE_CLOSE_COVER, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "CLOSE", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "CLOSE", 0, False, message_expiry_interval=None
+    )
     mqtt_mock.async_publish.reset_mock()
     state = hass.states.get("cover.test")
     assert state.state == CoverState.CLOSED
@@ -822,7 +835,9 @@ async def test_optimistic_state_change_with_position(
         cover.DOMAIN, SERVICE_TOGGLE, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "OPEN", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "OPEN", 0, False, message_expiry_interval=None
+    )
     mqtt_mock.async_publish.reset_mock()
     state = hass.states.get("cover.test")
     assert state.state == CoverState.OPEN
@@ -832,7 +847,9 @@ async def test_optimistic_state_change_with_position(
         cover.DOMAIN, SERVICE_TOGGLE, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "CLOSE", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "CLOSE", 0, False, message_expiry_interval=None
+    )
     state = hass.states.get("cover.test")
     assert state.state == CoverState.CLOSED
     assert state.attributes.get(ATTR_CURRENT_POSITION) == 0
@@ -842,7 +859,7 @@ async def test_optimistic_state_change_with_position(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -866,7 +883,9 @@ async def test_send_open_cover_command(
         cover.DOMAIN, SERVICE_OPEN_COVER, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "OPEN", 2, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "OPEN", 2, False, message_expiry_interval=None
+    )
     state = hass.states.get("cover.test")
     assert state.state == STATE_UNKNOWN
 
@@ -875,7 +894,7 @@ async def test_send_open_cover_command(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -899,7 +918,9 @@ async def test_send_close_cover_command(
         cover.DOMAIN, SERVICE_CLOSE_COVER, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "CLOSE", 2, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "CLOSE", 2, False, message_expiry_interval=None
+    )
     state = hass.states.get("cover.test")
     assert state.state == STATE_UNKNOWN
 
@@ -908,7 +929,7 @@ async def test_send_close_cover_command(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -932,7 +953,9 @@ async def test_send_stop_cover_command(
         cover.DOMAIN, SERVICE_STOP_COVER, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("command-topic", "STOP", 2, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "command-topic", "STOP", 2, False, message_expiry_interval=None
+    )
     state = hass.states.get("cover.test")
     assert state.state == STATE_UNKNOWN
 
@@ -942,7 +965,7 @@ async def test_send_stop_cover_command(
     [
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {
                         "name": "test",
                         "state_topic": "state-topic",
@@ -956,7 +979,7 @@ async def test_send_stop_cover_command(
         ),
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {
                         "name": "test",
                         "state_topic": "state-topic",
@@ -988,7 +1011,7 @@ async def test_send_stop_tilt_command(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", payload_stop, 2, False
+        "tilt-command-topic", payload_stop, 2, False, message_expiry_interval=None
     )
     state = hass.states.get("cover.test")
     assert state.state == STATE_UNKNOWN
@@ -998,7 +1021,7 @@ async def test_send_stop_tilt_command(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "get-position-topic",
@@ -1053,7 +1076,7 @@ async def test_current_cover_position(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "get-position-topic",
@@ -1119,7 +1142,7 @@ async def test_current_cover_position_inverted(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -1144,7 +1167,7 @@ async def test_optimistic_position(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "get-position-topic",
@@ -1186,7 +1209,7 @@ async def test_position_update(
     [
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {
                         "name": "test",
                         "position_topic": "get-position-topic",
@@ -1206,7 +1229,7 @@ async def test_position_update(
         ),
         (
             {
-                mqtt.DOMAIN: {
+                DOMAIN: {
                     cover.DOMAIN: {
                         "name": "test",
                         "position_topic": "get-position-topic",
@@ -1243,7 +1266,7 @@ async def test_set_position_templated(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "set-position-topic", pos_message, 0, False
+        "set-position-topic", pos_message, 0, False, message_expiry_interval=None
     )
 
 
@@ -1251,7 +1274,7 @@ async def test_set_position_templated(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "get-position-topic",
@@ -1290,14 +1313,16 @@ async def test_set_position_templated_and_attributes(
         blocking=True,
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("set-position-topic", "5", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "set-position-topic", "5", 0, False, message_expiry_interval=None
+    )
 
 
 @pytest.mark.parametrize(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "get-position-topic",
@@ -1330,7 +1355,7 @@ async def test_set_tilt_templated(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "42", 0, False
+        "tilt-command-topic", "42", 0, False, message_expiry_interval=None
     )
 
 
@@ -1338,7 +1363,7 @@ async def test_set_tilt_templated(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "get-position-topic",
@@ -1379,6 +1404,7 @@ async def test_set_tilt_templated_and_attributes(
         '{"entity_id": "cover.test","value": 45,"tilt_position": 45}',
         0,
         False,
+        message_expiry_interval=None,
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1393,6 +1419,7 @@ async def test_set_tilt_templated_and_attributes(
         '{"entity_id": "cover.test","value": 100,"tilt_position": 100}',
         0,
         False,
+        message_expiry_interval=None,
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1407,6 +1434,7 @@ async def test_set_tilt_templated_and_attributes(
         '{"entity_id": "cover.test","value": 0,"tilt_position": 0}',
         0,
         False,
+        message_expiry_interval=None,
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1421,6 +1449,7 @@ async def test_set_tilt_templated_and_attributes(
         '{"entity_id": "cover.test","value": 100,"tilt_position": 100}',
         0,
         False,
+        message_expiry_interval=None,
     )
 
 
@@ -1428,7 +1457,7 @@ async def test_set_tilt_templated_and_attributes(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "state-topic",
@@ -1455,14 +1484,16 @@ async def test_set_position_untemplated(
         blocking=True,
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("position-topic", "62", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "position-topic", "62", 0, False, message_expiry_interval=None
+    )
 
 
 @pytest.mark.parametrize(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "position_topic": "state-topic",
@@ -1491,14 +1522,16 @@ async def test_set_position_untemplated_custom_percentage_range(
         blocking=True,
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("position-topic", "62", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "position-topic", "62", 0, False, message_expiry_interval=None
+    )
 
 
 @pytest.mark.parametrize(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "qos": 0,
@@ -1525,7 +1558,7 @@ async def test_no_command_topic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -1551,7 +1584,7 @@ async def test_no_payload_close(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -1577,7 +1610,7 @@ async def test_no_payload_open(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -1603,7 +1636,7 @@ async def test_no_payload_stop(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "command_topic": "test",
                     "name": "test",
@@ -1631,7 +1664,7 @@ async def test_with_command_topic_and_tilt(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -1662,7 +1695,7 @@ async def test_tilt_defaults(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -1692,7 +1725,7 @@ async def test_tilt_via_invocation_defaults(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "100", 0, False
+        "tilt-command-topic", "100", 0, False, message_expiry_interval=None
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1703,7 +1736,9 @@ async def test_tilt_via_invocation_defaults(
         blocking=True,
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("tilt-command-topic", "0", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "tilt-command-topic", "0", 0, False, message_expiry_interval=None
+    )
     mqtt_mock.async_publish.reset_mock()
 
     # Close tilt status would be received from device when non-optimistic
@@ -1722,7 +1757,7 @@ async def test_tilt_via_invocation_defaults(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "100", 0, False
+        "tilt-command-topic", "100", 0, False, message_expiry_interval=None
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1741,14 +1776,16 @@ async def test_tilt_via_invocation_defaults(
         blocking=True,
     )
 
-    mqtt_mock.async_publish.assert_called_once_with("tilt-command-topic", "0", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "tilt-command-topic", "0", 0, False, message_expiry_interval=None
+    )
 
 
 @pytest.mark.parametrize(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -1780,7 +1817,7 @@ async def test_tilt_given_value(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "80", 0, False
+        "tilt-command-topic", "80", 0, False, message_expiry_interval=None
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1792,7 +1829,7 @@ async def test_tilt_given_value(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "25", 0, False
+        "tilt-command-topic", "25", 0, False, message_expiry_interval=None
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1812,7 +1849,7 @@ async def test_tilt_given_value(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "80", 0, False
+        "tilt-command-topic", "80", 0, False, message_expiry_interval=None
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1832,7 +1869,7 @@ async def test_tilt_given_value(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "25", 0, False
+        "tilt-command-topic", "25", 0, False, message_expiry_interval=None
     )
 
 
@@ -1840,7 +1877,7 @@ async def test_tilt_given_value(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -1878,7 +1915,7 @@ async def test_tilt_given_value_optimistic(
     assert current_cover_tilt_position == 80
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "80", 0, False
+        "tilt-command-topic", "80", 0, False, message_expiry_interval=None
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1895,7 +1932,7 @@ async def test_tilt_given_value_optimistic(
     assert current_cover_tilt_position == 50
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "50", 0, False
+        "tilt-command-topic", "50", 0, False, message_expiry_interval=None
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1912,7 +1949,7 @@ async def test_tilt_given_value_optimistic(
     assert current_cover_tilt_position == 25
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "25", 0, False
+        "tilt-command-topic", "25", 0, False, message_expiry_interval=None
     )
 
 
@@ -1920,7 +1957,7 @@ async def test_tilt_given_value_optimistic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -1960,7 +1997,7 @@ async def test_tilt_given_value_altered_range(
     assert current_cover_tilt_position == 50
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "25", 0, False
+        "tilt-command-topic", "25", 0, False, message_expiry_interval=None
     )
     mqtt_mock.async_publish.reset_mock()
 
@@ -1976,7 +2013,9 @@ async def test_tilt_given_value_altered_range(
     ]
     assert current_cover_tilt_position == 0
 
-    mqtt_mock.async_publish.assert_called_once_with("tilt-command-topic", "0", 0, False)
+    mqtt_mock.async_publish.assert_called_once_with(
+        "tilt-command-topic", "0", 0, False, message_expiry_interval=None
+    )
     mqtt_mock.async_publish.reset_mock()
 
     await hass.services.async_call(
@@ -1992,7 +2031,7 @@ async def test_tilt_given_value_altered_range(
     assert current_cover_tilt_position == 50
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "25", 0, False
+        "tilt-command-topic", "25", 0, False, message_expiry_interval=None
     )
 
 
@@ -2000,7 +2039,7 @@ async def test_tilt_given_value_altered_range(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2041,7 +2080,7 @@ async def test_tilt_via_topic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2085,7 +2124,7 @@ async def test_tilt_via_topic_template(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2129,7 +2168,8 @@ async def test_tilt_via_topic_template_json_value(
     async_fire_mqtt_message(hass, "tilt-status-topic", '{"Var2": 10}')
 
     assert (
-        "Template variable warning: 'dict object' has no attribute 'Var1' when rendering"
+        "Template variable warning: 'dict object' has no"
+        " attribute 'Var1' when rendering"
     ) in caplog.text
 
 
@@ -2137,7 +2177,7 @@ async def test_tilt_via_topic_template_json_value(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2187,7 +2227,7 @@ async def test_tilt_via_topic_altered_range(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2224,7 +2264,7 @@ async def test_tilt_status_out_of_range_warning(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2259,7 +2299,7 @@ async def test_tilt_status_not_numeric_warning(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2309,7 +2349,7 @@ async def test_tilt_via_topic_altered_range_inverted(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2362,7 +2402,7 @@ async def test_tilt_via_topic_template_altered_range(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2392,7 +2432,7 @@ async def test_tilt_position(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "50", 0, False
+        "tilt-command-topic", "50", 0, False, message_expiry_interval=None
     )
 
 
@@ -2400,7 +2440,7 @@ async def test_tilt_position(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2431,7 +2471,7 @@ async def test_tilt_position_templated(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "68", 0, False
+        "tilt-command-topic", "68", 0, False, message_expiry_interval=None
     )
 
 
@@ -2439,7 +2479,7 @@ async def test_tilt_position_templated(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2473,7 +2513,7 @@ async def test_tilt_position_altered_range(
     )
 
     mqtt_mock.async_publish.assert_called_once_with(
-        "tilt-command-topic", "25", 0, False
+        "tilt-command-topic", "25", 0, False, message_expiry_interval=None
     )
 
 
@@ -2519,7 +2559,7 @@ async def test_custom_availability_payload(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "device_class": "garage",
@@ -2543,7 +2583,7 @@ async def test_valid_device_class(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "device_class": "abc123",
@@ -2629,7 +2669,7 @@ async def test_discovery_update_attr(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: [
                     {
                         "name": "Test 1",
@@ -2767,7 +2807,7 @@ async def test_entity_debug_info_message(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2786,7 +2826,7 @@ async def test_entity_debug_info_message(
 async def test_state_and_position_topics_state_not_set_via_position_topic(
     hass: HomeAssistant, mqtt_mock_entry: MqttMockHAClientGenerator
 ) -> None:
-    """Test state is not set via position topic when both state and position topics are set."""
+    """Test state is not set via position topic when both are set."""
     await mqtt_mock_entry()
 
     state = hass.states.get("cover.test")
@@ -2828,7 +2868,7 @@ async def test_state_and_position_topics_state_not_set_via_position_topic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2885,7 +2925,7 @@ async def test_set_state_via_position_using_stopped_state(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2923,7 +2963,7 @@ async def test_position_via_position_topic_template(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -2961,7 +3001,8 @@ async def test_position_via_position_topic_template_json_value(
     async_fire_mqtt_message(hass, "get-position-topic", '{"Var2": 60}')
 
     assert (
-        "Template variable warning: 'dict object' has no attribute 'Var1' when rendering"
+        "Template variable warning: 'dict object' has no"
+        " attribute 'Var1' when rendering"
     ) in caplog.text
 
 
@@ -2969,7 +3010,7 @@ async def test_position_via_position_topic_template_json_value(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -3012,7 +3053,7 @@ async def test_position_template_with_entity_id(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -3043,7 +3084,7 @@ async def test_position_via_position_topic_template_return_json(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -3061,7 +3102,7 @@ async def test_position_via_position_topic_template_return_json_warning(
     caplog: pytest.LogCaptureFixture,
     mqtt_mock_entry: MqttMockHAClientGenerator,
 ) -> None:
-    """Test position by updating status via position template returning json without position attribute."""
+    """Test position via template returning json without position."""
     await mqtt_mock_entry()
 
     async_fire_mqtt_message(hass, "get-position-topic", "55")
@@ -3076,15 +3117,19 @@ async def test_position_via_position_topic_template_return_json_warning(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
                     "command_topic": "command-topic",
                     "set_position_topic": "set-position-topic",
                     "position_topic": "get-position-topic",
-                    "position_template": '\
-                {{ {"position" : value, "tilt_position" : (value | int / 2)| int } | tojson }}',
+                    "position_template": (
+                        '{{ {"position" : value,'
+                        ' "tilt_position" :'
+                        " (value | int / 2)| int }"
+                        " | tojson }}"
+                    ),
                 }
             }
         }
@@ -3120,7 +3165,7 @@ async def test_position_and_tilt_via_position_topic_template_return_json(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -3168,7 +3213,7 @@ async def test_position_via_position_topic_template_all_variables(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -3226,7 +3271,7 @@ async def test_set_state_via_stopped_state_no_position_topic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "state_topic": "state-topic",
@@ -3244,7 +3289,7 @@ async def test_position_via_position_topic_template_return_invalid_json(
     caplog: pytest.LogCaptureFixture,
     mqtt_mock_entry: MqttMockHAClientGenerator,
 ) -> None:
-    """Test position by updating status via position template and returning invalid json."""
+    """Test position via template returning invalid json."""
     await mqtt_mock_entry()
 
     async_fire_mqtt_message(hass, "get-position-topic", "55")
@@ -3256,7 +3301,7 @@ async def test_position_via_position_topic_template_return_invalid_json(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -3274,7 +3319,8 @@ async def test_set_position_topic_without_get_position_topic_error(
     """Test error when set_position_topic is used without position_topic."""
     assert await mqtt_mock_entry()
     assert (
-        f"'{CONF_SET_POSITION_TOPIC}' must be set together with '{CONF_GET_POSITION_TOPIC}'."
+        f"'{CONF_SET_POSITION_TOPIC}' must be set together"
+        f" with '{CONF_GET_POSITION_TOPIC}'."
     ) in caplog.text
 
 
@@ -3282,7 +3328,7 @@ async def test_set_position_topic_without_get_position_topic_error(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -3308,7 +3354,7 @@ async def test_value_template_without_state_topic_error(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -3326,8 +3372,8 @@ async def test_position_template_without_position_topic_error(
     """Test error when position_template is used and position_topic is missing."""
     assert await mqtt_mock_entry()
     assert (
-        f"'{CONF_GET_POSITION_TEMPLATE}' must be set together with '{CONF_GET_POSITION_TOPIC}'."
-        in caplog.text
+        f"'{CONF_GET_POSITION_TEMPLATE}' must be set together"
+        f" with '{CONF_GET_POSITION_TOPIC}'." in caplog.text
     )
 
 
@@ -3335,7 +3381,7 @@ async def test_position_template_without_position_topic_error(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -3349,11 +3395,11 @@ async def test_position_template_without_position_topic_error(
 async def test_set_position_template_without_set_position_topic(
     caplog: pytest.LogCaptureFixture, mqtt_mock_entry: MqttMockHAClientGenerator
 ) -> None:
-    """Test error when set_position_template is used and set_position_topic is missing."""
+    """Test error when set_position_template has no topic."""
     assert await mqtt_mock_entry()
     assert (
-        f"'{CONF_SET_POSITION_TEMPLATE}' must be set together with '{CONF_SET_POSITION_TOPIC}'."
-        in caplog.text
+        f"'{CONF_SET_POSITION_TEMPLATE}' must be set together"
+        f" with '{CONF_SET_POSITION_TOPIC}'." in caplog.text
     )
 
 
@@ -3361,7 +3407,7 @@ async def test_set_position_template_without_set_position_topic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -3375,11 +3421,11 @@ async def test_set_position_template_without_set_position_topic(
 async def test_tilt_command_template_without_tilt_command_topic(
     caplog: pytest.LogCaptureFixture, mqtt_mock_entry: MqttMockHAClientGenerator
 ) -> None:
-    """Test error when tilt_command_template is used and tilt_command_topic is missing."""
+    """Test error when tilt_command_template has no topic."""
     assert await mqtt_mock_entry()
     assert (
-        f"'{CONF_TILT_COMMAND_TEMPLATE}' must be set together with '{CONF_TILT_COMMAND_TOPIC}'."
-        in caplog.text
+        f"'{CONF_TILT_COMMAND_TEMPLATE}' must be set together"
+        f" with '{CONF_TILT_COMMAND_TOPIC}'." in caplog.text
     )
 
 
@@ -3387,7 +3433,7 @@ async def test_tilt_command_template_without_tilt_command_topic(
     "hass_config",
     [
         {
-            mqtt.DOMAIN: {
+            DOMAIN: {
                 cover.DOMAIN: {
                     "name": "test",
                     "command_topic": "command-topic",
@@ -3401,11 +3447,11 @@ async def test_tilt_command_template_without_tilt_command_topic(
 async def test_tilt_status_template_without_tilt_status_topic_topic(
     caplog: pytest.LogCaptureFixture, mqtt_mock_entry: MqttMockHAClientGenerator
 ) -> None:
-    """Test error when tilt_status_template is used and tilt_status_topic is missing."""
+    """Test error when tilt_status_template has no topic."""
     assert await mqtt_mock_entry()
     assert (
-        f"'{CONF_TILT_STATUS_TEMPLATE}' must be set together with '{CONF_TILT_STATUS_TOPIC}'."
-        in caplog.text
+        f"'{CONF_TILT_STATUS_TEMPLATE}' must be set together"
+        f" with '{CONF_TILT_STATUS_TOPIC}'." in caplog.text
     )
 
 
@@ -3448,7 +3494,7 @@ async def test_publishing_with_custom_encoding(
     """Test publishing MQTT payload with different encoding."""
     domain = cover.DOMAIN
     config = deepcopy(DEFAULT_CONFIG)
-    config[mqtt.DOMAIN][domain]["position_topic"] = "some-position-topic"
+    config[DOMAIN][domain]["position_topic"] = "some-position-topic"
 
     await help_test_publishing_with_custom_encoding(
         hass,
@@ -3495,7 +3541,7 @@ async def test_encoding_subscribable_topics(
         hass,
         mqtt_mock_entry,
         cover.DOMAIN,
-        DEFAULT_CONFIG[mqtt.DOMAIN][cover.DOMAIN],
+        DEFAULT_CONFIG[DOMAIN][cover.DOMAIN],
         topic,
         value,
         attribute,
@@ -3604,8 +3650,8 @@ async def test_value_template_fails(
     await mqtt_mock_entry()
     async_fire_mqtt_message(hass, "test-topic", '{"some_var": null }')
     assert (
-        "TypeError: unsupported operand type(s) for *: 'NoneType' and 'int' rendering template"
-        in caplog.text
+        "TypeError: unsupported operand type(s) for *:"
+        " 'NoneType' and 'int' rendering template" in caplog.text
     )
 
 
@@ -3619,3 +3665,702 @@ async def test_entity_icon_and_entity_picture(
     await help_test_entity_icon_and_entity_picture(
         hass, mqtt_mock_entry, domain, config
     )
+
+
+TILT_BASE_CONFIG = {
+    "name": "test",
+    "tilt_command_topic": "tilt-command-topic",
+    "tilt_status_topic": "tilt-status-topic",
+}
+
+
+@pytest.mark.parametrize(
+    ("hass_config", "expected"),
+    [
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: TILT_BASE_CONFIG}},
+            (100, [0], None, None),
+            id="defaults",
+        ),
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: {**TILT_BASE_CONFIG, "tilt_max": 180}}},
+            (55, [0], None, None),
+            id="defaults_altered_range",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            (50, [0, 100], -90, 90),
+            id="angles_both_ends_closed",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": 0,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            (0, [100], 0, 90),
+            id="angles_closed_at_end",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "open_tilt_position": 50,
+                        "closed_tilt_positions": [100, 0],
+                    }
+                }
+            },
+            (50, [0, 100], None, None),
+            id="explicit_positions",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                        "open_tilt_position": 40,
+                    }
+                }
+            },
+            (40, [0, 100], -90, 90),
+            id="angles_with_open_position",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_opened_value": 0,
+                        "tilt_closed_value": 100,
+                    }
+                }
+            },
+            (0, [100], None, None),
+            id="legacy_inverted",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 400,
+                        "tilt_opened_value": 400,
+                        "tilt_closed_value": 125,
+                    }
+                }
+            },
+            (100, [0], None, None),
+            id="legacy_closed_not_at_end",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_opened_value": 0,
+                        "tilt_closed_value": 0,
+                    }
+                }
+            },
+            (100, [0], None, None),
+            id="legacy_open_equals_closed",
+        ),
+    ],
+)
+async def test_tilt_position_attributes(
+    hass: HomeAssistant,
+    mqtt_mock_entry: MqttMockHAClientGenerator,
+    expected: tuple[int, list[int], int | None, int | None],
+) -> None:
+    """Test the open and closed tilt positions and the tilt angles."""
+    await mqtt_mock_entry()
+
+    state = hass.states.get("cover.test")
+    assert (
+        state.attributes.get("open_tilt_position"),
+        state.attributes.get("closed_tilt_positions"),
+        state.attributes.get("tilt_start_angle"),
+        state.attributes.get("tilt_end_angle"),
+    ) == expected
+
+
+@pytest.mark.parametrize(
+    ("hass_config", "tilt_status", "service", "expected_payload"),
+    [
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: TILT_BASE_CONFIG}},
+            None,
+            SERVICE_OPEN_COVER_TILT,
+            "100",
+            id="defaults_open",
+        ),
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: TILT_BASE_CONFIG}},
+            None,
+            SERVICE_CLOSE_COVER_TILT,
+            "0",
+            id="defaults_close",
+        ),
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: {**TILT_BASE_CONFIG, "tilt_max": 180}}},
+            None,
+            SERVICE_OPEN_COVER_TILT,
+            "100",
+            id="defaults_open_altered_range",
+        ),
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: {**TILT_BASE_CONFIG, "tilt_max": 180}}},
+            "100",
+            SERVICE_TOGGLE_COVER_TILT,
+            "0",
+            id="defaults_toggle_altered_range",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "open_tilt_position": 100,
+                    }
+                }
+            },
+            None,
+            SERVICE_OPEN_COVER_TILT,
+            "180",
+            id="open_position_altered_range",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            None,
+            SERVICE_OPEN_COVER_TILT,
+            "90",
+            id="angles_open",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            None,
+            SERVICE_CLOSE_COVER_TILT,
+            "0",
+            id="angles_close_tilt_unknown",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            "20",
+            SERVICE_CLOSE_COVER_TILT,
+            "0",
+            id="angles_close_nearest_start",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            "170",
+            SERVICE_CLOSE_COVER_TILT,
+            "180",
+            id="angles_close_nearest_end",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            "180",
+            SERVICE_TOGGLE_COVER_TILT,
+            "90",
+            id="angles_toggle_open_from_end",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            "90",
+            SERVICE_TOGGLE_COVER_TILT,
+            "0",
+            id="angles_toggle_close_from_open",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": 0,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            None,
+            SERVICE_OPEN_COVER_TILT,
+            "0",
+            id="angles_open_at_start",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": 0,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            None,
+            SERVICE_CLOSE_COVER_TILT,
+            "100",
+            id="angles_close_at_end",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": -45,
+                        "tilt_end_angle": 90,
+                        "closed_tilt_positions": [0, 100],
+                    }
+                }
+            },
+            "5",
+            SERVICE_CLOSE_COVER_TILT,
+            "100",
+            id="angles_close_at_flattest_end",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_min": 180,
+                        "tilt_max": 0,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            None,
+            SERVICE_OPEN_COVER_TILT,
+            "90",
+            id="angles_inverted_range_open",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_min": 180,
+                        "tilt_max": 0,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            None,
+            SERVICE_CLOSE_COVER_TILT,
+            "180",
+            id="angles_inverted_range_close",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "open_tilt_position": 50,
+                        "closed_tilt_positions": [0, 100],
+                    }
+                }
+            },
+            "80",
+            SERVICE_CLOSE_COVER_TILT,
+            "100",
+            id="explicit_positions_close_nearest_end",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_max": 180,
+                        "tilt_opened_value": 100,
+                        "tilt_closed_value": 70,
+                    }
+                }
+            },
+            "70",
+            SERVICE_TOGGLE_COVER_TILT,
+            "100",
+            id="legacy_toggle_open_from_closed_value",
+        ),
+    ],
+)
+async def test_tilt_open_close_toggle_positions(
+    hass: HomeAssistant,
+    mqtt_mock_entry: MqttMockHAClientGenerator,
+    tilt_status: str | None,
+    service: str,
+    expected_payload: str,
+) -> None:
+    """Test the tilt value published to open, close and toggle the tilt."""
+    mqtt_mock = await mqtt_mock_entry()
+    if tilt_status is not None:
+        async_fire_mqtt_message(hass, "tilt-status-topic", tilt_status)
+
+    await hass.services.async_call(
+        cover.DOMAIN, service, {ATTR_ENTITY_ID: "cover.test"}, blocking=True
+    )
+
+    mqtt_mock.async_publish.assert_called_once_with(
+        "tilt-command-topic",
+        expected_payload,
+        0,
+        False,
+        message_expiry_interval=None,
+    )
+
+
+@pytest.mark.parametrize(
+    ("hass_config", "error"),
+    [
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: {**TILT_BASE_CONFIG, "tilt_start_angle": 0}}},
+            "'tilt_start_angle' must be set together with 'tilt_end_angle'.",
+            id="one_angle",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": 45,
+                        "tilt_end_angle": 45,
+                    }
+                }
+            },
+            "'tilt_start_angle' and 'tilt_end_angle' must differ.",
+            id="equal_angles",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": -91,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            "tilt_start_angle",
+            id="angle_out_of_range",
+        ),
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: {**TILT_BASE_CONFIG, "open_tilt_position": 101}}},
+            "open_tilt_position",
+            id="open_position_out_of_range",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {**TILT_BASE_CONFIG, "closed_tilt_positions": [50]}
+                }
+            },
+            "closed_tilt_positions",
+            id="closed_position_not_at_end",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                        "tilt_closed_value": 0,
+                    }
+                }
+            },
+            "'tilt_opened_value' and 'tilt_closed_value' cannot be used together"
+            " with 'tilt_start_angle', 'tilt_end_angle', 'open_tilt_position' or"
+            " 'closed_tilt_positions'.",
+            id="angles_and_legacy_closed_value",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "open_tilt_position": 50,
+                        "tilt_opened_value": 50,
+                    }
+                }
+            },
+            "'tilt_opened_value' and 'tilt_closed_value' cannot be used together",
+            id="open_position_and_legacy_opened_value",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                        "open_tilt_position": 0,
+                    }
+                }
+            },
+            "The open tilt position 0 must not be one of the closed tilt"
+            " positions [0, 100].",
+            id="open_position_in_derived_closed_positions",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "open_tilt_position": 100,
+                        "closed_tilt_positions": 100,
+                    }
+                }
+            },
+            "The open tilt position 100 must not be one of the closed tilt"
+            " positions [100].",
+            id="open_position_in_closed_positions",
+        ),
+    ],
+)
+async def test_invalid_tilt_positions(
+    hass: HomeAssistant,
+    mqtt_mock_entry: MqttMockHAClientGenerator,
+    caplog: pytest.LogCaptureFixture,
+    error: str,
+) -> None:
+    """Test invalid tilt angles and positions are rejected."""
+    assert await mqtt_mock_entry()
+    assert hass.states.get("cover.test") is None
+    assert error in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("hass_config", "issue_expected"),
+    [
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: {**TILT_BASE_CONFIG, "tilt_closed_value": 0}}},
+            True,
+            id="legacy_closed_value",
+        ),
+        pytest.param(
+            {DOMAIN: {cover.DOMAIN: {**TILT_BASE_CONFIG, "tilt_opened_value": 100}}},
+            True,
+            id="legacy_opened_value",
+        ),
+        pytest.param(
+            {
+                DOMAIN: {
+                    cover.DOMAIN: {
+                        **TILT_BASE_CONFIG,
+                        "tilt_start_angle": -90,
+                        "tilt_end_angle": 90,
+                    }
+                }
+            },
+            False,
+            id="angles",
+        ),
+    ],
+)
+async def test_deprecated_tilt_values_yaml_issue(
+    hass: HomeAssistant,
+    mqtt_mock_entry: MqttMockHAClientGenerator,
+    issue_registry: ir.IssueRegistry,
+    issue_expected: bool,
+) -> None:
+    """Test a repair issue is raised for deprecated tilt values in YAML."""
+    await mqtt_mock_entry()
+
+    issue = issue_registry.async_get_issue(DOMAIN, "deprecated_tilt_values_cover.test")
+    assert (issue is not None) is issue_expected
+
+
+@pytest.mark.parametrize(
+    "hass_config",
+    [{DOMAIN: {cover.DOMAIN: {**TILT_BASE_CONFIG, "tilt_closed_value": 0}}}],
+)
+async def test_deprecated_tilt_values_yaml_issue_details(
+    hass: HomeAssistant,
+    mqtt_mock_entry: MqttMockHAClientGenerator,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the repair issue for deprecated tilt values in YAML."""
+    await mqtt_mock_entry()
+
+    issue = issue_registry.async_get_issue(DOMAIN, "deprecated_tilt_values_cover.test")
+    assert issue is not None
+    assert issue.breaks_in_ha_version == "2027.7.0"
+    assert issue.severity is ir.IssueSeverity.WARNING
+    assert issue.translation_key == "deprecated_tilt_values"
+    assert issue.translation_placeholders == {
+        "entity_id": "cover.test",
+        "breaks_in_ha_version": "2027.7.0",
+    }
+
+
+@pytest.mark.parametrize(
+    ("discovery_payload", "warning_expected"),
+    [
+        pytest.param(
+            {
+                "name": "test",
+                "tilt_cmd_t": "tilt-command-topic",
+                "tilt_clsd_val": 0,
+            },
+            True,
+            id="legacy_closed_value",
+        ),
+        pytest.param(
+            {
+                "name": "test",
+                "tilt_cmd_t": "tilt-command-topic",
+                "tilt_strt_ang": -90,
+                "tilt_end_ang": 90,
+            },
+            False,
+            id="angles",
+        ),
+    ],
+)
+async def test_deprecated_tilt_values_discovery_warning(
+    hass: HomeAssistant,
+    mqtt_mock_entry: MqttMockHAClientGenerator,
+    issue_registry: ir.IssueRegistry,
+    caplog: pytest.LogCaptureFixture,
+    discovery_payload: dict[str, Any],
+    warning_expected: bool,
+) -> None:
+    """Test discovered deprecated tilt values are logged, without a repair issue."""
+    await mqtt_mock_entry()
+    async_fire_mqtt_message(
+        hass, "homeassistant/cover/bla/config", json_dumps(discovery_payload)
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get("cover.test") is not None
+    assert (
+        "The MQTT cover cover.test, discovered on topic"
+        " homeassistant/cover/bla/config, uses the deprecated 'tilt_opened_value'"
+        " or 'tilt_closed_value' option" in caplog.text
+    ) is warning_expected
+    assert not issue_registry.issues
+
+
+async def test_tilt_positions_discovery_abbreviations(
+    hass: HomeAssistant, mqtt_mock_entry: MqttMockHAClientGenerator
+) -> None:
+    """Test the abbreviations of the tilt position options."""
+    await mqtt_mock_entry()
+    async_fire_mqtt_message(
+        hass,
+        "homeassistant/cover/bla/config",
+        json_dumps(
+            {
+                "name": "test",
+                "tilt_cmd_t": "tilt-command-topic",
+                "tilt_strt_ang": -60,
+                "tilt_end_ang": 90,
+                "open_tilt_pos": 30,
+                "clsd_tilt_pos": [0, 100],
+            }
+        ),
+    )
+    await hass.async_block_till_done()
+
+    state = hass.states.get("cover.test")
+    assert state.attributes["tilt_start_angle"] == -60
+    assert state.attributes["tilt_end_angle"] == 90
+    assert state.attributes["open_tilt_position"] == 30
+    assert state.attributes["closed_tilt_positions"] == [0, 100]
+
+
+@pytest.mark.parametrize(
+    "mqtt_config_subentries_data",
+    [
+        (
+            ConfigSubentryData(
+                data=MOCK_COVER_SUBENTRY_DATA,
+                subentry_type="device",
+                title="Mock subentry",
+            ),
+        )
+    ],
+)
+async def test_deprecated_tilt_values_subentry_not_reported(
+    hass: HomeAssistant,
+    mqtt_mock_entry: MqttMockHAClientGenerator,
+    issue_registry: ir.IssueRegistry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the tilt values stored in a subentry are not reported as deprecated."""
+    await mqtt_mock_entry()
+
+    assert len(hass.states.async_entity_ids(cover.DOMAIN)) == 1
+    assert not issue_registry.issues
+    assert "uses the deprecated" not in caplog.text

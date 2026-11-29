@@ -1,30 +1,32 @@
 """Helper for aiohttp webclient stuff."""
 
-from __future__ import annotations
-
 import asyncio
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from contextlib import suppress
+from functools import lru_cache
+from ipaddress import ip_address
 import socket
 from ssl import SSLContext
 import sys
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Self
+from typing import TYPE_CHECKING, Any, Self, override
 
 import aiohttp
-from aiohttp import web
+from aiohttp import ClientMiddlewareType, hdrs, web
 from aiohttp.hdrs import CONTENT_TYPE, USER_AGENT
 from aiohttp.web_exceptions import HTTPBadGateway, HTTPGatewayTimeout
 from aiohttp_asyncmdnsresolver.api import AsyncDualMDNSResolver
+from multidict import CIMultiDict
+from yarl import URL
 
 from homeassistant import config_entries
 from homeassistant.components import zeroconf
 from homeassistant.const import APPLICATION_NAME, EVENT_HOMEASSISTANT_CLOSE, __version__
 from homeassistant.core import Event, HomeAssistant, callback
-from homeassistant.loader import bind_hass
 from homeassistant.util import ssl as ssl_util
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.json import json_loads
+from homeassistant.util.network import is_loopback
 
 from .frame import warn_use
 from .json import json_dumps
@@ -49,6 +51,103 @@ SERVER_SOFTWARE = (
 
 WARN_CLOSE_MSG = "closes the Home Assistant aiohttp session"
 
+# c-ares derives per-try timeouts from observed server latency with a 250 ms
+# floor, so fast cached answers leave cache misses little time for upstream
+# recursion. Each extra try doubles the timeout of the previous one.
+DNS_RESOLVER_TRIES = 4
+
+_LOCALHOST = "localhost"
+_TRAILING_LOCAL_HOST = f".{_LOCALHOST}"
+
+
+class SSRFRedirectError(aiohttp.ClientError):
+    """SSRF redirect protection.
+
+    Raised when a redirect targets a blocked address (loopback or unspecified).
+    """
+
+
+async def _ssrf_redirect_middleware(
+    request: aiohttp.ClientRequest,
+    handler: aiohttp.ClientHandlerType,
+) -> aiohttp.ClientResponse:
+    """Block redirects from non-loopback origins to loopback targets."""
+    resp = await handler(request)
+
+    # Return early if not a redirect or already loopback to allow loopback origins
+    connector = request.session.connector
+    if not (300 <= resp.status < 400) or await _async_is_blocked_host(
+        request.url.host, connector
+    ):
+        return resp
+
+    location = resp.headers.get(hdrs.LOCATION, "")
+    if not location:
+        return resp
+
+    redirect_url = URL(location)
+    if not redirect_url.is_absolute():
+        # Relative redirects stay on the same host - always safe
+        return resp
+
+    # Only schemes that aiohttp can open a network connection for need
+    # SSRF protection. Custom app URI schemes (e.g. weconnect://) are inert
+    # from a networking perspective and must not be blocked.
+    if connector and redirect_url.scheme not in connector.allowed_protocol_schema_set:
+        return resp
+
+    host = redirect_url.host
+    if await _async_is_blocked_host(host, connector):
+        resp.close()
+        raise SSRFRedirectError(
+            f"Redirect from {request.url.host} to a blocked address"
+            f" is not allowed: {host}"
+        )
+
+    return resp
+
+
+@lru_cache
+def _is_ssrf_address(address: str) -> bool:
+    """Check if an IP address is a potential SSRF target.
+
+    Returns True for loopback and unspecified addresses.
+    """
+    ip = ip_address(address)
+    return is_loopback(ip) or ip.is_unspecified
+
+
+async def _async_is_blocked_host(
+    host: str | None, connector: aiohttp.BaseConnector | None
+) -> bool:
+    """Check if a host is blocked by hostname or by resolved IP.
+
+    First does a fast sync check on the hostname string, then resolves
+    the hostname via the connector and checks each resolved IP address.
+    """
+    if not host:
+        return False
+
+    # Strip FQDN trailing dot (RFC 1035) since yarl preserves it,
+    # preventing an attacker from bypassing the check with "localhost."
+    stripped_host = host.strip().removesuffix(".")
+    if stripped_host == _LOCALHOST or stripped_host.endswith(_TRAILING_LOCAL_HOST):
+        return True
+
+    with suppress(ValueError):
+        return _is_ssrf_address(host)
+
+    if not isinstance(connector, HomeAssistantTCPConnector):
+        return False
+
+    try:
+        results = await connector.async_resolve_host(host)
+    except Exception:  # noqa: BLE001
+        return False
+
+    return any(_is_ssrf_address(result["host"]) for result in results)
+
+
 #
 # The default connection limit of 100 meant that you could only have
 # 100 concurrent connections.
@@ -63,6 +162,10 @@ WARN_CLOSE_MSG = "closes the Home Assistant aiohttp session"
 MAXIMUM_CONNECTIONS = 4096
 MAXIMUM_CONNECTIONS_PER_HOST = 100
 
+# aiohttp's 8190 byte default is too small for some servers, e.g. GitHub's
+# release download redirects carry a ~9 KiB Content-Security-Policy header.
+MAXIMUM_HEADER_SIZE = 65536
+
 
 class HassAsyncDNSResolver(AsyncDualMDNSResolver):
     """Home Assistant AsyncDNSResolver.
@@ -75,6 +178,7 @@ class HassAsyncDNSResolver(AsyncDualMDNSResolver):
         """Close the resolver."""
         await super().close()
 
+    @override
     async def close(self) -> None:
         """Close the resolver."""
 
@@ -82,6 +186,7 @@ class HassAsyncDNSResolver(AsyncDualMDNSResolver):
 class HassClientResponse(aiohttp.ClientResponse):
     """aiohttp.ClientResponse with a json method that uses json_loads by default."""
 
+    @override
     async def json(
         self,
         *args: Any,
@@ -118,7 +223,6 @@ class ChunkAsyncStreamIterator:
 
 
 @callback
-@bind_hass
 def async_get_clientsession(
     hass: HomeAssistant,
     verify_ssl: bool = True,
@@ -148,7 +252,6 @@ def async_get_clientsession(
 
 
 @callback
-@bind_hass
 def async_create_clientsession(
     hass: HomeAssistant,
     verify_ssl: bool = True,
@@ -191,18 +294,29 @@ def _async_create_clientsession(
     **kwargs: Any,
 ) -> aiohttp.ClientSession:
     """Create a new ClientSession with kwargs, i.e. for cookies."""
+    middlewares: Sequence[ClientMiddlewareType] = (
+        _ssrf_redirect_middleware,
+        *kwargs.pop("middlewares", ()),
+    )
+
+    kwargs.setdefault("max_line_size", MAXIMUM_HEADER_SIZE)
+    kwargs.setdefault("max_field_size", MAXIMUM_HEADER_SIZE)
+
     clientsession = aiohttp.ClientSession(
         connector=_async_get_connector(hass, verify_ssl, family, ssl_cipher),
         json_serialize=json_dumps,
         response_class=HassClientResponse,
+        middlewares=middlewares,
         **kwargs,
     )
     # Prevent packages accidentally overriding our default headers
     # It's important that we identify as Home Assistant
     # If a package requires a different user agent, override it by passing a headers
     # dictionary to the request method.
+    default_headers = CIMultiDict(clientsession.headers)
+    default_headers[USER_AGENT] = SERVER_SOFTWARE
     clientsession._default_headers = MappingProxyType(  # type: ignore[assignment]  # noqa: SLF001
-        {USER_AGENT: SERVER_SOFTWARE},
+        default_headers
     )
 
     clientsession.close = warn_use(  # type: ignore[method-assign]
@@ -216,7 +330,6 @@ def _async_create_clientsession(
     return clientsession
 
 
-@bind_hass
 async def async_aiohttp_proxy_web(
     hass: HomeAssistant,
     request: web.BaseRequest,
@@ -249,7 +362,6 @@ async def async_aiohttp_proxy_web(
         req.close()
 
 
-@bind_hass
 async def async_aiohttp_proxy_stream(
     hass: HomeAssistant,
     request: web.BaseRequest,
@@ -343,6 +455,10 @@ class HomeAssistantTCPConnector(aiohttp.TCPConnector):
     # abort transport after 60 seconds (cleanup broken connections)
     _cleanup_closed_period = 60.0
 
+    async def async_resolve_host(self, host: str) -> list[aiohttp.abc.ResolveResult]:
+        """Resolve a host to a list of addresses."""
+        return await self._resolve_host(host, 0)
+
 
 @callback
 def _async_get_connector(
@@ -403,4 +519,7 @@ def _async_get_or_create_resolver(hass: HomeAssistant) -> HassAsyncDNSResolver:
 
 @callback
 def _async_make_resolver(hass: HomeAssistant) -> HassAsyncDNSResolver:
-    return HassAsyncDNSResolver(async_zeroconf=zeroconf.async_get_async_zeroconf(hass))
+    return HassAsyncDNSResolver(
+        async_zeroconf=zeroconf.async_get_async_zeroconf(hass),
+        tries=DNS_RESOLVER_TRIES,
+    )

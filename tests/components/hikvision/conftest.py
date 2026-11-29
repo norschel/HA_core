@@ -4,6 +4,7 @@ from collections.abc import AsyncGenerator, Generator
 from unittest.mock import MagicMock, patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.hikvision import PLATFORMS
 from homeassistant.components.hikvision.const import DOMAIN
@@ -13,10 +14,9 @@ from homeassistant.const import (
     CONF_PORT,
     CONF_SSL,
     CONF_USERNAME,
+    CONF_VERIFY_SSL,
     Platform,
 )
-
-from tests.common import MockConfigEntry
 
 TEST_HOST = "192.168.1.100"
 TEST_PORT = 80
@@ -43,7 +43,7 @@ async def mock_patch_platforms(platforms: list[Platform]) -> AsyncGenerator[None
 def mock_setup_entry() -> Generator[MagicMock]:
     """Override async_setup_entry."""
     with patch(
-        "homeassistant.components.hikvision.async_setup_entry", return_value=True
+        "homeassistant.components.hikvision.async_setup_entry", return_value=None
     ) as mock_setup_entry:
         yield mock_setup_entry
 
@@ -62,13 +62,43 @@ def mock_config_entry() -> MockConfigEntry:
             CONF_USERNAME: TEST_USERNAME,
             CONF_PASSWORD: TEST_PASSWORD,
             CONF_SSL: False,
+            CONF_VERIFY_SSL: True,
         },
         unique_id=TEST_DEVICE_ID,
     )
 
 
 @pytest.fixture
-def mock_hikcamera() -> Generator[MagicMock]:
+def amount_of_channels() -> int:
+    """Return the default amount of video channels."""
+    return 0
+
+
+@pytest.fixture
+def mock_channels(amount_of_channels: int) -> list[MagicMock]:
+    """Return a list of mocked VideoChannel objects."""
+    channels = []
+    for channel_id in range(1, amount_of_channels + 1):
+        channel = MagicMock()
+        channel.id = channel_id
+        channel.name = f"Channel {channel_id}"
+        channel.enabled = True
+        channels.append(channel)
+    return channels
+
+
+@pytest.fixture
+def mock_hik_get_channels(mock_channels: list[MagicMock]) -> Generator[MagicMock]:
+    """Return a mocked HikCamera."""
+    with patch(
+        "homeassistant.components.hikvision.get_video_channels",
+    ) as hik_channels_mock:
+        hik_channels_mock.return_value = mock_channels
+        yield hik_channels_mock
+
+
+@pytest.fixture
+def mock_hikcamera(mock_hik_get_channels: MagicMock) -> Generator[MagicMock]:
     """Return a mocked HikCamera."""
     with (
         patch(
@@ -92,8 +122,10 @@ def mock_hikcamera() -> Generator[MagicMock]:
             None,
             None,
             "2024-01-01T00:00:00Z",
+            None,
         )
         camera.get_event_triggers.return_value = {}
+        camera.stream_connected = True
 
         # pyHik 0.4.0 methods
         camera.get_channels.return_value = [1]
@@ -112,5 +144,5 @@ def mock_hik_nvr(mock_hikcamera: MagicMock) -> MagicMock:
     camera = mock_hikcamera.return_value
     camera.get_type = "NVR"
     camera.current_event_states = {}
-    camera.get_event_triggers.return_value = {"Motion": [1, 2]}
+    camera.get_event_triggers.return_value = {"VMD": [1, 2]}
     return mock_hikcamera

@@ -1,22 +1,29 @@
 """Test Homee nmumbers."""
 
+from collections.abc import AsyncGenerator
 from unittest.mock import MagicMock, patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.number import (
-    ATTR_VALUE,
     DOMAIN as NUMBER_DOMAIN,
-    SERVICE_SET_VALUE,
+    NumberService,
+    NumberServiceArgument,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
 from . import build_mock_node, setup_integration
 
-from tests.common import MockConfigEntry, snapshot_platform
+
+@pytest.fixture(autouse=True)
+async def platforms() -> AsyncGenerator[None]:
+    """Return the platforms to be loaded for this test."""
+    with patch("homeassistant.components.homee.PLATFORMS", [Platform.NUMBER]):
+        yield
 
 
 async def setup_numbers(
@@ -69,8 +76,11 @@ async def test_set_value(
 
     await hass.services.async_call(
         NUMBER_DOMAIN,
-        SERVICE_SET_VALUE,
-        {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: value},
+        NumberService.SET_VALUE,
+        {
+            TargetKey.ENTITY_ID: entity_id,
+            NumberServiceArgument.VALUE: value,
+        },
         blocking=True,
     )
     number = mock_homee.nodes[0].attributes[attribute_index]
@@ -87,8 +97,11 @@ async def test_set_value_not_editable(
 
     await hass.services.async_call(
         NUMBER_DOMAIN,
-        SERVICE_SET_VALUE,
-        {ATTR_ENTITY_ID: "number.test_number_motion_alarm_delay", ATTR_VALUE: 10000},
+        NumberService.SET_VALUE,
+        {
+            TargetKey.ENTITY_ID: "number.test_number_motion_alarm_delay",
+            NumberServiceArgument.VALUE: 10000,
+        },
         blocking=True,
     )
     assert not mock_homee.set_value.called
@@ -103,7 +116,6 @@ async def test_number_snapshot(
     snapshot: SnapshotAssertion,
 ) -> None:
     """Test the multisensor snapshot."""
-    with patch("homeassistant.components.homee.PLATFORMS", [Platform.NUMBER]):
-        await setup_numbers(hass, mock_homee, mock_config_entry)
+    await setup_numbers(hass, mock_homee, mock_config_entry)
 
     await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)

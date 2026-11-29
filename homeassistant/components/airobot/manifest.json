@@ -1,8 +1,10 @@
 {
   "domain": "airobot",
   "name": "Airobot",
+  "categories": ["climate.thermostats_heating"],
   "codeowners": ["@mettolen"],
   "config_flow": true,
+  "connectivity": ["network"],
   "dhcp": [
     {
       "hostname": "airobot-thermostat-*"
@@ -12,6 +14,6 @@
   "integration_type": "device",
   "iot_class": "local_polling",
   "loggers": ["pyairobotrest"],
-  "quality_scale": "gold",
-  "requirements": ["pyairobotrest==0.3.0"]
+  "quality_scale": "platinum",
+  "requirements": ["pyairobotrest==0.4.0"]
 }

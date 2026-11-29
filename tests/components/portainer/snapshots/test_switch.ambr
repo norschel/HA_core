@@ -1,14 +1,117 @@
 # serializer version: 1
-# name: test_all_switch_entities_snapshot[switch.focused_einstein_container-entry]
+# name: test_all_switch_entities_snapshot[switch.dashy_dashy_1_qgza68hnz4n1qvyz3iohynx05_container-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='environment' title='my-environment'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('portainer', 'portainer_test_entry_123_1_dashy_dashy.1.qgza68hnz4n1qvyz3iohynx05')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': None,
+    'entity_id': 'switch.dashy_dashy_1_qgza68hnz4n1qvyz3iohynx05_container',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Container',
+    'options': dict({
+    }),
+    'original_device_class': <SwitchDeviceClass.SWITCH: 'switch'>,
+    'original_icon': None,
+    'original_name': 'Container',
+    'platform': 'portainer',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'container',
+    'unique_id': 'portainer_test_entry_123_1_dashy_dashy.1.qgza68hnz4n1qvyz3iohynx05_container',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_all_switch_entities_snapshot[switch.dashy_dashy_1_qgza68hnz4n1qvyz3iohynx05_container-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'switch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'dashy_dashy.1.qgza68hnz4n1qvyz3iohynx05 Container',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.dashy_dashy_1_qgza68hnz4n1qvyz3iohynx05_container',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_all_switch_entities_snapshot[switch.dashy_stack-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='environment' title='my-environment'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('portainer', 'portainer_test_entry_123_1_stack_2')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': None,
+    'entity_id': 'switch.dashy_stack',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Stack',
+    'options': dict({
+    }),
+    'original_device_class': <SwitchDeviceClass.SWITCH: 'switch'>,
+    'original_icon': None,
+    'original_name': 'Stack',
+    'platform': 'portainer',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'stack',
+    'unique_id': 'portainer_test_entry_123_2_stack',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_all_switch_entities_snapshot[switch.dashy_stack-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'switch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'dashy Stack',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.dashy_stack',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_all_switch_entities_snapshot[switch.focused_einstein_container-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='environment' title='my-environment'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('portainer', 'portainer_test_entry_123_1_focused_einstein')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': None,
@@ -31,15 +134,15 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'container',
-    'unique_id': 'portainer_test_entry_123_focused_einstein_container',
+    'unique_id': 'portainer_test_entry_123_1_focused_einstein_container',
     'unit_of_measurement': None,
   })
 # ---
 # name: test_all_switch_entities_snapshot[switch.focused_einstein_container-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'switch',
-      'friendly_name': 'focused_einstein Container',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'switch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'focused_einstein Container',
     }),
     'context': <ANY>,
     'entity_id': 'switch.focused_einstein_container',
@@ -51,14 +154,15 @@
 # ---
 # name: test_all_switch_entities_snapshot[switch.funny_chatelet_container-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='environment' title='my-environment'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('portainer', 'portainer_test_entry_123_1_funny_chatelet')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': None,
@@ -81,15 +185,15 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'container',
-    'unique_id': 'portainer_test_entry_123_funny_chatelet_container',
+    'unique_id': 'portainer_test_entry_123_1_funny_chatelet_container',
     'unit_of_measurement': None,
   })
 # ---
 # name: test_all_switch_entities_snapshot[switch.funny_chatelet_container-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'switch',
-      'friendly_name': 'funny_chatelet Container',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'switch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'funny_chatelet Container',
     }),
     'context': <ANY>,
     'entity_id': 'switch.funny_chatelet_container',
@@ -101,14 +205,15 @@
 # ---
 # name: test_all_switch_entities_snapshot[switch.practical_morse_container-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='environment' title='my-environment'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('portainer', 'portainer_test_entry_123_1_practical_morse')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': None,
@@ -131,15 +236,15 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'container',
-    'unique_id': 'portainer_test_entry_123_practical_morse_container',
+    'unique_id': 'portainer_test_entry_123_1_practical_morse_container',
     'unit_of_measurement': None,
   })
 # ---
 # name: test_all_switch_entities_snapshot[switch.practical_morse_container-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'switch',
-      'friendly_name': 'practical_morse Container',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'switch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'practical_morse Container',
     }),
     'context': <ANY>,
     'entity_id': 'switch.practical_morse_container',
@@ -151,14 +256,15 @@
 # ---
 # name: test_all_switch_entities_snapshot[switch.serene_banach_container-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='environment' title='my-environment'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('portainer', 'portainer_test_entry_123_1_serene_banach')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': None,
@@ -181,15 +287,15 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'container',
-    'unique_id': 'portainer_test_entry_123_serene_banach_container',
+    'unique_id': 'portainer_test_entry_123_1_serene_banach_container',
     'unit_of_measurement': None,
   })
 # ---
 # name: test_all_switch_entities_snapshot[switch.serene_banach_container-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'switch',
-      'friendly_name': 'serene_banach Container',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'switch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'serene_banach Container',
     }),
     'context': <ANY>,
     'entity_id': 'switch.serene_banach_container',
@@ -201,14 +307,15 @@
 # ---
 # name: test_all_switch_entities_snapshot[switch.stoic_turing_container-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='environment' title='my-environment'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('portainer', 'portainer_test_entry_123_1_stoic_turing')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': None,
@@ -231,18 +338,69 @@
     'suggested_object_id': None,
     'supported_features': 0,
     'translation_key': 'container',
-    'unique_id': 'portainer_test_entry_123_stoic_turing_container',
+    'unique_id': 'portainer_test_entry_123_1_stoic_turing_container',
     'unit_of_measurement': None,
   })
 # ---
 # name: test_all_switch_entities_snapshot[switch.stoic_turing_container-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'device_class': 'switch',
-      'friendly_name': 'stoic_turing Container',
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'switch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'stoic_turing Container',
     }),
     'context': <ANY>,
     'entity_id': 'switch.stoic_turing_container',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_all_switch_entities_snapshot[switch.webstack_stack-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='environment' title='my-environment'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('portainer', 'portainer_test_entry_123_1_stack_1')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': None,
+    'entity_id': 'switch.webstack_stack',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Stack',
+    'options': dict({
+    }),
+    'original_device_class': <SwitchDeviceClass.SWITCH: 'switch'>,
+    'original_icon': None,
+    'original_name': 'Stack',
+    'platform': 'portainer',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'stack',
+    'unique_id': 'portainer_test_entry_123_1_stack',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_all_switch_entities_snapshot[switch.webstack_stack-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'switch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'webstack Stack',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.webstack_stack',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,

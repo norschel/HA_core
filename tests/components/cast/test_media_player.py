@@ -1,10 +1,9 @@
 """The tests for the Cast Media player platform."""
 
-from __future__ import annotations
-
 import asyncio
 from collections.abc import Callable
 import json
+from threading import Thread
 from typing import Any
 from unittest.mock import ANY, AsyncMock, MagicMock, Mock, patch
 from uuid import UUID
@@ -13,17 +12,31 @@ import attr
 import pychromecast
 from pychromecast.const import CAST_TYPE_CHROMECAST, CAST_TYPE_GROUP
 import pytest
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_load_fixture,
+    mock_platform,
+)
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
+from pytest_homeassistant.typing import WebSocketGenerator
+from typing_extensions import Sentinel as sentinel
 import yarl
 
 from homeassistant.components import media_player, tts
-from homeassistant.components.cast import media_player as cast
+from homeassistant.components.cast import (
+    CastRuntimeData,
+    _process_cast_platform,
+    media_player as cast_media_player,
+)
 from homeassistant.components.cast.const import (
     DOMAIN,
     SIGNAL_HASS_CAST_SHOW_VIEW,
     HomeAssistantControllerData,
 )
+from homeassistant.components.cast.helpers import CastStatusListener
 from homeassistant.components.cast.media_player import ChromecastInfo
 from homeassistant.components.media_player import (
+    DOMAIN as MP_DOMAIN,
     BrowseMedia,
     MediaClass,
     MediaPlayerEntityFeature,
@@ -32,6 +45,7 @@ from homeassistant.const import (
     ATTR_ENTITY_ID,
     CAST_APP_ID_HOMEASSISTANT_LOVELACE,
     EVENT_HOMEASSISTANT_STOP,
+    STATE_UNAVAILABLE,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.core_config import async_process_ha_core_config
@@ -41,17 +55,10 @@ from homeassistant.helpers.dispatcher import (
     async_dispatcher_connect,
     async_dispatcher_send,
 )
+from homeassistant.helpers.integration_platform import LazyIntegrationPlatforms
 from homeassistant.setup import async_setup_component
 
-from tests.common import (
-    MockConfigEntry,
-    assert_setup_component,
-    async_load_fixture,
-    mock_platform,
-)
 from tests.components.media_player import common
-from tests.test_util.aiohttp import AiohttpClientMocker
-from tests.typing import WebSocketGenerator
 
 FakeUUID = UUID("57355bce-9364-4aa6-ac1e-eb849dccf9e2")
 FakeUUID2 = UUID("57355bce-9364-4aa6-ac1e-eb849dccf9e4")
@@ -60,7 +67,7 @@ FakeGroupUUID = UUID("57355bce-9364-4aa6-ac1e-eb849dccf9e3")
 FAKE_HOST_SERVICE = pychromecast.discovery.HostServiceInfo("127.0.0.1", 8009)
 FAKE_MDNS_SERVICE = pychromecast.discovery.MDNSServiceInfo("the-service")
 
-UNDEFINED = object()
+UNDEFINED = sentinel("UNDEFINED")
 
 
 def get_fake_chromecast(info: ChromecastInfo):
@@ -68,7 +75,7 @@ def get_fake_chromecast(info: ChromecastInfo):
     mock = MagicMock(uuid=info.uuid)
     mock.app_id = None
     mock.media_controller.status = None
-    mock.is_idle = True
+    mock.ignore_cec = False
     return mock
 
 
@@ -126,7 +133,7 @@ async def async_setup_cast(
     with patch(
         "homeassistant.helpers.entity_platform.EntityPlatform._async_schedule_add_entities_for_entry"
     ) as add_entities:
-        entry = MockConfigEntry(data=data, domain="cast")
+        entry = MockConfigEntry(data=data, domain=DOMAIN)
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
@@ -225,7 +232,7 @@ async def async_setup_media_player_cast(hass: HomeAssistant, info: ChromecastInf
         ),
     ):
         data = {"ignore_cec": [], "known_hosts": [], "uuid": [str(info.uuid)]}
-        entry = MockConfigEntry(data=data, domain="cast")
+        entry = MockConfigEntry(data=data, domain=DOMAIN)
         entry.add_to_hass(hass)
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done(wait_background_tasks=True)
@@ -283,6 +290,13 @@ def get_status_callbacks(chromecast_mock, mz_mock=None):
     mz_listener = mz_mock.register_listener.call_args[0][1]
     group_media_status_cb = mz_listener.multizone_new_media_status
     return cast_status_cb, conn_status_cb, media_status_cb, group_media_status_cb
+
+
+async def async_send_connection_status(hass: HomeAssistant, callback, status) -> None:
+    """Send a connection status and wait for its state update."""
+    callback(status)
+    await hass.async_block_till_done()
+    await hass.async_block_till_done()
 
 
 async def test_start_discovery_called_once(
@@ -486,22 +500,34 @@ async def test_stop_discovery_called_on_stop(
 
 async def test_create_cast_device_without_uuid(hass: HomeAssistant) -> None:
     """Test create a cast device with no UUId does not create an entity."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    entry.runtime_data = CastRuntimeData(
+        cast_platforms=LazyIntegrationPlatforms(hass, DOMAIN, _process_cast_platform),
+        refresh_token="mock-token",
+    )
     info = get_fake_chromecast_info(uuid=None)
-    cast_device = cast._async_create_cast_device(hass, info)
+    cast_device = cast_media_player._async_create_cast_device(hass, entry, info)
     assert cast_device is None
 
 
 async def test_create_cast_device_with_uuid(hass: HomeAssistant) -> None:
     """Test create cast devices with UUID creates entities."""
-    added_casts = hass.data[cast.ADDED_CAST_DEVICES_KEY] = set()
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    entry.runtime_data = CastRuntimeData(
+        cast_platforms=LazyIntegrationPlatforms(hass, DOMAIN, _process_cast_platform),
+        refresh_token="mock-token",
+    )
+    added_casts = entry.runtime_data.added_cast_devices
     info = get_fake_chromecast_info()
 
-    cast_device = cast._async_create_cast_device(hass, info)
+    cast_device = cast_media_player._async_create_cast_device(hass, entry, info)
     assert cast_device is not None
     assert info.uuid in added_casts
 
     # Sending second time should not create new entity
-    cast_device = cast._async_create_cast_device(hass, info)
+    cast_device = cast_media_player._async_create_cast_device(hass, entry, info)
     assert cast_device is None
 
 
@@ -742,6 +768,96 @@ async def test_update_cast_chromecasts(hass: HomeAssistant) -> None:
     assert add_dev1.call_count == 1
 
 
+async def test_connection_status_after_invalidation(hass: HomeAssistant) -> None:
+    """Test a late connection callback after the Cast device was invalidated."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    info = get_fake_chromecast_info()
+    entity = cast_media_player.CastMediaPlayerEntity(hass, entry, info)
+
+    entity.entity_id = "media_player.speaker"
+
+    entity._chromecast = MagicMock()
+    entity.mz_mgr = MagicMock()
+
+    entity._invalidate()
+
+    assert entity._chromecast is None
+    assert entity.mz_mgr is None
+
+    connection_status = MagicMock(status="CONNECTED")
+
+    entity.new_connection_status(connection_status)
+
+    assert not entity.available
+
+
+async def test_connection_status_not_scheduled_after_listener_invalidation(
+    hass: HomeAssistant,
+) -> None:
+    """Test an invalidated listener does not schedule connection callbacks."""
+    entity = MagicMock()
+    entity.hass = hass
+    entity._cast_info.is_audio_group = False
+
+    chromecast = MagicMock()
+    mz_mgr = MagicMock()
+    listener = CastStatusListener(entity, chromecast, mz_mgr)
+    listener.invalidate()
+
+    with patch.object(hass.loop, "call_soon_threadsafe") as schedule:
+        thread = Thread(
+            target=listener.new_connection_status,
+            args=(MagicMock(status="CONNECTED"),),
+        )
+        thread.start()
+        thread.join()
+
+    schedule.assert_not_called()
+    entity.new_connection_status.assert_not_called()
+
+
+async def test_connection_status_ignored_if_invalidated_before_execution(
+    hass: HomeAssistant,
+) -> None:
+    """Test a queued connection callback is ignored after invalidation."""
+    entity = MagicMock()
+    entity.hass = hass
+    entity._cast_info.is_audio_group = False
+
+    chromecast = MagicMock()
+    mz_mgr = MagicMock()
+    listener = CastStatusListener(entity, chromecast, mz_mgr)
+
+    thread = Thread(
+        target=listener.new_connection_status,
+        args=(MagicMock(status="CONNECTED"),),
+    )
+    thread.start()
+    thread.join()
+
+    # The event loop cannot run the scheduled callback until we yield control.
+    listener.invalidate()
+
+    await hass.async_block_till_done()
+
+    entity.new_connection_status.assert_not_called()
+
+
+async def test_media_content_type_without_chromecast(hass: HomeAssistant) -> None:
+    """Test media content type when the Chromecast is unavailable."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    info = get_fake_chromecast_info()
+    entity = cast_media_player.CastMediaPlayerEntity(hass, entry, info)
+
+    entity.media_status = MagicMock(
+        media_is_tvshow=False,
+        media_is_movie=False,
+        media_is_musictrack=False,
+    )
+
+    assert entity.media_content_type is None
+
+
 async def test_entity_availability(hass: HomeAssistant) -> None:
     """Test handling of connection status."""
     entity_id = "media_player.speaker"
@@ -755,42 +871,43 @@ async def test_entity_availability(hass: HomeAssistant) -> None:
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
     state = hass.states.get(entity_id)
     assert state.state == "off"
 
     connection_status = MagicMock()
     connection_status.status = "LOST"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
     state = hass.states.get(entity_id)
     assert state.state == "unavailable"
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
     state = hass.states.get(entity_id)
     assert state.state == "off"
 
     connection_status = MagicMock()
     connection_status.status = "DISCONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
     state = hass.states.get(entity_id)
     assert state.state == "unavailable"
 
     # Can't reconnect after receiving DISCONNECTED
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
     state = hass.states.get(entity_id)
     assert state.state == "unavailable"
 
 
-@pytest.mark.parametrize(("port", "entry_type"), [(8009, None), (12345, None)])
+@pytest.mark.parametrize(
+    ("port", "entry_type", "connections"),
+    [
+        (8009, None, {(dr.CONNECTION_UPNP, f"uuid:{FakeUUID}")}),
+        (12345, None, set()),
+    ],
+)
 async def test_device_registry(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
@@ -798,6 +915,7 @@ async def test_device_registry(
     entity_registry: er.EntityRegistry,
     port,
     entry_type,
+    connections,
 ) -> None:
     """Test device registry integration."""
     assert await async_setup_component(hass, "config", {})
@@ -809,12 +927,10 @@ async def test_device_registry(
     chromecast, _ = await async_setup_media_player_cast(hass, info)
     chromecast.cast_type = pychromecast.const.CAST_TYPE_CHROMECAST
     _, conn_status_cb, _ = get_status_callbacks(chromecast)
-    cast_entry = hass.config_entries.async_entries("cast")[0]
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -827,12 +943,13 @@ async def test_device_registry(
     device_entry = device_registry.async_get(entity_entry.device_id)
     assert entity_entry.device_id == device_entry.id
     assert device_entry.entry_type == entry_type
+    assert device_entry.connections == connections
 
     # Check that the chromecast object is torn down when the device is removed
     chromecast.disconnect.assert_not_called()
 
     client = await hass_ws_client(hass)
-    response = await client.remove_device(device_entry.id, cast_entry.entry_id)
+    response = await client.remove_device(device_entry.id)
     assert response["success"]
 
     await hass.async_block_till_done()
@@ -857,8 +974,7 @@ async def test_entity_cast_status(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -888,7 +1004,6 @@ async def test_entity_cast_status(
     assert not state.attributes.get("is_volume_muted")
 
     chromecast.app_id = "1234"
-    chromecast.is_idle = False
     cast_status = MagicMock()
     cast_status.volume_level = 0.5
     cast_status.volume_muted = False
@@ -987,8 +1102,7 @@ async def test_supported_features(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1018,8 +1132,7 @@ async def test_entity_browse_media(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     client = await hass_ws_client()
     await client.send_json(
@@ -1041,6 +1154,7 @@ async def test_entity_browse_media(
         "can_play": True,
         "can_expand": False,
         "can_search": False,
+        "search_media_classes": None,
         "thumbnail": None,
         "children_media_class": None,
     }
@@ -1054,6 +1168,7 @@ async def test_entity_browse_media(
         "can_play": True,
         "can_expand": False,
         "can_search": False,
+        "search_media_classes": None,
         "thumbnail": None,
         "children_media_class": None,
     }
@@ -1078,8 +1193,7 @@ async def test_entity_browse_media_audio_only(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     client = await hass_ws_client()
     await client.send_json(
@@ -1113,6 +1227,7 @@ async def test_entity_browse_media_audio_only(
         "can_play": True,
         "can_expand": False,
         "can_search": False,
+        "search_media_classes": None,
         "thumbnail": None,
         "children_media_class": None,
     }
@@ -1132,8 +1247,7 @@ async def test_entity_play_media(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1181,8 +1295,7 @@ async def test_entity_play_media_cast(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1229,8 +1342,7 @@ async def test_entity_play_media_cast_invalid(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1257,9 +1369,14 @@ async def test_entity_play_media_cast_invalid(
 
     # Play_media - media_type cast with unsupported app
     quick_play_mock.side_effect = NotImplementedError()
-    await common.async_play_media(hass, "cast", '{"app_name": "unknown"}', entity_id)
+    with pytest.raises(HomeAssistantError) as exc_info:
+        await common.async_play_media(
+            hass, "cast", '{"app_name": "unknown"}', entity_id
+        )
+    assert exc_info.value.translation_domain == "cast"
+    assert exc_info.value.translation_key == "app_not_supported"
+    assert exc_info.value.translation_placeholders == {"app_name": "unknown"}
     quick_play_mock.assert_called_once_with(ANY, "unknown", {})
-    assert "App unknown not supported" in caplog.text
 
 
 async def test_entity_play_media_sign_URL(hass: HomeAssistant, quick_play_mock) -> None:
@@ -1278,8 +1395,7 @@ async def test_entity_play_media_sign_URL(hass: HomeAssistant, quick_play_mock) 
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     # Play_media
     await common.async_play_media(hass, "audio", "/best.mp3", entity_id)
@@ -1365,8 +1481,7 @@ async def test_entity_play_media_playlist(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     # Play_media
     await common.async_play_media(hass, "audio", url, entity_id)
@@ -1402,8 +1517,7 @@ async def test_entity_media_content_type(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1458,8 +1572,7 @@ async def test_entity_control(
     # Fake connection status
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     # Fake media status
     media_status = MagicMock(images=None)
@@ -1588,8 +1701,7 @@ async def test_entity_media_states(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1601,7 +1713,6 @@ async def test_entity_media_states(
 
     # App id updated, but no media status
     chromecast.app_id = app_id
-    chromecast.is_idle = False
     cast_status = MagicMock()
     cast_status_cb(cast_status)
     await hass.async_block_till_done()
@@ -1644,7 +1755,6 @@ async def test_entity_media_states(
 
     # App no longer running
     chromecast.app_id = pychromecast.IDLE_APP_ID
-    chromecast.is_idle = True
     cast_status = MagicMock()
     cast_status_cb(cast_status)
     await hass.async_block_till_done()
@@ -1653,7 +1763,6 @@ async def test_entity_media_states(
 
     # No cast status
     chromecast.app_id = None
-    chromecast.is_idle = False
     cast_status_cb(None)
     await hass.async_block_till_done()
     state = hass.states.get(entity_id)
@@ -1673,8 +1782,7 @@ async def test_entity_media_states_lovelace_app(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1721,18 +1829,67 @@ async def test_entity_media_states_lovelace_app(
 
     chromecast.app_id = pychromecast.IDLE_APP_ID
     media_status.player_is_idle = False
-    chromecast.is_idle = True
     media_status_cb(media_status)
     await hass.async_block_till_done()
     state = hass.states.get(entity_id)
     assert state.state == "off"
 
     chromecast.app_id = None
-    chromecast.is_idle = False
+    cast_status_cb(None)
     media_status_cb(media_status)
     await hass.async_block_till_done()
     state = hass.states.get(entity_id)
     assert state.state == "unknown"
+
+
+async def test_entity_media_states_active_input(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test various entity media states when the lovelace app is active."""
+    entity_id = "media_player.speaker"
+
+    info = get_fake_chromecast_info()
+
+    chromecast, _ = await async_setup_media_player_cast(hass, info)
+    chromecast.cast_type = pychromecast.const.CAST_TYPE_CHROMECAST
+    cast_status_cb, conn_status_cb, _ = get_status_callbacks(chromecast)
+
+    chromecast.app_id = "84912283"
+    cast_status = MagicMock()
+
+    connection_status = MagicMock()
+    connection_status.status = "CONNECTED"
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
+
+    # Unknown input status
+    cast_status.is_active_input = None
+    cast_status_cb(cast_status)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == "idle"
+
+    # Active input status
+    cast_status.is_active_input = True
+    cast_status_cb(cast_status)
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state.state == "idle"
+
+    # Inactive input status
+    cast_status.is_active_input = False
+    cast_status_cb(cast_status)
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == "off"
+
+    # Inactive input status, but ignored
+    chromecast.ignore_cec = True
+    cast_status_cb(cast_status)
+    await hass.async_block_till_done()
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == "idle"
 
 
 async def test_group_media_states(
@@ -1750,8 +1907,7 @@ async def test_group_media_states(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1825,15 +1981,13 @@ async def test_group_media_states_early(
     # Check group state is polled when player is first created
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     assert hass.states.get(entity_id).state == "buffering"
 
     connection_status = MagicMock()
     connection_status.status = "LOST"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     assert hass.states.get(entity_id).state == "unavailable"
 
@@ -1844,9 +1998,7 @@ async def test_group_media_states_early(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     assert hass.states.get(entity_id).state == "playing"
 
@@ -1867,8 +2019,7 @@ async def test_group_media_control(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     state = hass.states.get(entity_id)
     assert state is not None
@@ -1956,12 +2107,7 @@ async def test_failed_cast_other_url(
 ) -> None:
     """Test warning when casting from internal_url fails."""
     await async_setup_component(hass, "homeassistant", {})
-    with assert_setup_component(1, tts.DOMAIN):
-        assert await async_setup_component(
-            hass,
-            tts.DOMAIN,
-            {tts.DOMAIN: {"platform": "demo"}},
-        )
+    assert await async_setup_component(hass, tts.DOMAIN, {})
 
     info = get_fake_chromecast_info()
     chromecast, _ = await async_setup_media_player_cast(hass, info)
@@ -1985,10 +2131,7 @@ async def test_failed_cast_internal_url(
         hass,
         {"internal_url": "http://example.local:8123"},
     )
-    with assert_setup_component(1, tts.DOMAIN):
-        assert await async_setup_component(
-            hass, tts.DOMAIN, {tts.DOMAIN: {"platform": "demo"}}
-        )
+    assert await async_setup_component(hass, tts.DOMAIN, {})
 
     info = get_fake_chromecast_info()
     chromecast, _ = await async_setup_media_player_cast(hass, info)
@@ -2015,12 +2158,7 @@ async def test_failed_cast_external_url(
         hass,
         {"external_url": "http://example.com:8123"},
     )
-    with assert_setup_component(1, tts.DOMAIN):
-        assert await async_setup_component(
-            hass,
-            tts.DOMAIN,
-            {tts.DOMAIN: {"platform": "demo"}},
-        )
+    assert await async_setup_component(hass, tts.DOMAIN, {})
 
     info = get_fake_chromecast_info()
     chromecast, _ = await async_setup_media_player_cast(hass, info)
@@ -2046,11 +2184,47 @@ async def test_disconnect_on_stop(hass: HomeAssistant) -> None:
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
     await hass.async_block_till_done()
     assert chromecast.disconnect.call_count == 1
+    assert hass.states.get("media_player.speaker").state == STATE_UNAVAILABLE
+
+
+async def test_disable_entity_does_not_write_state(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test disabling the entity doesn't write its state while it is removed."""
+    info = get_fake_chromecast_info()
+    chromecast, _ = await async_setup_media_player_cast(hass, info)
+
+    entity_registry.async_update_entity(
+        "media_player.speaker", disabled_by=er.RegistryEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+
+    assert chromecast.disconnect.call_count == 1
+    assert hass.states.get("media_player.speaker") is None
+    assert "incorrectly being triggered" not in caplog.text
+
+
+async def test_stop_listener_removed_with_entity(hass: HomeAssistant) -> None:
+    """Test the stop listener is removed when the entity is removed."""
+    info = get_fake_chromecast_info()
+    await async_setup_media_player_cast(hass, info)
+    stop_listeners = hass.bus.async_listeners()[EVENT_HOMEASSISTANT_STOP]
+
+    entity = hass.data[MP_DOMAIN].get_entity("media_player.speaker")
+    await entity.async_remove()
+    await hass.async_block_till_done()
+
+    assert (
+        hass.bus.async_listeners().get(EVENT_HOMEASSISTANT_STOP, 0)
+        == stop_listeners - 1
+    )
 
 
 async def test_entry_setup_no_config(hass: HomeAssistant) -> None:
     """Test deprecated empty yaml config.."""
-    await async_setup_component(hass, "cast", {})
+    await async_setup_component(hass, DOMAIN, {})
     await hass.async_block_till_done()
 
     assert not hass.config_entries.async_entries("cast")
@@ -2072,6 +2246,10 @@ async def test_invalid_cast_platform(
 
     info = get_fake_chromecast_info()
     await async_setup_media_player_cast(hass, info)
+
+    # Cast platforms are loaded lazily on first use
+    entry = hass.config_entries.async_entries("cast")[0]
+    await entry.runtime_data.cast_platforms.async_get_platforms()
 
     assert "Invalid cast platform <Mock id" in caplog.text
 
@@ -2105,8 +2283,7 @@ async def test_cast_platform_play_media(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     # This will play using the cast platform
     await hass.services.async_call(
@@ -2167,7 +2344,7 @@ async def test_cast_platform_browse_media(
                     media_class=MediaClass.APP,
                     media_content_id="",
                     media_content_type="spotify",
-                    thumbnail="https://brands.home-assistant.io/_/spotify/logo.png",
+                    thumbnail="/api/brands/integration/spotify/logo.png",
                     can_play=False,
                     can_expand=True,
                 )
@@ -2198,8 +2375,7 @@ async def test_cast_platform_browse_media(
 
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     client = await hass_ws_client()
     await client.send_json(
@@ -2219,7 +2395,8 @@ async def test_cast_platform_browse_media(
         "can_play": False,
         "can_expand": True,
         "can_search": False,
-        "thumbnail": "https://brands.home-assistant.io/_/spotify/logo.png",
+        "search_media_classes": None,
+        "thumbnail": "/api/brands/integration/spotify/logo.png",
         "children_media_class": None,
     }
     assert expected_child in response["result"]["children"]
@@ -2244,6 +2421,7 @@ async def test_cast_platform_browse_media(
         "can_play": True,
         "can_expand": False,
         "can_search": False,
+        "search_media_classes": None,
         "children_media_class": None,
         "thumbnail": None,
         "children": [],
@@ -2265,8 +2443,7 @@ async def test_cast_platform_play_media_local_media(
     # Bring Chromecast online
     connection_status = MagicMock()
     connection_status.status = "CONNECTED"
-    conn_status_cb(connection_status)
-    await hass.async_block_till_done()
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
 
     # This will play using the cast platform
     await hass.services.async_call(
@@ -2385,3 +2562,39 @@ async def test_ha_cast(hass: HomeAssistant, ha_controller_mock) -> None:
     chromecast.unregister_handler.reset_mock()
     unregister_cb()
     chromecast.unregister_handler.assert_not_called()
+
+
+async def test_entity_media_states_active_app_reported_idle(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test entity state when app is active but device reports idle (fixes #160814)."""
+    entity_id = "media_player.speaker"
+    info = get_fake_chromecast_info()
+    chromecast, _ = await async_setup_media_player_cast(hass, info)
+    cast_status_cb, conn_status_cb, _ = get_status_callbacks(chromecast)
+
+    # Connect the device
+    connection_status = MagicMock()
+    connection_status.status = "CONNECTED"
+    await async_send_connection_status(hass, conn_status_cb, connection_status)
+
+    # Scenario: Custom App is running (e.g. DashCast), but device reports is_idle=True
+    chromecast.app_id = "84912283"  # Example Custom App ID
+
+    # Trigger a status update
+    cast_status = MagicMock()
+    cast_status_cb(cast_status)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == "idle"
+
+    # Scenario: Backdrop (Screensaver) is running. Should still be OFF.
+    chromecast.app_id = pychromecast.config.APP_BACKDROP
+
+    cast_status_cb(cast_status)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(entity_id)
+    assert state.state == "off"

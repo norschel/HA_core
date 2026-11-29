@@ -1,7 +1,5 @@
 """Support for monitoring the local system."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 import contextlib
 from dataclasses import dataclass
@@ -12,10 +10,11 @@ import logging
 import socket
 import sys
 import time
-from typing import Any, Literal
+from typing import Any, Literal, override
 
 from psutil._common import POWER_TIME_UNKNOWN, POWER_TIME_UNLIMITED
 
+from homeassistant.components.binary_sensor import DOMAIN as BINARY_SENSOR_DOMAIN
 from homeassistant.components.sensor import (
     DOMAIN as SENSOR_DOMAIN,
     SensorDeviceClass,
@@ -30,6 +29,7 @@ from homeassistant.const import (
     UnitOfDataRate,
     UnitOfInformation,
     UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
@@ -40,7 +40,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util, slugify
 
 from . import SystemMonitorConfigEntry
-from .binary_sensor import BINARY_SENSOR_DOMAIN
 from .const import CONF_PROCESS, DOMAIN, NET_IO_TYPES
 from .coordinator import SystemMonitorCoordinator
 from .util import get_all_disk_mounts, get_all_network_interfaces, read_cpu_temperature
@@ -68,7 +67,11 @@ SENSORS_NO_ARG = (
     "memory_",
     "processor_use",
     "swap_",
+    "memory_pressure_",
+    "io_pressure_",
+    "cpu_pressure_",
 )
+
 SENSORS_WITH_ARG = {
     "disk_": "disk_arguments",
     "fan_speed": "fan_speed_arguments",
@@ -129,6 +132,8 @@ def get_ip_address(
 ) -> str | None:
     """Return network ip address."""
     addresses = entity.coordinator.data.addresses
+    if addresses is None:
+        return None
     if entity.argument in addresses:
         for addr in addresses[entity.argument]:
             if addr.family == IF_ADDRS_FAMILY[entity.entity_description.key]:
@@ -176,9 +181,11 @@ SENSOR_TYPES: dict[str, SysMonitorSensorEntityDescription] = {
         device_class=SensorDeviceClass.BATTERY,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=(
-            lambda entity: entity.coordinator.data.battery.percent
-            if entity.coordinator.data.battery
-            else None
+            lambda entity: (
+                entity.coordinator.data.battery.percent
+                if entity.coordinator.data.battery
+                else None
+            )
         ),
         none_is_unavailable=True,
         add_to_update=lambda entity: ("battery", ""),
@@ -187,7 +194,6 @@ SENSOR_TYPES: dict[str, SysMonitorSensorEntityDescription] = {
         key="battery_empty",
         translation_key="battery_empty",
         device_class=SensorDeviceClass.TIMESTAMP,
-        state_class=SensorStateClass.MEASUREMENT,
         value_fn=battery_time_ends,
         none_is_unavailable=True,
         add_to_update=lambda entity: ("battery", ""),
@@ -200,11 +206,14 @@ SENSOR_TYPES: dict[str, SysMonitorSensorEntityDescription] = {
         device_class=SensorDeviceClass.DATA_SIZE,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=(
-            lambda entity: round(
-                entity.coordinator.data.disk_usage[entity.argument].free / 1024**3, 1
+            lambda entity: (
+                round(
+                    entity.coordinator.data.disk_usage[entity.argument].free / 1024**3,
+                    1,
+                )
+                if entity.argument in entity.coordinator.data.disk_usage
+                else None
             )
-            if entity.argument in entity.coordinator.data.disk_usage
-            else None
         ),
         none_is_unavailable=True,
         add_to_update=lambda entity: ("disks", entity.argument),
@@ -217,11 +226,14 @@ SENSOR_TYPES: dict[str, SysMonitorSensorEntityDescription] = {
         device_class=SensorDeviceClass.DATA_SIZE,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=(
-            lambda entity: round(
-                entity.coordinator.data.disk_usage[entity.argument].used / 1024**3, 1
+            lambda entity: (
+                round(
+                    entity.coordinator.data.disk_usage[entity.argument].used / 1024**3,
+                    1,
+                )
+                if entity.argument in entity.coordinator.data.disk_usage
+                else None
             )
-            if entity.argument in entity.coordinator.data.disk_usage
-            else None
         ),
         none_is_unavailable=True,
         add_to_update=lambda entity: ("disks", entity.argument),
@@ -233,9 +245,11 @@ SENSOR_TYPES: dict[str, SysMonitorSensorEntityDescription] = {
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         value_fn=(
-            lambda entity: entity.coordinator.data.disk_usage[entity.argument].percent
-            if entity.argument in entity.coordinator.data.disk_usage
-            else None
+            lambda entity: (
+                entity.coordinator.data.disk_usage[entity.argument].percent
+                if entity.argument in entity.coordinator.data.disk_usage
+                else None
+            )
         ),
         none_is_unavailable=True,
         add_to_update=lambda entity: ("disks", entity.argument),
@@ -268,8 +282,7 @@ SENSOR_TYPES: dict[str, SysMonitorSensorEntityDescription] = {
     ),
     "last_boot": SysMonitorSensorEntityDescription(
         key="last_boot",
-        translation_key="last_boot",
-        device_class=SensorDeviceClass.TIMESTAMP,
+        device_class=SensorDeviceClass.UPTIME,
         value_fn=lambda entity: entity.coordinator.data.boot_time,
         add_to_update=lambda entity: ("boot", ""),
     ),
@@ -458,6 +471,224 @@ SENSOR_TYPES: dict[str, SysMonitorSensorEntityDescription] = {
         mandatory_arg=True,
         value_fn=get_throughput,
         add_to_update=lambda entity: ("io_counters", ""),
+    ),
+    "memory_pressure_some_avg10": SysMonitorSensorEntityDescription(
+        key="memory_pressure_some_avg10",
+        translation_key="memory_pressure_some_avg10",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("memory", {})
+            .get("some", {})
+            .get("avg10")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "memory_pressure_some_avg60": SysMonitorSensorEntityDescription(
+        key="memory_pressure_some_avg60",
+        translation_key="memory_pressure_some_avg60",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("memory", {})
+            .get("some", {})
+            .get("avg60")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "memory_pressure_some_avg300": SysMonitorSensorEntityDescription(
+        key="memory_pressure_some_avg300",
+        translation_key="memory_pressure_some_avg300",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("memory", {})
+            .get("some", {})
+            .get("avg300")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "memory_pressure_some_total": SysMonitorSensorEntityDescription(
+        key="memory_pressure_some_total",
+        translation_key="memory_pressure_some_total",
+        native_unit_of_measurement=UnitOfTime.MICROSECONDS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("memory", {})
+            .get("some", {})
+            .get("total")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "memory_pressure_full_avg10": SysMonitorSensorEntityDescription(
+        key="memory_pressure_full_avg10",
+        translation_key="memory_pressure_full_avg10",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("memory", {})
+            .get("full", {})
+            .get("avg10")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "memory_pressure_full_avg60": SysMonitorSensorEntityDescription(
+        key="memory_pressure_full_avg60",
+        translation_key="memory_pressure_full_avg60",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("memory", {})
+            .get("full", {})
+            .get("avg60")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "memory_pressure_full_avg300": SysMonitorSensorEntityDescription(
+        key="memory_pressure_full_avg300",
+        translation_key="memory_pressure_full_avg300",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("memory", {})
+            .get("full", {})
+            .get("avg300")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "memory_pressure_full_total": SysMonitorSensorEntityDescription(
+        key="memory_pressure_full_total",
+        translation_key="memory_pressure_full_total",
+        native_unit_of_measurement=UnitOfTime.MICROSECONDS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("memory", {})
+            .get("full", {})
+            .get("total")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "io_pressure_some_avg10": SysMonitorSensorEntityDescription(
+        key="io_pressure_some_avg10",
+        translation_key="io_pressure_some_avg10",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("io", {}).get("some", {}).get("avg10")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "io_pressure_some_avg60": SysMonitorSensorEntityDescription(
+        key="io_pressure_some_avg60",
+        translation_key="io_pressure_some_avg60",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("io", {}).get("some", {}).get("avg60")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "io_pressure_some_avg300": SysMonitorSensorEntityDescription(
+        key="io_pressure_some_avg300",
+        translation_key="io_pressure_some_avg300",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("io", {}).get("some", {}).get("avg300")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "io_pressure_some_total": SysMonitorSensorEntityDescription(
+        key="io_pressure_some_total",
+        translation_key="io_pressure_some_total",
+        native_unit_of_measurement=UnitOfTime.MICROSECONDS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("io", {}).get("some", {}).get("total")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "io_pressure_full_avg10": SysMonitorSensorEntityDescription(
+        key="io_pressure_full_avg10",
+        translation_key="io_pressure_full_avg10",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("io", {}).get("full", {}).get("avg10")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "io_pressure_full_avg60": SysMonitorSensorEntityDescription(
+        key="io_pressure_full_avg60",
+        translation_key="io_pressure_full_avg60",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("io", {}).get("full", {}).get("avg60")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "io_pressure_full_avg300": SysMonitorSensorEntityDescription(
+        key="io_pressure_full_avg300",
+        translation_key="io_pressure_full_avg300",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("io", {}).get("full", {}).get("avg300")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "io_pressure_full_total": SysMonitorSensorEntityDescription(
+        key="io_pressure_full_total",
+        translation_key="io_pressure_full_total",
+        native_unit_of_measurement=UnitOfTime.MICROSECONDS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("io", {}).get("full", {}).get("total")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "cpu_pressure_some_avg10": SysMonitorSensorEntityDescription(
+        key="cpu_pressure_some_avg10",
+        translation_key="cpu_pressure_some_avg10",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("cpu", {}).get("some", {}).get("avg10")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "cpu_pressure_some_avg60": SysMonitorSensorEntityDescription(
+        key="cpu_pressure_some_avg60",
+        translation_key="cpu_pressure_some_avg60",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("cpu", {}).get("some", {}).get("avg60")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "cpu_pressure_some_avg300": SysMonitorSensorEntityDescription(
+        key="cpu_pressure_some_avg300",
+        translation_key="cpu_pressure_some_avg300",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("cpu", {})
+            .get("some", {})
+            .get("avg300")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
+    ),
+    "cpu_pressure_some_total": SysMonitorSensorEntityDescription(
+        key="cpu_pressure_some_total",
+        translation_key="cpu_pressure_some_total",
+        native_unit_of_measurement=UnitOfTime.MICROSECONDS,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        value_fn=lambda entity: (
+            entity.coordinator.data.pressure.get("cpu", {}).get("some", {}).get("total")
+        ),
+        add_to_update=lambda entity: ("pressure", ""),
     ),
 }
 
@@ -658,21 +889,24 @@ class SystemMonitorSensor(CoordinatorEntity[SystemMonitorCoordinator], SensorEnt
         self.update_time: float | None = None
         self._attr_native_value = self.entity_description.value_fn(self)
 
+    @override
     async def async_added_to_hass(self) -> None:
         """When added to hass."""
         self.coordinator.update_subscribers[
             self.entity_description.add_to_update(self)
-        ].add(self.entity_id)
+        ].add(self._attr_unique_id)
         return await super().async_added_to_hass()
 
+    @override
     async def async_will_remove_from_hass(self) -> None:
         """When removed from hass."""
         self.coordinator.update_subscribers[
             self.entity_description.add_to_update(self)
-        ].remove(self.entity_id)
+        ].remove(self._attr_unique_id)
         return await super().async_will_remove_from_hass()
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
         # Set the native value here so we can use it in available property
@@ -681,6 +915,7 @@ class SystemMonitorSensor(CoordinatorEntity[SystemMonitorCoordinator], SensorEnt
         super()._handle_coordinator_update()
 
     @property
+    @override
     def available(self) -> bool:
         """Return if entity is available."""
         if self.entity_description.none_is_unavailable:

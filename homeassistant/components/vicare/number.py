@@ -1,24 +1,16 @@
 """Number for ViCare."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 import logging
-from typing import Any
+from typing import Any, override
 
 from PyViCare.PyViCareDevice import Device as PyViCareDevice
-from PyViCare.PyViCareDeviceConfig import PyViCareDeviceConfig
 from PyViCare.PyViCareHeatingDevice import (
     HeatingDeviceWithComponent as PyViCareHeatingDeviceComponent,
 )
-from PyViCare.PyViCareUtils import (
-    PyViCareInvalidDataError,
-    PyViCareNotSupportedFeatureError,
-    PyViCareRateLimitError,
-)
-from requests.exceptions import ConnectionError as RequestConnectionError
+from PyViCare.PyViCareUtils import PyViCareNotSupportedFeatureError
 
 from homeassistant.components.number import (
     NumberDeviceClass,
@@ -37,7 +29,7 @@ from .types import (
     ViCareDevice,
     ViCareRequiredKeysMixin,
 )
-from .utils import get_circuits, get_device_serial, is_supported
+from .utils import get_circuits, is_supported
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -85,7 +77,7 @@ DEVICE_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         key="dhw_hysteresis_switch_on",
         translation_key="dhw_hysteresis_switch_on",
         entity_category=EntityCategory.CONFIG,
-        device_class=NumberDeviceClass.TEMPERATURE,
+        device_class=NumberDeviceClass.TEMPERATURE_DELTA,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         mode=NumberMode.BOX,
         value_getter=lambda api: api.getDomesticHotWaterHysteresisSwitchOn(),
@@ -100,7 +92,7 @@ DEVICE_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         key="dhw_hysteresis_switch_off",
         translation_key="dhw_hysteresis_switch_off",
         entity_category=EntityCategory.CONFIG,
-        device_class=NumberDeviceClass.TEMPERATURE,
+        device_class=NumberDeviceClass.TEMPERATURE_DELTA,
         native_unit_of_measurement=UnitOfTemperature.KELVIN,
         mode=NumberMode.BOX,
         value_getter=lambda api: api.getDomesticHotWaterHysteresisSwitchOff(),
@@ -109,7 +101,9 @@ DEVICE_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         ),
         min_value_getter=lambda api: api.getDomesticHotWaterHysteresisSwitchOffMin(),
         max_value_getter=lambda api: api.getDomesticHotWaterHysteresisSwitchOffMax(),
-        stepping_getter=lambda api: api.getDomesticHotWaterHysteresisSwitchOffStepping(),
+        stepping_getter=lambda api: (
+            api.getDomesticHotWaterHysteresisSwitchOffStepping()
+        ),
     ),
 )
 
@@ -119,12 +113,12 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         key="heating curve shift",
         translation_key="heating_curve_shift",
         entity_category=EntityCategory.CONFIG,
-        device_class=NumberDeviceClass.TEMPERATURE,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=NumberDeviceClass.TEMPERATURE_DELTA,
+        native_unit_of_measurement=UnitOfTemperature.KELVIN,
         mode=NumberMode.BOX,
         value_getter=lambda api: api.getHeatingCurveShift(),
-        value_setter=lambda api, shift: (
-            api.setHeatingCurve(shift, api.getHeatingCurveSlope())
+        value_setter=lambda api, shift: api.setHeatingCurve(
+            shift, api.getHeatingCurveSlope()
         ),
         min_value_getter=lambda api: api.getHeatingCurveShiftMin(),
         max_value_getter=lambda api: api.getHeatingCurveShiftMax(),
@@ -139,8 +133,8 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         mode=NumberMode.BOX,
         value_getter=lambda api: api.getHeatingCurveSlope(),
-        value_setter=lambda api, slope: (
-            api.setHeatingCurve(api.getHeatingCurveShift(), slope)
+        value_setter=lambda api, slope: api.setHeatingCurve(
+            api.getHeatingCurveShift(), slope
         ),
         min_value_getter=lambda api: api.getHeatingCurveSlopeMin(),
         max_value_getter=lambda api: api.getHeatingCurveSlopeMax(),
@@ -156,9 +150,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
-            HeatingProgram.NORMAL
-        ),
+        value_getter=lambda api: api.getProgramTemperature(HeatingProgram.NORMAL),
         value_setter=lambda api, value: api.setProgramTemperature(
             HeatingProgram.NORMAL, value
         ),
@@ -177,9 +169,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
-            HeatingProgram.REDUCED
-        ),
+        value_getter=lambda api: api.getProgramTemperature(HeatingProgram.REDUCED),
         value_setter=lambda api, value: api.setProgramTemperature(
             HeatingProgram.REDUCED, value
         ),
@@ -198,9 +188,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
-            HeatingProgram.COMFORT
-        ),
+        value_getter=lambda api: api.getProgramTemperature(HeatingProgram.COMFORT),
         value_setter=lambda api, value: api.setProgramTemperature(
             HeatingProgram.COMFORT, value
         ),
@@ -219,7 +207,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
+        value_getter=lambda api: api.getProgramTemperature(
             HeatingProgram.NORMAL_HEATING
         ),
         value_setter=lambda api, value: api.setProgramTemperature(
@@ -242,7 +230,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
+        value_getter=lambda api: api.getProgramTemperature(
             HeatingProgram.REDUCED_HEATING
         ),
         value_setter=lambda api, value: api.setProgramTemperature(
@@ -265,7 +253,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
+        value_getter=lambda api: api.getProgramTemperature(
             HeatingProgram.COMFORT_HEATING
         ),
         value_setter=lambda api, value: api.setProgramTemperature(
@@ -288,7 +276,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
+        value_getter=lambda api: api.getProgramTemperature(
             HeatingProgram.NORMAL_COOLING
         ),
         value_setter=lambda api, value: api.setProgramTemperature(
@@ -311,7 +299,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
+        value_getter=lambda api: api.getProgramTemperature(
             HeatingProgram.REDUCED_COOLING
         ),
         value_setter=lambda api, value: api.setProgramTemperature(
@@ -334,7 +322,7 @@ CIRCUIT_ENTITY_DESCRIPTIONS: tuple[ViCareNumberEntityDescription, ...] = (
         device_class=NumberDeviceClass.TEMPERATURE,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         mode=NumberMode.BOX,
-        value_getter=lambda api: api.getDesiredTemperatureForProgram(
+        value_getter=lambda api: api.getProgramTemperature(
             HeatingProgram.COMFORT_COOLING
         ),
         value_setter=lambda api, value: api.setProgramTemperature(
@@ -364,9 +352,7 @@ def _build_entities(
         entities.extend(
             ViCareNumber(
                 description,
-                get_device_serial(device.api),
-                device.config,
-                device.api,
+                device,
             )
             for description in DEVICE_ENTITY_DESCRIPTIONS
             if is_supported(description.key, description.value_getter, device.api)
@@ -375,9 +361,7 @@ def _build_entities(
         entities.extend(
             ViCareNumber(
                 description,
-                get_device_serial(device.api),
-                device.config,
-                device.api,
+                device,
                 circuit,
             )
             for circuit in get_circuits(device.api)
@@ -409,22 +393,20 @@ class ViCareNumber(ViCareEntity, NumberEntity):
     def __init__(
         self,
         description: ViCareNumberEntityDescription,
-        device_serial: str | None,
-        device_config: PyViCareDeviceConfig,
-        device: PyViCareDevice,
+        device: ViCareDevice,
         component: PyViCareHeatingDeviceComponent | None = None,
     ) -> None:
         """Initialize the number."""
-        super().__init__(
-            description.key, device_serial, device_config, device, component
-        )
+        super().__init__(description.key, device, component)
         self.entity_description = description
 
     @property
+    @override
     def available(self) -> bool:
         """Return True if entity is available."""
         return self._attr_native_value is not None
 
+    @override
     def set_native_value(self, value: float) -> None:
         """Set new value."""
         if self.entity_description.value_setter:
@@ -433,34 +415,23 @@ class ViCareNumber(ViCareEntity, NumberEntity):
 
     def update(self) -> None:
         """Update state of number."""
-        try:
-            with suppress(PyViCareNotSupportedFeatureError):
-                self._attr_native_value = self.entity_description.value_getter(
-                    self._api
-                )
+        with self.vicare_api_handler(), suppress(PyViCareNotSupportedFeatureError):
+            self._attr_native_value = self.entity_description.value_getter(self._api)
 
-                if min_value := _get_value(
-                    self.entity_description.min_value_getter, self._api
-                ):
-                    self._attr_native_min_value = min_value
+            if min_value := _get_value(
+                self.entity_description.min_value_getter, self._api
+            ):
+                self._attr_native_min_value = min_value
 
-                if max_value := _get_value(
-                    self.entity_description.max_value_getter, self._api
-                ):
-                    self._attr_native_max_value = max_value
+            if max_value := _get_value(
+                self.entity_description.max_value_getter, self._api
+            ):
+                self._attr_native_max_value = max_value
 
-                if stepping_value := _get_value(
-                    self.entity_description.stepping_getter, self._api
-                ):
-                    self._attr_native_step = stepping_value
-        except RequestConnectionError:
-            _LOGGER.error("Unable to retrieve data from ViCare server")
-        except ValueError:
-            _LOGGER.error("Unable to decode data from ViCare server")
-        except PyViCareRateLimitError as limit_exception:
-            _LOGGER.error("Vicare API rate limit exceeded: %s", limit_exception)
-        except PyViCareInvalidDataError as invalid_data_exception:
-            _LOGGER.error("Invalid data from Vicare server: %s", invalid_data_exception)
+            if stepping_value := _get_value(
+                self.entity_description.stepping_getter, self._api
+            ):
+                self._attr_native_step = stepping_value
 
 
 def _get_value(

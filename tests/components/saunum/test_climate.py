@@ -1,12 +1,15 @@
 """Test the Saunum climate platform."""
 
-from __future__ import annotations
-
 from dataclasses import replace
 
 from freezegun.api import FrozenDateTimeFactory
 from pysaunum import SaunumException
 import pytest
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    snapshot_platform,
+)
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.climate import (
@@ -20,10 +23,11 @@ from homeassistant.components.climate import (
     FAN_LOW,
     FAN_MEDIUM,
     FAN_OFF,
-    SERVICE_SET_FAN_MODE,
     SERVICE_SET_HVAC_MODE,
     SERVICE_SET_PRESET_MODE,
     SERVICE_SET_TEMPERATURE,
+    ClimateService,
+    ClimateServiceArgument,
     HVACAction,
     HVACMode,
 )
@@ -37,12 +41,11 @@ from homeassistant.const import (
     ATTR_TEMPERATURE,
     STATE_UNAVAILABLE,
     Platform,
+    TargetKey,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-
-from tests.common import MockConfigEntry, async_fire_time_changed, snapshot_platform
 
 
 @pytest.fixture
@@ -105,13 +108,19 @@ async def test_climate_service_calls(
     getattr(mock_saunum_client, client_method).assert_called_once_with(*expected_args)
 
 
-@pytest.mark.usefixtures("init_integration")
 async def test_hvac_mode_door_open_validation(
     hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
     mock_saunum_client,
 ) -> None:
     """Test HVAC mode validation error when door is open."""
-    mock_saunum_client.async_get_data.return_value.door_open = True
+    mock_saunum_client.async_get_data.return_value = replace(
+        mock_saunum_client.async_get_data.return_value, door_open=True
+    )
+
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
 
     with pytest.raises(
         ServiceValidationError,
@@ -119,8 +128,11 @@ async def test_hvac_mode_door_open_validation(
     ):
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_HVAC_MODE,
-            {ATTR_ENTITY_ID: "climate.saunum_leil", ATTR_HVAC_MODE: HVACMode.HEAT},
+            ClimateService.SET_HVAC_MODE,
+            {
+                TargetKey.ENTITY_ID: "climate.saunum_leil",
+                ClimateServiceArgument.HVAC_MODE: HVACMode.HEAT,
+            },
             blocking=True,
         )
 
@@ -140,9 +152,10 @@ async def test_hvac_actions(
     expected_hvac_action: HVACAction,
 ) -> None:
     """Test HVAC actions when session is active."""
-    mock_saunum_client.async_get_data.return_value.session_active = True
-    mock_saunum_client.async_get_data.return_value.heater_elements_active = (
-        heater_elements_active
+    mock_saunum_client.async_get_data.return_value = replace(
+        mock_saunum_client.async_get_data.return_value,
+        session_active=True,
+        heater_elements_active=heater_elements_active,
     )
 
     mock_config_entry.add_to_hass(hass)
@@ -275,18 +288,27 @@ async def test_service_error_handling(
     assert exc_info.value.translation_domain == "saunum"
 
 
-@pytest.mark.usefixtures("init_integration")
 async def test_fan_mode_service_call(
     hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
     mock_saunum_client,
 ) -> None:
     """Test setting fan mode."""
-    mock_saunum_client.async_get_data.return_value.session_active = True
+    mock_saunum_client.async_get_data.return_value = replace(
+        mock_saunum_client.async_get_data.return_value, session_active=True
+    )
+
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_FAN_MODE,
-        {ATTR_ENTITY_ID: "climate.saunum_leil", ATTR_FAN_MODE: FAN_LOW},
+        ClimateService.SET_FAN_MODE,
+        {
+            TargetKey.ENTITY_ID: "climate.saunum_leil",
+            ClimateServiceArgument.FAN_MODE: FAN_LOW,
+        },
         blocking=True,
     )
 
@@ -301,8 +323,11 @@ async def test_preset_mode_service_call(
     """Test setting preset mode."""
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_PRESET_MODE,
-        {ATTR_ENTITY_ID: "climate.saunum_leil", ATTR_PRESET_MODE: "type_2"},
+        ClimateService.SET_PRESET_MODE,
+        {
+            TargetKey.ENTITY_ID: "climate.saunum_leil",
+            ClimateServiceArgument.PRESET_MODE: "type_2",
+        },
         blocking=True,
     )
 
@@ -327,8 +352,11 @@ async def test_fan_mode_attributes(
     fan_mode: str | None,
 ) -> None:
     """Test fan mode attribute mapping from device."""
-    mock_saunum_client.async_get_data.return_value.fan_speed = fan_speed
-    mock_saunum_client.async_get_data.return_value.session_active = True
+    mock_saunum_client.async_get_data.return_value = replace(
+        mock_saunum_client.async_get_data.return_value,
+        fan_speed=fan_speed,
+        session_active=True,
+    )
 
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -342,36 +370,45 @@ async def test_fan_mode_attributes(
 @pytest.mark.usefixtures("init_integration")
 async def test_fan_mode_validation_error(
     hass: HomeAssistant,
-    mock_saunum_client,
 ) -> None:
     """Test fan mode validation error when session is not active."""
-    mock_saunum_client.async_get_data.return_value.session_active = False
-
     with pytest.raises(
         ServiceValidationError,
         match="Cannot change fan mode when sauna session is not active",
     ):
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_FAN_MODE,
-            {ATTR_ENTITY_ID: "climate.saunum_leil", ATTR_FAN_MODE: FAN_LOW},
+            ClimateService.SET_FAN_MODE,
+            {
+                TargetKey.ENTITY_ID: "climate.saunum_leil",
+                ClimateServiceArgument.FAN_MODE: FAN_LOW,
+            },
             blocking=True,
         )
 
 
-@pytest.mark.usefixtures("init_integration")
 async def test_preset_mode_validation_error(
     hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
     mock_saunum_client,
 ) -> None:
     """Test preset mode validation error when session is active."""
-    mock_saunum_client.async_get_data.return_value.session_active = True
+    mock_saunum_client.async_get_data.return_value = replace(
+        mock_saunum_client.async_get_data.return_value, session_active=True
+    )
+
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
 
     with pytest.raises(ServiceValidationError) as exc_info:
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_PRESET_MODE,
-            {ATTR_ENTITY_ID: "climate.saunum_leil", ATTR_PRESET_MODE: "type_2"},
+            ClimateService.SET_PRESET_MODE,
+            {
+                TargetKey.ENTITY_ID: "climate.saunum_leil",
+                ClimateServiceArgument.PRESET_MODE: "type_2",
+            },
             blocking=True,
         )
 
@@ -396,7 +433,9 @@ async def test_preset_mode_attributes_default_names(
     expected_preset: str,
 ) -> None:
     """Test preset mode attributes with default names."""
-    mock_saunum_client.async_get_data.return_value.sauna_type = sauna_type
+    mock_saunum_client.async_get_data.return_value = replace(
+        mock_saunum_client.async_get_data.return_value, sauna_type=sauna_type
+    )
 
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -423,7 +462,9 @@ async def test_preset_mode_attributes_custom_names(
         options=custom_options,
         title="Saunum",
     )
-    mock_saunum_client.async_get_data.return_value.sauna_type = 1
+    mock_saunum_client.async_get_data.return_value = replace(
+        mock_saunum_client.async_get_data.return_value, sauna_type=1
+    )
 
     mock_config_entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -435,8 +476,11 @@ async def test_preset_mode_attributes_custom_names(
 
     await hass.services.async_call(
         CLIMATE_DOMAIN,
-        SERVICE_SET_PRESET_MODE,
-        {ATTR_ENTITY_ID: "climate.saunum_leil", ATTR_PRESET_MODE: "Steam Room"},
+        ClimateService.SET_PRESET_MODE,
+        {
+            TargetKey.ENTITY_ID: "climate.saunum_leil",
+            ClimateServiceArgument.PRESET_MODE: "Steam Room",
+        },
         blocking=True,
     )
     mock_saunum_client.async_set_sauna_type.assert_called_once_with(2)
@@ -477,22 +521,27 @@ async def test_preset_mode_options_update(
     ):
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_FAN_MODE,
-            {ATTR_ENTITY_ID: entity_id, ATTR_FAN_MODE: FAN_LOW},
+            ClimateService.SET_FAN_MODE,
+            {TargetKey.ENTITY_ID: entity_id, ClimateServiceArgument.FAN_MODE: FAN_LOW},
             blocking=True,
         )
 
 
-@pytest.mark.usefixtures("init_integration")
 async def test_fan_mode_error_handling(
     hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
     mock_saunum_client,
 ) -> None:
     """Test error handling when setting fan mode fails."""
     entity_id = "climate.saunum_leil"
 
-    # Ensure session is active
-    mock_saunum_client.async_get_data.return_value.session_active = True
+    mock_saunum_client.async_get_data.return_value = replace(
+        mock_saunum_client.async_get_data.return_value, session_active=True
+    )
+
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
 
     # Make the client method raise an exception
     mock_saunum_client.async_set_fan_speed.side_effect = SaunumException(
@@ -503,8 +552,8 @@ async def test_fan_mode_error_handling(
     with pytest.raises(HomeAssistantError) as exc_info:
         await hass.services.async_call(
             CLIMATE_DOMAIN,
-            SERVICE_SET_FAN_MODE,
-            {ATTR_ENTITY_ID: entity_id, ATTR_FAN_MODE: FAN_LOW},
+            ClimateService.SET_FAN_MODE,
+            {TargetKey.ENTITY_ID: entity_id, ClimateServiceArgument.FAN_MODE: FAN_LOW},
             blocking=True,
         )
 

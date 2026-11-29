@@ -1,15 +1,60 @@
 """The tests for the hassio component."""
 
 from http import HTTPStatus
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from aiohttp.hdrs import X_FORWARDED_FOR, X_FORWARDED_HOST, X_FORWARDED_PROTO
+from aiohttp import web
+from aiohttp.hdrs import (
+    CONTENT_TYPE,
+    X_FORWARDED_FOR,
+    X_FORWARDED_HOST,
+    X_FORWARDED_PROTO,
+)
+from aiohttp.test_utils import TestClient
 from multidict import CIMultiDict
 import pytest
+from pytest_homeassistant.test_util.aiohttp import AiohttpClientMocker
 
 from homeassistant.components.hassio.const import X_AUTH_TOKEN
 
-from tests.test_util.aiohttp import AiohttpClientMocker
+
+async def test_ingress_request_unix_socket(
+    hassio_unix_socket_client: TestClient,
+    supervisor_unix_socket: tuple[Path, list[web.Request]],
+) -> None:
+    """Test ingress is forwarded over the Supervisor Unix socket."""
+    resp = await hassio_unix_socket_client.get(
+        "/api/hassio_ingress/a3_vl/test/beer/ping?index=1"
+    )
+
+    assert resp.status == HTTPStatus.OK
+    _, requests = supervisor_unix_socket
+    assert len(requests) == 1
+    assert requests[0].path_qs == "/ingress/a3_vl/test/beer/ping?index=1"
+    assert requests[0].headers["X-Hass-Source"] == "core.ingress"
+    assert requests[0].headers["X-Ingress-Path"] == "/api/hassio_ingress/a3_vl"
+    assert requests[0].headers["X-Forwarded-Prefix"] == "/api/hassio_ingress/a3_vl"
+
+
+async def test_ingress_request_overrides_forwarded_prefix(
+    hassio_unix_socket_client: TestClient,
+    supervisor_unix_socket: tuple[Path, list[web.Request]],
+) -> None:
+    """Test a client supplied X-Forwarded-Prefix is replaced by the ingress path."""
+    resp = await hassio_unix_socket_client.get(
+        "/api/hassio_ingress/a3_vl/test/beer/ping",
+        headers=[
+            ("X-Forwarded-Prefix", "/spoofed"),
+            ("X-Forwarded-Prefix", "/spoofed2"),
+        ],
+    )
+
+    assert resp.status == HTTPStatus.OK
+    _, requests = supervisor_unix_socket
+    assert requests[0].headers.getall("X-Forwarded-Prefix") == [
+        "/api/hassio_ingress/a3_vl"
+    ]
 
 
 @pytest.mark.parametrize(
@@ -322,6 +367,106 @@ async def test_ingress_request_head(
     assert aioclient_mock.mock_calls[-1][3][X_FORWARDED_FOR]
     assert aioclient_mock.mock_calls[-1][3][X_FORWARDED_HOST]
     assert aioclient_mock.mock_calls[-1][3][X_FORWARDED_PROTO]
+
+
+async def test_ingress_request_head_with_content_type(
+    hassio_noauth_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test HEAD request preserves content-type from upstream."""
+    aioclient_mock.head(
+        "http://127.0.0.1/ingress/core/index.html",
+        text="",
+        headers={"Content-Type": "text/html; charset=utf-8"},
+    )
+
+    resp = await hassio_noauth_client.head(
+        "/api/hassio_ingress/core/index.html",
+    )
+
+    assert resp.status == HTTPStatus.OK
+    body = await resp.text()
+    assert body == ""
+    assert resp.headers[CONTENT_TYPE] == "text/html"
+
+
+async def test_ingress_request_head_without_content_type(
+    hassio_noauth_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test HEAD request without upstream content-type omits it."""
+    aioclient_mock.head(
+        "http://127.0.0.1/ingress/core/index.html",
+        text="",
+    )
+
+    resp = await hassio_noauth_client.head(
+        "/api/hassio_ingress/core/index.html",
+    )
+
+    assert resp.status == HTTPStatus.OK
+    body = await resp.text()
+    assert body == ""
+    assert CONTENT_TYPE not in resp.headers
+
+
+async def test_ingress_request_304_no_content_type(
+    hassio_noauth_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test 304 Not Modified does not include content-type when upstream omits it."""
+    aioclient_mock.get(
+        "http://127.0.0.1/ingress/core/index.html",
+        text="",
+        status=HTTPStatus.NOT_MODIFIED,
+    )
+
+    resp = await hassio_noauth_client.get(
+        "/api/hassio_ingress/core/index.html",
+    )
+
+    assert resp.status == HTTPStatus.NOT_MODIFIED
+    body = await resp.text()
+    assert body == ""
+    assert CONTENT_TYPE not in resp.headers
+
+
+async def test_ingress_request_304_with_content_type(
+    hassio_noauth_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test 304 Not Modified preserves content-type when upstream provides it."""
+    aioclient_mock.get(
+        "http://127.0.0.1/ingress/core/index.html",
+        text="",
+        status=HTTPStatus.NOT_MODIFIED,
+        headers={"Content-Type": "text/html"},
+    )
+
+    resp = await hassio_noauth_client.get(
+        "/api/hassio_ingress/core/index.html",
+    )
+
+    assert resp.status == HTTPStatus.NOT_MODIFIED
+    body = await resp.text()
+    assert body == ""
+    assert resp.headers[CONTENT_TYPE] == "text/html"
+
+
+async def test_ingress_request_204_no_content(
+    hassio_noauth_client, aioclient_mock: AiohttpClientMocker
+) -> None:
+    """Test 204 No Content does not include content-type."""
+    aioclient_mock.get(
+        "http://127.0.0.1/ingress/core/api/status",
+        text="",
+        status=HTTPStatus.NO_CONTENT,
+    )
+
+    resp = await hassio_noauth_client.get(
+        "/api/hassio_ingress/core/api/status",
+    )
+
+    assert resp.status == HTTPStatus.NO_CONTENT
+    body = await resp.text()
+    assert body == ""
+    assert CONTENT_TYPE not in resp.headers
 
 
 @pytest.mark.parametrize(

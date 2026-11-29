@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.media_player import MediaType
 from homeassistant.components.squeezebox import const
@@ -14,6 +15,9 @@ from homeassistant.components.squeezebox.browse_media import (
     SQUEEZEBOX_ID_BY_TYPE,
 )
 from homeassistant.components.squeezebox.const import (
+    CONF_HTTPS,
+    CONF_VOLUME_STEP,
+    DOMAIN,
     STATUS_QUERY_LIBRARYNAME,
     STATUS_QUERY_MAC,
     STATUS_QUERY_UUID,
@@ -32,15 +36,15 @@ from homeassistant.components.squeezebox.const import (
 )
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
 
-from tests.common import MockConfigEntry
+VOLUME_STEP = 10
+BROWSE_LIMIT = 10
 
-CONF_VOLUME_STEP = "volume_step"
-TEST_VOLUME_STEP = 10
-
-TEST_HOST = "1.2.3.4"
-TEST_PORT = "9000"
 TEST_USE_HTTPS = False
+
+HOST = "1.1.1.1"
+PORT = 9000
 SERVER_UUIDS = [
     "12345678-1234-1234-1234-123456789012",
     "87654321-4321-4321-4321-210987654321",
@@ -61,7 +65,7 @@ FAKE_VALID_ITEM_ID = "1234"
 FAKE_INVALID_ITEM_ID = "4321"
 
 FAKE_IP = "42.42.42.42"
-FAKE_UUID = "deadbeefdeadbeefbeefdeafbddeef42"
+
 FAKE_PORT = 9000
 FAKE_VERSION = "42.0"
 
@@ -79,8 +83,16 @@ FAKE_QUERY_RESPONSE = {
     STATUS_SENSOR_INFO_TOTAL_SONGS: 42,
     STATUS_SENSOR_PLAYER_COUNT: 10,
     STATUS_SENSOR_OTHER_PLAYER_COUNT: 0,
-    STATUS_UPDATE_NEWVERSION: 'A new version of Logitech Media Server is available (8.5.2 - 0). <a href="updateinfo.html?installerFile=/var/lib/squeezeboxserver/cache/updates/logitechmediaserver_8.5.2_amd64.deb" target="update">Click here for further information</a>.',
-    STATUS_UPDATE_NEWPLUGINS: "Plugins have been updated - Restart Required (Big Sounds)",
+    STATUS_UPDATE_NEWVERSION: (
+        "A new version of Logitech Media Server is available"
+        ' (8.5.2 - 0). <a href="updateinfo.html?installerFile='
+        "/var/lib/squeezeboxserver/cache/updates/"
+        'logitechmediaserver_8.5.2_amd64.deb" target="update">'
+        "Click here for further information</a>."
+    ),
+    STATUS_UPDATE_NEWPLUGINS: (
+        "Plugins have been updated - Restart Required (Big Sounds)"
+    ),
     "_can": 1,
     "players_loop": [
         {
@@ -90,7 +102,7 @@ FAKE_QUERY_RESPONSE = {
             "modelname": "SqueezeLite-HA-Addon",
             "playerindex": "status",
             "model": "squeezelite",
-            "uuid": FAKE_UUID,
+            "uuid": SERVER_UUIDS[0],
             "canpoweroff": 1,
             "ip": "192.168.78.86:57700",
             "displaytype": "none",
@@ -109,9 +121,66 @@ FAKE_QUERY_RESPONSE = {
 def mock_setup_entry() -> Generator[AsyncMock]:
     """Override async_setup_entry."""
     with patch(
-        "homeassistant.components.squeezebox.async_setup_entry", return_value=True
+        "homeassistant.components.squeezebox.async_setup_entry", return_value=None
     ) as mock_setup_entry:
         yield mock_setup_entry
+
+
+@pytest.fixture
+def mock_config_entry():
+    """Fixture that returns a mock config entry with UUID."""
+    return MockConfigEntry(
+        domain=DOMAIN,
+        unique_id=SERVER_UUIDS[0],
+        data={CONF_HOST: HOST, CONF_PORT: PORT, CONF_HTTPS: False},
+    )
+
+
+@pytest.fixture
+def mock_server():
+    """Fixture to mock pysqueezebox.Server per test run."""
+    # Patch without autospec, so we can add arbitrary attributes
+    with patch("homeassistant.components.squeezebox.config_flow.Server") as server_cls:
+        server_mock = server_cls.return_value
+
+        # async methods
+        server_mock.async_query = AsyncMock()
+
+        yield server_mock
+
+
+@pytest.fixture
+def mock_discover():
+    """Fixture to mock async_discover with a default success state."""
+
+    async def _mock_discover_success(callback):
+        class DummyServer:
+            host = "1.1.1.1"
+            port = 9000
+            uuid = SERVER_UUIDS[0]
+            name = "Test Server"
+
+        callback(DummyServer())
+        return [DummyServer()]
+
+    with patch(
+        "homeassistant.components.squeezebox.config_flow.async_discover",
+        side_effect=_mock_discover_success,
+    ) as mock:
+        yield mock
+
+
+@pytest.fixture(autouse=True)
+def mock_discover_timeout():
+    """Mock the discovery timeout so tests run fast."""
+    with patch("homeassistant.components.squeezebox.config_flow.TIMEOUT", 0):
+        yield
+
+
+@pytest.fixture
+def dhcp_info():
+    """Fixture for DHCP discovery data."""
+    return DhcpServiceInfo(ip=HOST, macaddress="aabbccddeeff", hostname="any")
 
 
 @pytest.fixture
@@ -121,12 +190,12 @@ def config_entry(hass: HomeAssistant) -> MockConfigEntry:
         domain=const.DOMAIN,
         unique_id=SERVER_UUIDS[0],
         data={
-            CONF_HOST: TEST_HOST,
-            CONF_PORT: TEST_PORT,
+            CONF_HOST: HOST,
+            CONF_PORT: PORT,
             const.CONF_HTTPS: TEST_USE_HTTPS,
         },
         options={
-            CONF_VOLUME_STEP: TEST_VOLUME_STEP,
+            CONF_VOLUME_STEP: VOLUME_STEP,
         },
     )
     config_entry.add_to_hass(hass)
@@ -263,12 +332,6 @@ async def mock_async_browse(
 
 
 @pytest.fixture
-def player() -> MagicMock:
-    """Return a mock player."""
-    return mock_pysqueezebox_player()
-
-
-@pytest.fixture
 def player_factory() -> MagicMock:
     """Return a factory for creating mock players."""
     return mock_pysqueezebox_player
@@ -317,7 +380,7 @@ def mock_pysqueezebox_player(uuid: str) -> MagicMock:
 
 @pytest.fixture
 def lms_factory(player_factory: MagicMock) -> MagicMock:
-    """Return a factory for creating mock Lyrion Media Servers with arbitrary number of players."""
+    """Return a factory for creating mock Lyrion Media Servers."""
     return lambda player_count, uuid: mock_pysqueezebox_server(
         player_factory, player_count, uuid
     )
@@ -332,7 +395,7 @@ def lms(player_factory: MagicMock) -> MagicMock:
 def mock_pysqueezebox_server(
     player_factory: MagicMock, player_count: int, uuid: str
 ) -> MagicMock:
-    """Create a mock Lyrion Media Server with the given number of mock players attached."""
+    """Create a mock Lyrion Media Server with mock players."""
     with patch("homeassistant.components.squeezebox.Server", autospec=True) as mock_lms:
         players = [player_factory(TEST_MAC[index]) for index in range(player_count)]
         mock_lms.async_get_players = AsyncMock(return_value=players)
@@ -410,7 +473,7 @@ async def configured_players(
     config_entry: MockConfigEntry,
     lms_factory: MagicMock,
 ) -> list[MagicMock]:
-    """Fixture mocking calls to multiple pysqueezebox Players from a configured squeezebox."""
+    """Fixture mocking calls to multiple pysqueezebox Players."""
     lms = lms_factory(3, uuid=SERVER_UUIDS[0])
 
     with patch("homeassistant.components.squeezebox.Server", return_value=lms):

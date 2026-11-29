@@ -1,8 +1,10 @@
 """Test Homee alarm control panels."""
 
+from collections.abc import AsyncGenerator
 from unittest.mock import MagicMock, patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.alarm_control_panel import (
@@ -11,17 +13,24 @@ from homeassistant.components.alarm_control_panel import (
     SERVICE_ALARM_ARM_HOME,
     SERVICE_ALARM_ARM_NIGHT,
     SERVICE_ALARM_ARM_VACATION,
-    SERVICE_ALARM_DISARM,
+    AlarmControlPanelService,
 )
 from homeassistant.components.homee.const import DOMAIN
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.const import ATTR_ENTITY_ID, Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 from . import build_mock_node, setup_integration
 
-from tests.common import MockConfigEntry, snapshot_platform
+
+@pytest.fixture(autouse=True)
+async def platforms() -> AsyncGenerator[None]:
+    """Return the platforms to be loaded for this test."""
+    with patch(
+        "homeassistant.components.homee.PLATFORMS", [Platform.ALARM_CONTROL_PANEL]
+    ):
+        yield
 
 
 async def setup_alarm_control_panel(
@@ -72,8 +81,8 @@ async def test_alarm_control_panel_service_disarm_error(
     with pytest.raises(ServiceValidationError) as exc_info:
         await hass.services.async_call(
             ALARM_CONTROL_PANEL_DOMAIN,
-            SERVICE_ALARM_DISARM,
-            {ATTR_ENTITY_ID: "alarm_control_panel.testhomee_status"},
+            AlarmControlPanelService.DISARM,
+            {TargetKey.ENTITY_ID: "alarm_control_panel.testhomee_status"},
             blocking=True,
         )
     assert exc_info.value.translation_domain == DOMAIN
@@ -88,9 +97,6 @@ async def test_alarm_control_panel_snapshot(
     snapshot: SnapshotAssertion,
 ) -> None:
     """Test the alarm-control_panel snapshots."""
-    with patch(
-        "homeassistant.components.homee.PLATFORMS", [Platform.ALARM_CONTROL_PANEL]
-    ):
-        await setup_alarm_control_panel(hass, mock_homee, mock_config_entry)
+    await setup_alarm_control_panel(hass, mock_homee, mock_config_entry)
 
     await snapshot_platform(hass, entity_registry, snapshot, mock_config_entry.entry_id)

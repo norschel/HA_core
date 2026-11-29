@@ -1,7 +1,5 @@
 """The Google Drive integration."""
 
-from __future__ import annotations
-
 from collections.abc import Callable
 
 from google_drive_api.exceptions import GoogleDriveApiError
@@ -28,16 +26,17 @@ DATA_BACKUP_AGENT_LISTENERS: HassKey[list[Callable[[], None]]] = HassKey(
 _PLATFORMS = (Platform.SENSOR,)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: GoogleDriveConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: GoogleDriveConfigEntry) -> None:
     """Set up Google Drive from a config entry."""
+    implementation = await async_get_config_entry_implementation(hass, entry)
+
     auth = AsyncConfigEntryAuth(
         async_get_clientsession(hass),
-        OAuth2Session(
-            hass, entry, await async_get_config_entry_implementation(hass, entry)
-        ),
+        OAuth2Session(hass, entry, implementation),
     )
 
-    # Test we can refresh the token and raise ConfigEntryAuthFailed or ConfigEntryNotReady if not
+    # Test we can refresh the token and raise
+    # ConfigEntryAuthFailed or ConfigEntryNotReady if not
     await auth.async_get_access_token()
 
     client = DriveClient(await instance_id.async_get(hass), auth)
@@ -46,7 +45,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoogleDriveConfigEntry) 
     try:
         folder_id, _ = await client.async_create_ha_root_folder_if_not_exists()
     except GoogleDriveApiError as err:
-        raise ConfigEntryNotReady from err
+        raise ConfigEntryNotReady(
+            translation_domain=DOMAIN,
+            translation_key="failed_to_get_folder",
+            translation_placeholders={"folder": "Home Assistant"},
+        ) from err
 
     def async_notify_backup_listeners() -> None:
         for listener in hass.data.get(DATA_BACKUP_AGENT_LISTENERS, []):
@@ -61,13 +64,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoogleDriveConfigEntry) 
 
     await hass.config_entries.async_forward_entry_setups(entry, _PLATFORMS)
 
-    return True
-
 
 async def async_unload_entry(
     hass: HomeAssistant, entry: GoogleDriveConfigEntry
-) -> bool:
+) -> None:
     """Unload a config entry."""
-    await hass.config_entries.async_unload_platforms(entry, _PLATFORMS)
-
-    return True
+    await hass.config_entries.async_unload_platforms_or_raise(entry, _PLATFORMS)

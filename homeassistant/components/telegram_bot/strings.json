@@ -1,11 +1,10 @@
 {
   "config": {
     "abort": {
-      "already_configured": "[%key:common::config_flow::abort::already_configured_service%]",
-      "reauth_successful": "[%key:common::config_flow::abort::reauth_successful%]",
-      "reconfigure_successful": "[%key:common::config_flow::abort::reconfigure_successful%]"
+      "already_configured": "[%key:common::config_flow::abort::already_configured_service%]"
     },
     "error": {
+      "bot_logout_failed": "Failed to log out Telegram bot. Please try again later.",
       "invalid_api_key": "[%key:common::config_flow::error::invalid_api_key%]",
       "invalid_proxy_url": "{proxy_url_error}",
       "invalid_trusted_networks": "Invalid trusted network: {error_message}",
@@ -32,14 +31,16 @@
         },
         "description": "Reconfigure Telegram bot",
         "sections": {
-          "advanced_settings": {
+          "additional_settings": {
             "data": {
-              "proxy_url": "[%key:component::telegram_bot::config::step::user::sections::advanced_settings::data::proxy_url%]"
+              "api_endpoint": "[%key:component::telegram_bot::config::step::user::sections::additional_settings::data::api_endpoint%]",
+              "proxy_url": "[%key:component::telegram_bot::config::step::user::sections::additional_settings::data::proxy_url%]"
             },
             "data_description": {
-              "proxy_url": "[%key:component::telegram_bot::config::step::user::sections::advanced_settings::data_description::proxy_url%]"
+              "api_endpoint": "[%key:component::telegram_bot::config::step::user::sections::additional_settings::data_description::api_endpoint%]",
+              "proxy_url": "[%key:component::telegram_bot::config::step::user::sections::additional_settings::data_description::proxy_url%]"
             },
-            "name": "[%key:component::telegram_bot::config::step::user::sections::advanced_settings::name%]"
+            "name": "[%key:component::telegram_bot::config::step::user::sections::additional_settings::name%]"
           }
         },
         "title": "Telegram bot setup"
@@ -55,14 +56,16 @@
         },
         "description": "To create a Telegram bot, follow these steps:\n\n1. Open Telegram and start a chat with [{botfather_username}]({botfather_url}).\n1. Send the command `/newbot`.\n1. Follow the instructions to create your bot and get your API token.",
         "sections": {
-          "advanced_settings": {
+          "additional_settings": {
             "data": {
+              "api_endpoint": "API endpoint",
               "proxy_url": "Proxy URL"
             },
             "data_description": {
+              "api_endpoint": "Telegram bot API server endpoint.\nThe bot will be **locked out for 10 minutes** if you switch back to the default.\nDefault: `{default_api_endpoint}`.",
               "proxy_url": "Proxy URL if working behind one, optionally including username and password.\n({socks_url})"
             },
-            "name": "Advanced settings"
+            "name": "Additional settings"
           }
         }
       },
@@ -82,11 +85,13 @@
   "config_subentries": {
     "allowed_chat_ids": {
       "abort": {
-        "already_configured": "Chat already configured"
+        "already_configured": "Chat already configured",
+        "entry_not_loaded": "[%key:component::telegram_bot::exceptions::entry_not_loaded::message%]"
       },
       "entry_type": "Allowed chat ID",
       "error": {
-        "chat_not_found": "Chat not found"
+        "chat_not_found": "Chat not found",
+        "telegram_error": "[%key:component::telegram_bot::config::error::telegram_error%]"
       },
       "initiate_flow": {
         "user": "Add allowed chat ID"
@@ -99,7 +104,7 @@
           "data_description": {
             "chat_id": "ID representing the user or group chat to which messages can be sent."
           },
-          "description": "To get your chat ID, follow these steps:\n\n1. Open Telegram and start a chat with [{getidsbot_username}]({getidsbot_url}).\n1. Send any message to the bot.\n1. Your chat ID is in the `id` field of the bot's response.",
+          "description": "Before you proceed, send any message to your bot: [{bot_username}]({bot_url}). This is required because Telegram prevents bots from initiating chats with users.\n\nThen follow these steps to get your chat ID:\n\n1. Open Telegram and start a chat with [{id_bot_username}]({id_bot_url}).\n1. Send any message to the bot.\n1. Your chat ID is in the `ID` field of the bot's response.\n\nMost recent chat: {most_recent_chat}",
           "title": "Add chat"
         }
       }
@@ -181,45 +186,56 @@
     "allowlist_external_dirs_error": {
       "message": "File path has not been configured in allowlist_external_dirs."
     },
-    "failed_chat_ids": {
-      "message": "Failed targets: {chat_ids}. Please verify that the chat IDs for {bot_name} have been configured."
+    "cannot_connect": {
+      "message": "Could not connect to Telegram."
     },
-    "failed_to_load_file": {
-      "message": "Failed to load file: {error}"
+    "entry_not_loaded": {
+      "message": "{telegram_bot} is not loaded"
     },
     "failed_to_load_url": {
-      "message": "Failed to load URL: {error}"
+      "message": "Failed to load {url}: {error}"
+    },
+    "failed_to_load_url_empty": {
+      "message": "Failed to load {url}: the server returned no data."
+    },
+    "failed_to_load_url_status": {
+      "message": "Failed to load {url}: the server responded with status code {status_code}."
+    },
+    "invalid_api_key": {
+      "message": "The Telegram bot API token is invalid."
     },
     "invalid_chat_ids": {
       "message": "Invalid chat IDs: {chat_ids}. Please configure the chat IDs for {bot_name}."
     },
+    "invalid_directory_path": {
+      "message": "Invalid directory path: {directory_path}. The path must not contain `~` or `..`."
+    },
+    "invalid_file_name": {
+      "message": "Invalid file name: {file_name}. The file name must not contain `~`, `..`, `/` or `\\`."
+    },
     "invalid_inline_keyboard": {
       "message": "Invalid value for inline keyboard. Only strings or lists are accepted."
+    },
+    "invalid_notify_entity": {
+      "message": "Invalid notify entity: {entity_id}"
     },
     "missing_allowed_chat_ids": {
       "message": "No allowed chat IDs found. Please add allowed chat IDs for {bot_name}."
     },
-    "missing_config_entry": {
-      "message": "No config entries found or setup failed. Please set up the Telegram Bot first."
-    },
     "missing_input": {
       "message": "{field} is required."
     },
-    "multiple_config_entry": {
-      "message": "Multiple config entries found. Please specify the Telegram bot to use in the Config entry ID field."
-    }
-  },
-  "issues": {
-    "deprecated_timeout_parameter": {
-      "fix_flow": {
-        "step": {
-          "confirm": {
-            "description": "Update all affected automations and scripts to remove the `timeout` parameter and then click SUBMIT to fix this issue.\n\nThe deprecated parameter was last seen in the `{action}` action originating from `{action_origin}`.",
-            "title": "The `timeout` parameter for {integration_title} is being removed"
-          }
-        }
-      },
-      "title": "The `timeout` parameter for {integration_title} is being removed"
+    "missing_notify_entities": {
+      "message": "Please specify at least 1 notify entity."
+    },
+    "multiple_errors": {
+      "message": "Action failed with multiple errors.\n{errors}"
+    },
+    "no_file_path": {
+      "message": "Telegram did not return a path for the requested file."
+    },
+    "platform_setup_failed": {
+      "message": "Failed to set up the Telegram bot."
     }
   },
   "options": {
@@ -256,6 +272,18 @@
         "upload_video": "Uploading video",
         "upload_video_note": "Uploading video note",
         "upload_voice": "Uploading voice"
+      }
+    },
+    "media": {
+      "fields": {
+        "authentication": "Authentication",
+        "caption": "Caption",
+        "file": "File",
+        "media_type": "Media type",
+        "password": "Password",
+        "url": "URL",
+        "username": "Username",
+        "verify_ssl": "Verify SSL"
       }
     },
     "media_type": {
@@ -317,12 +345,21 @@
           "description": "The config entry representing the Telegram bot to delete the message.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
         },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
+        },
         "message_id": {
           "description": "ID of the message to delete.",
           "name": "[%key:component::telegram_bot::services::edit_message::fields::message_id::name%]"
         }
       },
-      "name": "Delete message"
+      "name": "Delete message",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "download_file": {
       "description": "Download the file to a local path.",
@@ -362,6 +399,10 @@
           "description": "The config entry representing the Telegram bot to edit the caption.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
         },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
+        },
         "inline_keyboard": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::inline_keyboard::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::inline_keyboard::name%]"
@@ -371,7 +412,12 @@
           "name": "[%key:component::telegram_bot::services::edit_message::fields::message_id::name%]"
         }
       },
-      "name": "Edit caption"
+      "name": "Edit caption",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "edit_message": {
       "description": "Edits a previously sent message.",
@@ -387,6 +433,10 @@
         "disable_web_page_preview": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_web_page_preview::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_web_page_preview::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "inline_keyboard": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::inline_keyboard::description%]",
@@ -409,7 +459,12 @@
           "name": "Title"
         }
       },
-      "name": "Edit message"
+      "name": "Edit message",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "edit_message_media": {
       "description": "Edits the media content of a previously sent message.",
@@ -429,6 +484,10 @@
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to edit the message media.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "file": {
           "description": "Local path to the media.",
@@ -465,6 +524,9 @@
       },
       "name": "Edit message media",
       "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        },
         "url_options": {
           "name": "[%key:component::telegram_bot::services::send_photo::sections::url_options::name%]"
         }
@@ -481,6 +543,10 @@
           "description": "The config entry representing the Telegram bot to edit the reply markup.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
         },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
+        },
         "inline_keyboard": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::inline_keyboard::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::inline_keyboard::name%]"
@@ -490,7 +556,12 @@
           "name": "[%key:component::telegram_bot::services::edit_message::fields::message_id::name%]"
         }
       },
-      "name": "Edit reply markup"
+      "name": "Edit reply markup",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "leave_chat": {
       "description": "Removes the bot from the chat.",
@@ -502,9 +573,18 @@
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to leave the chat.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         }
       },
-      "name": "Leave chat"
+      "name": "Leave chat",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "send_animation": {
       "description": "Sends an animation.",
@@ -517,6 +597,10 @@
           "description": "[%key:component::telegram_bot::services::send_photo::fields::caption::description%]",
           "name": "[%key:component::telegram_bot::services::send_photo::fields::caption::name%]"
         },
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the animation.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
@@ -524,6 +608,10 @@
         "disable_notification": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "file": {
           "description": "Local path to a GIF or H.264/MPEG-4 AVC video without sound.",
@@ -557,10 +645,6 @@
           "description": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::name%]"
         },
-        "target": {
-          "description": "[%key:component::telegram_bot::services::send_photo::fields::target::description%]",
-          "name": "Target"
-        },
         "url": {
           "description": "Remote path to a GIF or H.264/MPEG-4 AVC video without sound.",
           "name": "[%key:common::config_flow::data::url%]"
@@ -576,6 +660,9 @@
       },
       "name": "Send animation",
       "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        },
         "url_options": {
           "name": "[%key:component::telegram_bot::services::send_photo::sections::url_options::name%]"
         }
@@ -588,20 +675,29 @@
           "description": "Chat action to be sent.",
           "name": "Chat action"
         },
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the chat action.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
         },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
+        },
         "message_thread_id": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::message_thread_id::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::message_thread_id::name%]"
-        },
-        "target": {
-          "description": "An array of pre-authorized chat IDs to send the chat action to. If not present, first allowed chat ID is the default.",
-          "name": "Target"
         }
       },
-      "name": "Send chat action"
+      "name": "Send chat action",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "send_document": {
       "description": "Sends a document.",
@@ -614,6 +710,10 @@
           "description": "[%key:component::telegram_bot::services::send_photo::fields::caption::description%]",
           "name": "[%key:component::telegram_bot::services::send_photo::fields::caption::name%]"
         },
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the document.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
@@ -621,6 +721,10 @@
         "disable_notification": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "file": {
           "description": "Local path to a document.",
@@ -654,10 +758,6 @@
           "description": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::name%]"
         },
-        "target": {
-          "description": "[%key:component::telegram_bot::services::send_photo::fields::target::description%]",
-          "name": "Target"
-        },
         "url": {
           "description": "Remote path to a document.",
           "name": "[%key:common::config_flow::data::url%]"
@@ -673,6 +773,9 @@
       },
       "name": "Send document",
       "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        },
         "url_options": {
           "name": "[%key:component::telegram_bot::services::send_photo::sections::url_options::name%]"
         }
@@ -681,6 +784,10 @@
     "send_location": {
       "description": "Sends a location.",
       "fields": {
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the location.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
@@ -688,6 +795,10 @@
         "disable_notification": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "inline_keyboard": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::inline_keyboard::description%]",
@@ -716,17 +827,69 @@
         "reply_to_message_id": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::name%]"
-        },
-        "target": {
-          "description": "An array of pre-authorized chat IDs to send the location to. If not present, first allowed chat ID is the default.",
-          "name": "Target"
         }
       },
-      "name": "Send location"
+      "name": "Send location",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
+    },
+    "send_media_group": {
+      "description": "Sends a group of photos, videos, documents or audios as an album. Documents and audio files can only be grouped in an album with messages of the same type.",
+      "fields": {
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
+        "config_entry_id": {
+          "description": "The config entry representing the Telegram bot to send the media group.",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
+        },
+        "disable_notification": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
+        },
+        "media": {
+          "description": "A list of media to be sent.",
+          "name": "Media"
+        },
+        "message_thread_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::message_thread_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::message_thread_id::name%]"
+        },
+        "parse_mode": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::parse_mode::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::parse_mode::name%]"
+        },
+        "protect_content": {
+          "description": "Protects the contents of the sent message from forwarding and saving.",
+          "name": "Protect content"
+        },
+        "reply_to_message_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::name%]"
+        }
+      },
+      "name": "Send media group",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "send_message": {
       "description": "Sends a notification.",
       "fields": {
+        "chat_id": {
+          "description": "An array of pre-authorized chat IDs to send the notification to. If not present, first allowed chat ID is the default.",
+          "name": "Chat ID"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the message.",
           "name": "Config entry ID"
@@ -738,6 +901,10 @@
         "disable_web_page_preview": {
           "description": "Disables link previews for links in the message.",
           "name": "Disable web page preview"
+        },
+        "entity_id": {
+          "description": "Notification targets.",
+          "name": "Notify target"
         },
         "inline_keyboard": {
           "description": "List of rows of commands, comma-separated, to make a custom inline keyboard with buttons with associated callback data.",
@@ -767,16 +934,56 @@
           "description": "Mark the message as a reply to a previous message.",
           "name": "Reply to message ID"
         },
-        "target": {
-          "description": "An array of pre-authorized chat IDs to send the notification to. If not present, first allowed chat ID is the default.",
-          "name": "Target"
-        },
         "title": {
           "description": "Optional title for your notification. Will be composed as '%title\\n%message'.",
           "name": "Title"
         }
       },
-      "name": "Send message"
+      "name": "Send message",
+      "sections": {
+        "additional_fields": {
+          "name": "Additional options"
+        }
+      }
+    },
+    "send_message_draft": {
+      "description": "Shows a partial message (draft) in Telegram while the full message is still being generated.",
+      "fields": {
+        "chat_id": {
+          "description": "One or more pre-authorized chat IDs to send the message draft to.",
+          "name": "[%key:component::telegram_bot::services::edit_message::fields::chat_id::name%]"
+        },
+        "config_entry_id": {
+          "description": "The config entry representing the Telegram bot to send the message draft.",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
+        },
+        "draft_id": {
+          "description": "Unique identifier of the message draft. Changes of drafts with the same identifier are animated.",
+          "name": "Draft ID"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
+        },
+        "message": {
+          "description": "Available part of the message for temporary notification.\nCan't parse entities? Format your message according to the [formatting options]({formatting_options_url}).",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::message::name%]"
+        },
+        "message_thread_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::message_thread_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::message_thread_id::name%]"
+        },
+        "parse_mode": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::parse_mode::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::parse_mode::name%]"
+        }
+      },
+      "name": "Send message draft",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "send_photo": {
       "description": "Sends a photo.",
@@ -789,6 +996,10 @@
           "description": "The title of the media.\nCan't parse entities? Format your message according to the [formatting options]({formatting_options_url}).",
           "name": "Caption"
         },
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the photo.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
@@ -796,6 +1007,10 @@
         "disable_notification": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "file": {
           "description": "Local path to an image.",
@@ -829,10 +1044,6 @@
           "description": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::name%]"
         },
-        "target": {
-          "description": "An array of pre-authorized chat IDs to send the document to. If not present, first allowed chat ID is the default.",
-          "name": "Target"
-        },
         "url": {
           "description": "Remote path to an image.",
           "name": "[%key:common::config_flow::data::url%]"
@@ -848,6 +1059,9 @@
       },
       "name": "Send photo",
       "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        },
         "url_options": {
           "name": "URL options"
         }
@@ -860,6 +1074,10 @@
           "description": "If the poll allows multiple answers.",
           "name": "Allow multiple answers"
         },
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the poll.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
@@ -867,6 +1085,10 @@
         "disable_notification": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "is_anonymous": {
           "description": "If the poll needs to be anonymous. This is the default.",
@@ -891,13 +1113,14 @@
         "reply_to_message_id": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::name%]"
-        },
-        "target": {
-          "description": "[%key:component::telegram_bot::services::send_location::fields::target::description%]",
-          "name": "Target"
         }
       },
-      "name": "Send poll"
+      "name": "Send poll",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     },
     "send_sticker": {
       "description": "Sends a sticker.",
@@ -906,6 +1129,10 @@
           "description": "[%key:component::telegram_bot::services::send_photo::fields::authentication::description%]",
           "name": "[%key:component::telegram_bot::services::send_photo::fields::authentication::name%]"
         },
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the sticker.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
@@ -913,6 +1140,10 @@
         "disable_notification": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "file": {
           "description": "Local path to a static .webp or animated .tgs sticker.",
@@ -946,10 +1177,6 @@
           "description": "ID of a sticker that exists on telegram servers.",
           "name": "Sticker ID"
         },
-        "target": {
-          "description": "[%key:component::telegram_bot::services::send_photo::fields::target::description%]",
-          "name": "Target"
-        },
         "url": {
           "description": "Remote path to a static .webp or animated .tgs sticker.",
           "name": "[%key:common::config_flow::data::url%]"
@@ -965,6 +1192,9 @@
       },
       "name": "Send sticker",
       "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        },
         "url_options": {
           "name": "[%key:component::telegram_bot::services::send_photo::sections::url_options::name%]"
         }
@@ -981,6 +1211,10 @@
           "description": "[%key:component::telegram_bot::services::send_photo::fields::caption::description%]",
           "name": "[%key:component::telegram_bot::services::send_photo::fields::caption::name%]"
         },
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the video.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
@@ -988,6 +1222,10 @@
         "disable_notification": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "file": {
           "description": "Local path to a video.",
@@ -1021,10 +1259,6 @@
           "description": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::name%]"
         },
-        "target": {
-          "description": "[%key:component::telegram_bot::services::send_photo::fields::target::description%]",
-          "name": "Target"
-        },
         "url": {
           "description": "Remote path to a video.",
           "name": "[%key:common::config_flow::data::url%]"
@@ -1040,6 +1274,9 @@
       },
       "name": "Send video",
       "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        },
         "url_options": {
           "name": "[%key:component::telegram_bot::services::send_photo::sections::url_options::name%]"
         }
@@ -1056,6 +1293,10 @@
           "description": "[%key:component::telegram_bot::services::send_photo::fields::caption::description%]",
           "name": "[%key:component::telegram_bot::services::send_photo::fields::caption::name%]"
         },
+        "chat_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::chat_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::chat_id::name%]"
+        },
         "config_entry_id": {
           "description": "The config entry representing the Telegram bot to send the voice message.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
@@ -1063,6 +1304,10 @@
         "disable_notification": {
           "description": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::disable_notification::name%]"
+        },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
         },
         "file": {
           "description": "Local path to a voice message.",
@@ -1092,10 +1337,6 @@
           "description": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::description%]",
           "name": "[%key:component::telegram_bot::services::send_message::fields::reply_to_message_id::name%]"
         },
-        "target": {
-          "description": "[%key:component::telegram_bot::services::send_photo::fields::target::description%]",
-          "name": "Target"
-        },
         "url": {
           "description": "Remote path to a voice message.",
           "name": "[%key:common::config_flow::data::url%]"
@@ -1111,6 +1352,9 @@
       },
       "name": "Send voice",
       "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        },
         "url_options": {
           "name": "[%key:component::telegram_bot::services::send_photo::sections::url_options::name%]"
         }
@@ -1127,6 +1371,10 @@
           "description": "The config entry representing the Telegram bot to set the message reaction.",
           "name": "[%key:component::telegram_bot::services::send_message::fields::config_entry_id::name%]"
         },
+        "entity_id": {
+          "description": "[%key:component::telegram_bot::services::send_message::fields::entity_id::description%]",
+          "name": "[%key:component::telegram_bot::services::send_message::fields::entity_id::name%]"
+        },
         "is_big": {
           "description": "Whether the reaction animation should be large.",
           "name": "Large animation"
@@ -1140,7 +1388,12 @@
           "name": "Reaction"
         }
       },
-      "name": "Set message reaction"
+      "name": "Set message reaction",
+      "sections": {
+        "additional_fields": {
+          "name": "[%key:component::telegram_bot::services::send_message::sections::additional_fields::name%]"
+        }
+      }
     }
   }
 }

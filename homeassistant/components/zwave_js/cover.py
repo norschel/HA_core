@@ -1,13 +1,14 @@
 """Support for Z-Wave cover devices."""
 
-from __future__ import annotations
-
-from typing import Any, cast
+from typing import Any, cast, override
 
 from zwave_js_server.const import (
     CURRENT_VALUE_PROPERTY,
+    SET_VALUE_SUCCESS,
     TARGET_STATE_PROPERTY,
     TARGET_VALUE_PROPERTY,
+    CommandClass,
+    SetValueStatus,
 )
 from zwave_js_server.const.command_class.barrier_operator import BarrierState
 from zwave_js_server.const.command_class.multilevel_switch import (
@@ -21,6 +22,7 @@ from zwave_js_server.const.command_class.window_covering import (
     WINDOW_COVERING_LEVEL_CHANGE_DOWN_PROPERTY,
     WINDOW_COVERING_LEVEL_CHANGE_UP_PROPERTY,
     SlatStates,
+    WindowCoveringPropertyKey,
 )
 from zwave_js_server.model.driver import Driver
 from zwave_js_server.model.value import Value as ZwaveValue
@@ -38,12 +40,24 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import COVER_POSITION_PROPERTY_KEYS, COVER_TILT_PROPERTY_KEYS, DOMAIN
-from .discovery import ZwaveDiscoveryInfo
 from .discovery_data_template import CoverTiltDataTemplate
 from .entity import ZWaveBaseEntity
-from .models import ZwaveJSConfigEntry
+from .models import ZwaveDiscoveryInfo, ZwaveJSConfigEntry
 
 PARALLEL_UPDATES = 0
+
+HORIZONTAL_POSITION_PROPERTY_KEYS = {
+    WindowCoveringPropertyKey.OUTBOUND_LEFT,
+    WindowCoveringPropertyKey.OUTBOUND_LEFT_NO_POSITION,
+    WindowCoveringPropertyKey.OUTBOUND_RIGHT,
+    WindowCoveringPropertyKey.OUTBOUND_RIGHT_NO_POSITION,
+    WindowCoveringPropertyKey.INBOUND_LEFT,
+    WindowCoveringPropertyKey.INBOUND_LEFT_NO_POSITION,
+    WindowCoveringPropertyKey.INBOUND_RIGHT,
+    WindowCoveringPropertyKey.INBOUND_RIGHT_NO_POSITION,
+    WindowCoveringPropertyKey.INBOUND_LEFT_RIGHT,
+    WindowCoveringPropertyKey.INBOUND_LEFT_RIGHT_NO_POSITION,
+}
 
 
 async def async_setup_entry(
@@ -85,6 +99,8 @@ class CoverPositionMixin(ZWaveBaseEntity, CoverEntity):
     _current_position_value: ZwaveValue | None = None
     _target_position_value: ZwaveValue | None = None
     _stop_position_value: ZwaveValue | None = None
+    # Remember whether the moving state can be tracked reliably for this device.
+    _moving_state_disabled: bool = False
 
     def _set_position_values(
         self,
@@ -125,13 +141,13 @@ class CoverPositionMixin(ZWaveBaseEntity, CoverEntity):
     def _fully_open_position(self) -> int:
         """Return value that represents fully opened position."""
         max_ = self.info.primary_value.metadata.max
-        return 99 if max_ is None else max_
+        return 99 if max_ is None else int(max_)
 
     @property
     def _fully_closed_position(self) -> int:
         """Return value that represents fully closed position."""
         min_ = self.info.primary_value.metadata.min
-        return 0 if min_ is None else min_
+        return 0 if min_ is None else int(min_)
 
     @property
     def _position_range(self) -> int:
@@ -139,15 +155,35 @@ class CoverPositionMixin(ZWaveBaseEntity, CoverEntity):
         return self._fully_open_position - self._fully_closed_position
 
     @property
+    @override
     def is_closed(self) -> bool | None:
         """Return true if cover is closed."""
         if not (value := self._current_position_value) or value.value is None:
             return None
         return bool(value.value == self._fully_closed_position)
 
+    @callback
+    @override
+    def on_value_update(self) -> None:
+        """Clear moving state when current position reaches target."""
+        if not self._attr_is_opening and not self._attr_is_closing:
+            return
+
+        if (current := self._current_position_value) is None or current.value is None:
+            return
+
+        if (
+            (t := self._target_position_value) is not None
+            and t.value is not None
+            and current.value == t.value
+        ):
+            self._attr_is_opening = False
+            self._attr_is_closing = False
+
     @property
+    @override
     def current_cover_position(self) -> int | None:
-        """Return the current position of cover where 0 means closed and 100 is fully open."""
+        """Return current position of cover (0=closed, 100=open)."""
         if (
             self._current_position_value is None
             or self._current_position_value.value is None
@@ -156,33 +192,75 @@ class CoverPositionMixin(ZWaveBaseEntity, CoverEntity):
             return None
         return self.zwave_to_percent_position(self._current_position_value.value)
 
+    async def _async_set_position_and_update_moving_state(
+        self, target_position: int
+    ) -> None:
+        """Set the target position and update the moving state if applicable."""
+        assert self._target_position_value
+        result = await self._async_set_value(
+            self._target_position_value, target_position
+        )
+        if (
+            self._moving_state_disabled
+            # If the command is unsupervised, or the device reported that it started
+            # working, we can assume the cover is moving in the desired direction.
+            or result is None
+            or result.status
+            not in (SetValueStatus.WORKING, SetValueStatus.SUCCESS_UNSUPERVISED)
+            # If we don't know the current position, we don't know which direction
+            # the cover is moving, so we can't update the moving state.
+            or (current_value := self._current_position_value) is None
+            or (current := current_value.value) is None
+        ):
+            return
+
+        if target_position > current:
+            self._attr_is_opening = True
+            self._attr_is_closing = False
+        elif target_position < current:
+            self._attr_is_opening = False
+            self._attr_is_closing = True
+        else:
+            return
+
+        self.async_write_ha_state()
+
+    @override
     async def async_set_cover_position(self, **kwargs: Any) -> None:
         """Move the cover to a specific position."""
-        assert self._target_position_value
-        await self._async_set_value(
-            self._target_position_value,
-            self.percent_to_zwave_position(kwargs[ATTR_POSITION]),
+        await self._async_set_position_and_update_moving_state(
+            self.percent_to_zwave_position(kwargs[ATTR_POSITION])
         )
 
+    @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
-        assert self._target_position_value
-        await self._async_set_value(
-            self._target_position_value, self._fully_open_position
+        await self._async_set_position_and_update_moving_state(
+            self._fully_open_position
         )
 
+    @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close cover."""
-        assert self._target_position_value
-        await self._async_set_value(
-            self._target_position_value, self._fully_closed_position
+        await self._async_set_position_and_update_moving_state(
+            self._fully_closed_position
         )
 
+    @override
     async def async_stop_cover(self, **kwargs: Any) -> None:
         """Stop cover."""
         assert self._stop_position_value
         # Stop the cover, will stop regardless of the actual direction of travel.
-        await self._async_set_value(self._stop_position_value, False)
+        result = await self._async_set_value(self._stop_position_value, False)
+        # When stopping is successful (or unsupervised),
+        # we can assume the cover has stopped moving.
+        if result is not None and result.status in (
+            SetValueStatus.SUCCESS,
+            SetValueStatus.SUCCESS_UNSUPERVISED,
+        ):
+            self._attr_is_opening = False
+            self._attr_is_closing = False
+            self.async_write_ha_state()
 
 
 class CoverTiltMixin(ZWaveBaseEntity, CoverEntity):
@@ -229,13 +307,13 @@ class CoverTiltMixin(ZWaveBaseEntity, CoverEntity):
     def _fully_open_tilt(self) -> int:
         """Return value that represents fully opened tilt."""
         max_ = self.info.primary_value.metadata.max
-        return 99 if max_ is None else max_
+        return 99 if max_ is None else int(max_)
 
     @property
     def _fully_closed_tilt(self) -> int:
         """Return value that represents fully closed tilt."""
         min_ = self.info.primary_value.metadata.min
-        return 0 if min_ is None else min_
+        return 0 if min_ is None else int(min_)
 
     @property
     def _tilt_range(self) -> int:
@@ -243,6 +321,7 @@ class CoverTiltMixin(ZWaveBaseEntity, CoverEntity):
         return self._fully_open_tilt - self._fully_closed_tilt
 
     @property
+    @override
     def current_cover_tilt_position(self) -> int | None:
         """Return current position of cover tilt.
 
@@ -252,6 +331,7 @@ class CoverTiltMixin(ZWaveBaseEntity, CoverEntity):
             return None
         return self.zwave_to_percent_tilt(int(value.value))
 
+    @override
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
         """Move the cover tilt to a specific position."""
         assert self._target_tilt_value
@@ -260,16 +340,19 @@ class CoverTiltMixin(ZWaveBaseEntity, CoverEntity):
             self.percent_to_zwave_tilt(kwargs[ATTR_TILT_POSITION]),
         )
 
+    @override
     async def async_open_cover_tilt(self, **kwargs: Any) -> None:
         """Open the cover tilt."""
         assert self._target_tilt_value
         await self._async_set_value(self._target_tilt_value, self._fully_open_tilt)
 
+    @override
     async def async_close_cover_tilt(self, **kwargs: Any) -> None:
         """Close the cover tilt."""
         assert self._target_tilt_value
         await self._async_set_value(self._target_tilt_value, self._fully_closed_tilt)
 
+    @override
     async def async_stop_cover_tilt(self, **kwargs: Any) -> None:
         """Stop the cover tilt."""
         assert self._stop_tilt_value
@@ -297,6 +380,17 @@ class ZWaveMultilevelSwitchCover(CoverPositionMixin):
             ),
         )
 
+        # Multilevel Switch CC v3 and earlier don't report targetValue,
+        # so we cannot determine when the cover stops moving,
+        # especially when the device is controlled physically.
+        # OPENING/CLOSING states must not be used for these devices,
+        # because they will become stale/incorrect.
+        if (
+            self.info.primary_value.command_class == CommandClass.SWITCH_MULTILEVEL
+            and self.info.primary_value.cc_version < 4
+        ):
+            self._moving_state_disabled = True
+
         # Entity class attributes
         self._attr_device_class = CoverDeviceClass.WINDOW
         if (
@@ -317,6 +411,12 @@ class ZWaveMultilevelSwitchCover(CoverPositionMixin):
             and self.info.platform_hint.startswith("gate")
         ):
             self._attr_device_class = CoverDeviceClass.GATE
+        elif (
+            isinstance(self.info, ZwaveDiscoveryInfo)
+            and self.info.platform_hint
+            and self.info.platform_hint.startswith("shade")
+        ):
+            self._attr_device_class = CoverDeviceClass.SHADE
 
 
 class ZWaveTiltCover(ZWaveMultilevelSwitchCover, CoverTiltMixin):
@@ -406,34 +506,94 @@ class ZWaveWindowCovering(CoverPositionMixin, CoverTiltMixin):
             if value and value.property_key_name
         ]
         self._attr_name = self.generate_name(additional_info=additional_info)
-        self._attr_device_class = CoverDeviceClass.WINDOW
+        if tilt_value:
+            self._attr_device_class = CoverDeviceClass.BLIND
+            self._attr_tilt_start_angle = -90
+            self._attr_tilt_end_angle = 90
+            # The open slat value 50 of the 0-99 scale reads back as 51
+            self._attr_open_tilt_position = self.zwave_to_percent_tilt(SlatStates.OPEN)
+        elif pos_value and pos_value.property_key in HORIZONTAL_POSITION_PROPERTY_KEYS:
+            self._attr_device_class = CoverDeviceClass.CURTAIN
+        else:
+            self._attr_device_class = CoverDeviceClass.SHADE
 
     @property
+    @override
     def _fully_open_tilt(self) -> int:
         """Return position to open cover tilt."""
         return SlatStates.OPEN
 
     @property
+    @override
     def _fully_closed_tilt(self) -> int:
         """Return position to close cover tilt."""
         return SlatStates.CLOSED_1
 
     @property
+    @override
     def _tilt_range(self) -> int:
         """Return range of valid tilt positions."""
         return abs(SlatStates.CLOSED_2 - SlatStates.CLOSED_1)
 
+    @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the cover."""
-        await self._async_set_value(self._up_value, True)
+        # Check before issuing the command in case targetValue report arrives early.
+        already_open = (
+            (cv := self._current_position_value) is not None
+            and cv.value is not None
+            and (tpv := self._target_position_value) is not None
+            and tpv.value == cv.value == self._fully_open_position
+        )
+        result = await self._async_set_value(self._up_value, True)
+        # StartLevelChange: SUCCESS means the device started
+        # moving in the desired direction
+        if (
+            result is not None
+            and result.status in SET_VALUE_SUCCESS
+            and self.supported_features & CoverEntityFeature.SET_POSITION
+            and not already_open
+        ):
+            self._attr_is_opening = True
+            self._attr_is_closing = False
+            self.async_write_ha_state()
 
+    @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close the cover."""
-        await self._async_set_value(self._down_value, True)
+        # Check before issuing the command in case targetValue report arrives early.
+        already_closed = (
+            (cv := self._current_position_value) is not None
+            and cv.value is not None
+            and (tpv := self._target_position_value) is not None
+            and tpv.value == cv.value == self._fully_closed_position
+        )
+        result = await self._async_set_value(self._down_value, True)
+        # StartLevelChange: SUCCESS means the device started
+        # moving in the desired direction
+        if (
+            result is not None
+            and result.status in SET_VALUE_SUCCESS
+            and self.supported_features & CoverEntityFeature.SET_POSITION
+            and not already_closed
+        ):
+            self._attr_is_opening = False
+            self._attr_is_closing = True
+            self.async_write_ha_state()
 
+    @override
     async def async_stop_cover(self, **kwargs: Any) -> None:
         """Stop the cover."""
-        await self._async_set_value(self._up_value, False)
+        result = await self._async_set_value(self._up_value, False)
+        # When stopping is successful (or unsupervised),
+        # we can assume the cover has stopped moving.
+        if result is not None and result.status in (
+            SetValueStatus.SUCCESS,
+            SetValueStatus.SUCCESS_UNSUPERVISED,
+        ):
+            self._attr_is_opening = False
+            self._attr_is_closing = False
+            self.async_write_ha_state()
 
 
 class ZwaveMotorizedBarrier(ZWaveBaseEntity, CoverEntity):
@@ -457,6 +617,7 @@ class ZwaveMotorizedBarrier(ZWaveBaseEntity, CoverEntity):
         )
 
     @property
+    @override
     def is_opening(self) -> bool | None:
         """Return if the cover is opening or not."""
         if self.info.primary_value.value is None:
@@ -464,6 +625,7 @@ class ZwaveMotorizedBarrier(ZWaveBaseEntity, CoverEntity):
         return bool(self.info.primary_value.value == BarrierState.OPENING)
 
     @property
+    @override
     def is_closing(self) -> bool | None:
         """Return if the cover is closing or not."""
         if self.info.primary_value.value is None:
@@ -471,6 +633,7 @@ class ZwaveMotorizedBarrier(ZWaveBaseEntity, CoverEntity):
         return bool(self.info.primary_value.value == BarrierState.CLOSING)
 
     @property
+    @override
     def is_closed(self) -> bool | None:
         """Return if the cover is closed or not."""
         if self.info.primary_value.value is None:
@@ -484,10 +647,12 @@ class ZwaveMotorizedBarrier(ZWaveBaseEntity, CoverEntity):
 
         return bool(self.info.primary_value.value == BarrierState.CLOSED)
 
+    @override
     async def async_open_cover(self, **kwargs: Any) -> None:
         """Open the garage door."""
         await self._async_set_value(self._target_state, BarrierState.OPEN)
 
+    @override
     async def async_close_cover(self, **kwargs: Any) -> None:
         """Close the garage door."""
         await self._async_set_value(self._target_state, BarrierState.CLOSED)

@@ -1,14 +1,13 @@
 {
   "config": {
     "abort": {
-      "addon_get_discovery_info_failed": "Failed to get Matter Server add-on discovery info.",
-      "addon_info_failed": "Failed to get Matter Server add-on info.",
-      "addon_install_failed": "Failed to install the Matter Server add-on.",
-      "addon_start_failed": "Failed to start the Matter Server add-on.",
+      "addon_get_discovery_info_failed": "Failed to get Matter Server app discovery info.",
+      "addon_info_failed": "Failed to get Matter Server app info.",
+      "addon_install_failed": "Failed to install the Matter Server app.",
+      "addon_start_failed": "Failed to start the Matter Server app.",
       "already_configured": "[%key:common::config_flow::abort::already_configured_device%]",
-      "already_in_progress": "[%key:common::config_flow::abort::already_in_progress%]",
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
-      "not_matter_addon": "Discovered add-on is not the official Matter Server add-on.",
+      "not_matter_addon": "Discovered app is not the official Matter Server app.",
       "reconfiguration_successful": "Successfully reconfigured the Matter integration."
     },
     "error": {
@@ -18,15 +17,15 @@
     },
     "flow_title": "{name}",
     "progress": {
-      "install_addon": "Please wait while the Matter Server add-on installation finishes. This can take several minutes.",
-      "start_addon": "Please wait while the Matter Server add-on starts. This add-on is what powers Matter in Home Assistant. This may take some seconds."
+      "install_addon": "Please wait while the Matter Server app installation finishes. This can take several minutes.",
+      "start_addon": "Please wait while the Matter Server app starts. This app is what powers Matter in Home Assistant. This may take some seconds."
     },
     "step": {
       "hassio_confirm": {
-        "title": "Set up the Matter integration with the Matter Server add-on"
+        "title": "Set up the Matter integration with the Matter Server app"
       },
       "install_addon": {
-        "title": "The add-on installation has started"
+        "title": "The app installation has started"
       },
       "manual": {
         "data": {
@@ -35,18 +34,83 @@
       },
       "on_supervisor": {
         "data": {
-          "use_addon": "Use the official Matter Server Supervisor add-on"
+          "use_addon": "Use the official Matter Server Supervisor app"
         },
-        "description": "Do you want to use the official Matter Server Supervisor add-on?\n\nIf you are already running the Matter Server in another add-on, in a custom container, natively etc., then do not select this option.",
+        "description": "Do you want to use the official Matter Server Supervisor app?\n\nIf you are already running the Matter Server in another app, in a custom container, natively etc., then do not select this option.",
         "title": "Select connection method"
       },
       "start_addon": {
-        "title": "Starting add-on."
+        "title": "Starting app."
       }
+    }
+  },
+  "device": {
+    "channel": {
+      "name": "Channel {number}"
+    },
+    "column": {
+      "name": "Column {column}"
+    },
+    "position_bottom": {
+      "name": "Bottom"
+    },
+    "position_bottom_left": {
+      "name": "Bottom left"
+    },
+    "position_bottom_middle": {
+      "name": "Bottom middle"
+    },
+    "position_bottom_right": {
+      "name": "Bottom right"
+    },
+    "position_left": {
+      "name": "Left"
+    },
+    "position_middle": {
+      "name": "Middle"
+    },
+    "position_middle_left": {
+      "name": "Middle left"
+    },
+    "position_middle_right": {
+      "name": "Middle right"
+    },
+    "position_right": {
+      "name": "Right"
+    },
+    "position_top": {
+      "name": "Top"
+    },
+    "position_top_left": {
+      "name": "Top left"
+    },
+    "position_top_middle": {
+      "name": "Top middle"
+    },
+    "position_top_right": {
+      "name": "Top right"
+    },
+    "row": {
+      "name": "Row {row}"
+    },
+    "row_column": {
+      "name": "Row {row}, column {column}"
     }
   },
   "entity": {
     "binary_sensor": {
+      "active_hardware_faults": {
+        "name": "Hardware faults"
+      },
+      "active_network_faults": {
+        "name": "Network faults"
+      },
+      "active_radio_faults": {
+        "name": "Radio faults"
+      },
+      "actuator": {
+        "name": "Actuator"
+      },
       "alarm_door": {
         "name": "Door alarm"
       },
@@ -138,11 +202,28 @@
       },
       "stop": {
         "name": "[%key:common::action::stop%]"
+      },
+      "temporary_mute_request": {
+        "name": "Temporary mute"
+      }
+    },
+    "camera": {
+      "camera": {
+        "name": "[%key:component::camera::title%]"
       }
     },
     "climate": {
       "thermostat": {
-        "name": "Thermostat"
+        "name": "Thermostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "going_to_sleep": "Going to sleep",
+              "vacation": "Vacation",
+              "wake": "Wake"
+            }
+          }
+        }
       }
     },
     "cover": {
@@ -152,7 +233,6 @@
     },
     "event": {
       "button": {
-        "name": "Button",
         "state_attributes": {
           "event_type": {
             "state": {
@@ -211,6 +291,12 @@
       "cook_time": {
         "name": "Cooking time"
       },
+      "detection_delay": {
+        "name": "Detection delay"
+      },
+      "detection_threshold": {
+        "name": "Detection threshold"
+      },
       "hold_time": {
         "name": "Hold time"
       },
@@ -219,6 +305,9 @@
       },
       "led_indicator_intensity_on": {
         "name": "LED on intensity"
+      },
+      "music_sync_sensitivity": {
+        "name": "Music sync sensitivity"
       },
       "occupied_setback": {
         "name": "Occupied setback"
@@ -235,8 +324,20 @@
       "on_transition_time": {
         "name": "On transition time"
       },
+      "power_on_color_temperature": {
+        "name": "Power-on color temperature"
+      },
+      "power_on_level": {
+        "name": "Power-on level"
+      },
       "pump_setpoint": {
         "name": "Setpoint"
+      },
+      "sensitivity_level": {
+        "name": "Sensitivity"
+      },
+      "slat_rotation_time": {
+        "name": "Slat rotation time"
       },
       "speaker_setpoint": {
         "name": "Volume"
@@ -246,6 +347,12 @@
       },
       "temperature_setpoint": {
         "name": "Temperature setpoint"
+      },
+      "travel_time_down": {
+        "name": "Travel time down"
+      },
+      "travel_time_up": {
+        "name": "Travel time up"
       },
       "user_code_temporary_disable_time": {
         "name": "User code temporary disable time"
@@ -258,6 +365,13 @@
       }
     },
     "select": {
+      "blind_type": {
+        "name": "Blind type",
+        "state": {
+          "roller_shutter": "Roller shutter",
+          "venetian_blind": "Venetian blind"
+        }
+      },
       "clean_mode": {
         "name": "Clean mode"
       },
@@ -298,6 +412,23 @@
       "mode": {
         "name": "Mode"
       },
+      "music_sync_effect": {
+        "name": "Music sync effect",
+        "state": {
+          "dash": "Dash",
+          "flash": "Flash",
+          "pulse": "Pulse",
+          "stretch": "Stretch"
+        }
+      },
+      "night_vision": {
+        "name": "Night vision",
+        "state": {
+          "auto": "[%key:common::state::auto%]",
+          "off": "[%key:common::state::off%]",
+          "on": "[%key:common::state::on%]"
+        }
+      },
       "power_level": {
         "name": "Power level (W)"
       },
@@ -310,6 +441,9 @@
           "normal": "[%key:common::state::normal%]"
         }
       },
+      "selected_chime": {
+        "name": "Chime sound"
+      },
       "sensitivity_level": {
         "name": "Sensitivity",
         "state": {
@@ -319,12 +453,26 @@
         }
       },
       "startup_on_off": {
-        "name": "Power-on behavior on startup",
+        "name": "Power-on behavior",
         "state": {
           "off": "[%key:common::state::off%]",
           "on": "[%key:common::state::on%]",
-          "previous": "Previous",
+          "previous": "Previous state",
           "toggle": "[%key:common::action::toggle%]"
+        }
+      },
+      "switch_connection_mode": {
+        "name": "Connection mode",
+        "state": {
+          "directly_connected": "Directly connected",
+          "matter_only": "Matter only"
+        }
+      },
+      "switch_type": {
+        "name": "Switch type",
+        "state": {
+          "button": "Button",
+          "switch": "Switch"
         }
       },
       "temperature_display_mode": {
@@ -332,6 +480,13 @@
       },
       "temperature_level": {
         "name": "Temperature level"
+      },
+      "travel_time_mode": {
+        "name": "Travel time mode",
+        "state": {
+          "automatic": "Automatic",
+          "manual": "Manual"
+        }
       },
       "water_heater_mode": {
         "name": "Water heater mode"
@@ -369,6 +524,9 @@
           "not_charging": "Not charging"
         }
       },
+      "battery_quantity": {
+        "name": "Battery quantity"
+      },
       "battery_replacement_description": {
         "name": "Battery type"
       },
@@ -380,6 +538,21 @@
       },
       "battery_voltage": {
         "name": "Battery voltage"
+      },
+      "boot_reason": {
+        "name": "Boot reason",
+        "state": {
+          "brown_out_reset": "Brownout reset",
+          "hardware_watchdog_reset": "Hardware watchdog reset",
+          "power_on_reboot": "Power-on reboot",
+          "software_reset": "Software reset",
+          "software_update_completed": "Software update completed",
+          "software_watchdog_reset": "Software watchdog reset",
+          "unspecified": "Unspecified"
+        }
+      },
+      "commodity_price": {
+        "name": "Current price"
       },
       "contamination_state": {
         "name": "Contamination state",
@@ -543,14 +716,34 @@
       "pump_speed": {
         "name": "Rotation speed"
       },
+      "radon_concentration": {
+        "name": "Radon concentration"
+      },
       "reactive_current": {
         "name": "Reactive current"
+      },
+      "reboot_count": {
+        "name": "Reboot count"
       },
       "rms_current": {
         "name": "Effective current"
       },
       "rms_voltage": {
         "name": "Effective voltage"
+      },
+      "setpoint_change_amount": {
+        "name": "Setpoint change amount"
+      },
+      "setpoint_change_source": {
+        "name": "Setpoint change source",
+        "state": {
+          "external": "External",
+          "manual": "Manual",
+          "schedule": "Schedule"
+        }
+      },
+      "setpoint_change_timestamp": {
+        "name": "Last setpoint change"
       },
       "switch_current_position": {
         "name": "Current switch position"
@@ -561,22 +754,70 @@
       "tank_volume": {
         "name": "Tank volume"
       },
+      "thread_channel": {
+        "name": "Thread channel"
+      },
+      "thread_network_name": {
+        "name": "Thread network name"
+      },
+      "thread_routing_role": {
+        "name": "Thread routing role",
+        "state": {
+          "end_device": "End device",
+          "leader": "Leader",
+          "reed": "Router eligible end device",
+          "router": "Router",
+          "sleepy_end_device": "Sleepy end device",
+          "unassigned": "Unassigned",
+          "unknown": "Unknown",
+          "unspecified": "Unspecified"
+        }
+      },
+      "tvoc_level": {
+        "name": "TVOC level",
+        "state": {
+          "critical": "Critical",
+          "high": "[%key:common::state::high%]",
+          "low": "[%key:common::state::low%]",
+          "medium": "[%key:common::state::medium%]"
+        }
+      },
       "valve_position": {
         "name": "Valve position"
       },
-      "voltage": {
-        "name": "Voltage"
+      "wifi_rssi": {
+        "name": "Wi-Fi RSSI"
       },
       "window_covering_target_position": {
         "name": "Target opening position"
       }
     },
+    "siren": {
+      "siren": {
+        "name": "[%key:component::siren::title%]"
+      }
+    },
     "switch": {
+      "audible_alarm_enabled": {
+        "name": "Audible alarm enabled"
+      },
       "child_lock": {
         "name": "Child lock"
       },
+      "display": {
+        "name": "Display"
+      },
       "evse_charging_switch": {
         "name": "Enable charging"
+      },
+      "led_indicator": {
+        "name": "LED indicator"
+      },
+      "music_sync": {
+        "name": "Music sync"
+      },
+      "one_touch_locking": {
+        "name": "One-touch locking"
       },
       "power": {
         "name": "Power"
@@ -584,11 +825,23 @@
       "privacy_mode_button": {
         "name": "Privacy mode button"
       },
+      "reverse_motor_direction": {
+        "name": "Reverse motor direction"
+      },
       "speaker_mute": {
         "name": "Mute"
       },
       "switch": {
         "name": "[%key:component::switch::title%]"
+      },
+      "visual_alarm_enabled": {
+        "name": "Visual alarm enabled"
+      }
+    },
+    "update": {
+      "release_notes_messages": {
+        "non_main_net_update_source": "Update provided by {update_source}. Installing this update is at your own risk and you may run into unexpected problems such as the need to re-add and factory reset your device.",
+        "update_duration": "The update process can take a while, especially for battery powered devices. Please be patient and wait until the update process is fully completed. The device may restart during the update process and be unavailable for several minutes."
       }
     },
     "vacuum": {
@@ -607,7 +860,46 @@
       }
     }
   },
+  "exceptions": {
+    "addon_not_installed": {
+      "message": "The Matter Server app is not installed yet."
+    },
+    "addon_not_ready": {
+      "message": "The Matter Server app is not ready yet."
+    },
+    "addon_not_running": {
+      "message": "The Matter Server app is not running yet."
+    },
+    "addon_stop_failed": {
+      "message": "Failed to stop the Matter Server app."
+    },
+    "bitmap_write_failed": {
+      "message": "Failed to change {name}: the device returned status {status}."
+    },
+    "bitmap_write_not_supported": {
+      "message": "The device does not support changing {name}."
+    },
+    "closure_no_position_panel": {
+      "message": "No position panel found."
+    },
+    "closure_no_tilt_panel": {
+      "message": "No tilt panel found."
+    },
+    "credential_type_not_supported": {
+      "message": "The lock does not support credential type `{credential_type}`."
+    },
+    "invalid_credential_data": {
+      "message": "Invalid credential data: {reason}."
+    },
+    "set_credential_failed": {
+      "message": "Failed to set credential: lock returned status `{status}`."
+    }
+  },
   "issues": {
+    "ipv6_disabled": {
+      "description": "Matter relies on IPv6 to communicate with some devices, but IPv6 is disabled on all of your connected network interfaces. Locally connected Wi-Fi and Ethernet devices may still work, but features such as using an external Thread border router need IPv6 enabled. Select \"Learn more\" to open the network settings.",
+      "title": "IPv6 is disabled but required by Matter"
+    },
     "server_version_version_too_new": {
       "description": "The version of the Matter Server you are currently running is too new for this version of Home Assistant. Please update Home Assistant or downgrade the Matter Server to an older version to fix this issue.",
       "title": "Older version of Matter Server needed"
@@ -618,6 +910,52 @@
     }
   },
   "services": {
+    "clear_lock_credential": {
+      "description": "Removes a credential from a lock.",
+      "fields": {
+        "credential_index": {
+          "description": "The credential slot index to clear.",
+          "name": "Credential index"
+        },
+        "credential_type": {
+          "description": "The type of credential to clear.",
+          "name": "Credential type"
+        }
+      },
+      "name": "Clear lock credential"
+    },
+    "clear_lock_user": {
+      "description": "Deletes a lock user and all associated credentials. Use index 65534 to clear all users.",
+      "fields": {
+        "user_index": {
+          "description": "The user slot index (1-based) to clear, or 65534 to clear all.",
+          "name": "User index"
+        }
+      },
+      "name": "Clear lock user"
+    },
+    "get_lock_credential_status": {
+      "description": "Returns the status of a credential slot on a lock.",
+      "fields": {
+        "credential_index": {
+          "description": "The credential slot index to query.",
+          "name": "Credential index"
+        },
+        "credential_type": {
+          "description": "The type of credential to query.",
+          "name": "Credential type"
+        }
+      },
+      "name": "Get lock credential status"
+    },
+    "get_lock_info": {
+      "description": "Returns lock capabilities including supported credential types, user capacity, and PIN length constraints.",
+      "name": "Get lock info"
+    },
+    "get_lock_users": {
+      "description": "Returns all users configured on a lock with their credentials.",
+      "name": "Get lock users"
+    },
     "open_commissioning_window": {
       "description": "Allows adding one of your devices to another Matter network by opening the commissioning window for this Matter device for 60 seconds.",
       "fields": {
@@ -627,6 +965,58 @@
         }
       },
       "name": "Open commissioning window"
+    },
+    "set_lock_credential": {
+      "description": "Adds or updates a credential on a lock.",
+      "fields": {
+        "credential_data": {
+          "description": "The credential data. For PIN: digits only. For RFID: hexadecimal string.",
+          "name": "Credential data"
+        },
+        "credential_index": {
+          "description": "The credential slot index. Leave empty to auto-find an available slot.",
+          "name": "Credential index"
+        },
+        "credential_type": {
+          "description": "The type of credential (e.g., pin, rfid, fingerprint).",
+          "name": "Credential type"
+        },
+        "user_index": {
+          "description": "The user index to associate the credential with. Leave empty for automatic assignment.",
+          "name": "User index"
+        },
+        "user_status": {
+          "description": "The user status to set when creating a new user for this credential.",
+          "name": "User status"
+        },
+        "user_type": {
+          "description": "The user type to set when creating a new user for this credential.",
+          "name": "User type"
+        }
+      },
+      "name": "Set lock credential"
+    },
+    "set_lock_user": {
+      "description": "Creates or updates a lock user.",
+      "fields": {
+        "credential_rule": {
+          "description": "The credential rule for the user.",
+          "name": "Credential rule"
+        },
+        "user_index": {
+          "description": "The user slot index (1-based). Leave empty to auto-find an available slot.",
+          "name": "User index"
+        },
+        "user_name": {
+          "description": "The name for the user.",
+          "name": "User name"
+        },
+        "user_type": {
+          "description": "The type of user to create.",
+          "name": "User type"
+        }
+      },
+      "name": "Set lock user"
     },
     "water_heater_boost": {
       "description": "Enables water heater boost for a specific duration.",

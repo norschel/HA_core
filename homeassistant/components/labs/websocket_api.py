@@ -1,10 +1,8 @@
 """Websocket API for the Home Assistant Labs integration."""
 
-from __future__ import annotations
-
 from typing import Any
 
-import voluptuous as vol
+import probatio
 
 from homeassistant.components import websocket_api
 from homeassistant.components.backup import async_get_manager
@@ -13,9 +11,10 @@ from homeassistant.core import HomeAssistant, callback
 from .const import LABS_DATA
 from .helpers import (
     async_is_preview_feature_enabled,
-    async_listen,
+    async_subscribe_preview_feature,
     async_update_preview_feature,
 )
+from .models import EventLabsUpdatedData
 
 
 @callback
@@ -28,7 +27,7 @@ def async_setup(hass: HomeAssistant) -> None:
 
 @callback
 @websocket_api.require_admin
-@websocket_api.websocket_command({vol.Required("type"): "labs/list"})
+@websocket_api.websocket_command({probatio.Required("type"): "labs/list"})
 def websocket_list_preview_features(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
@@ -53,11 +52,11 @@ def websocket_list_preview_features(
 @websocket_api.require_admin
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "labs/update",
-        vol.Required("domain"): str,
-        vol.Required("preview_feature"): str,
-        vol.Required("enabled"): bool,
-        vol.Optional("create_backup", default=False): bool,
+        probatio.Required("type"): "labs/update",
+        probatio.Required("domain"): str,
+        probatio.Required("preview_feature"): str,
+        probatio.Required("enabled"): bool,
+        probatio.Optional("create_backup", default=False): bool,
     }
 )
 @websocket_api.async_response
@@ -102,15 +101,15 @@ async def websocket_update_preview_feature(
     connection.send_result(msg["id"])
 
 
-@callback
 @websocket_api.websocket_command(
     {
-        vol.Required("type"): "labs/subscribe",
-        vol.Required("domain"): str,
-        vol.Required("preview_feature"): str,
+        probatio.Required("type"): "labs/subscribe",
+        probatio.Required("domain"): str,
+        probatio.Required("preview_feature"): str,
     }
 )
-def websocket_subscribe_feature(
+@websocket_api.async_response
+async def websocket_subscribe_feature(
     hass: HomeAssistant,
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
@@ -132,10 +131,13 @@ def websocket_subscribe_feature(
 
     preview_feature = labs_data.preview_features[preview_feature_id]
 
-    @callback
-    def send_event() -> None:
+    async def send_event(event_data: EventLabsUpdatedData | None = None) -> None:
         """Send feature state to client."""
-        enabled = async_is_preview_feature_enabled(hass, domain, preview_feature_key)
+        enabled = (
+            event_data["enabled"]
+            if event_data is not None
+            else async_is_preview_feature_enabled(hass, domain, preview_feature_key)
+        )
         connection.send_message(
             websocket_api.event_message(
                 msg["id"],
@@ -143,9 +145,9 @@ def websocket_subscribe_feature(
             )
         )
 
-    connection.subscriptions[msg["id"]] = async_listen(
+    connection.subscriptions[msg["id"]] = async_subscribe_preview_feature(
         hass, domain, preview_feature_key, send_event
     )
 
     connection.send_result(msg["id"])
-    send_event()
+    await send_event()

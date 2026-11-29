@@ -1,25 +1,28 @@
 """Test the Saunum number platform."""
 
-from __future__ import annotations
-
 from dataclasses import replace
 from unittest.mock import MagicMock
 
-from pysaunum import SaunumException
+from freezegun.api import FrozenDateTimeFactory
+from pysaunum import DEFAULT_DURATION, DEFAULT_FAN_DURATION, SaunumException
 import pytest
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    snapshot_platform,
+)
 from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.components.number import (
-    ATTR_VALUE,
     DOMAIN as NUMBER_DOMAIN,
-    SERVICE_SET_VALUE,
+    NumberService,
+    NumberServiceArgument,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.components.saunum.const import DEFAULT_SCAN_INTERVAL
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-
-from tests.common import MockConfigEntry, snapshot_platform
 
 
 @pytest.fixture
@@ -50,13 +53,13 @@ async def test_set_sauna_duration(
     # Verify initial state
     state = hass.states.get(entity_id)
     assert state is not None
-    assert state.state == "120"
+    assert state.state == str(DEFAULT_DURATION)
 
     # Set new duration
     await hass.services.async_call(
         NUMBER_DOMAIN,
-        SERVICE_SET_VALUE,
-        {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: 180},
+        NumberService.SET_VALUE,
+        {TargetKey.ENTITY_ID: entity_id, NumberServiceArgument.VALUE: 180},
         blocking=True,
     )
 
@@ -75,13 +78,13 @@ async def test_set_fan_duration(
     # Verify initial state
     state = hass.states.get(entity_id)
     assert state is not None
-    assert state.state == "10"
+    assert state.state == str(DEFAULT_FAN_DURATION)
 
     # Set new duration
     await hass.services.async_call(
         NUMBER_DOMAIN,
-        SERVICE_SET_VALUE,
-        {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: 15},
+        NumberService.SET_VALUE,
+        {TargetKey.ENTITY_ID: entity_id, NumberServiceArgument.VALUE: 15},
         blocking=True,
     )
 
@@ -106,8 +109,11 @@ async def test_set_value_failure(
     with pytest.raises(HomeAssistantError):
         await hass.services.async_call(
             NUMBER_DOMAIN,
-            SERVICE_SET_VALUE,
-            {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: 180},
+            NumberService.SET_VALUE,
+            {
+                TargetKey.ENTITY_ID: entity_id,
+                NumberServiceArgument.VALUE: 180,
+            },
             blocking=True,
         )
 
@@ -116,7 +122,7 @@ async def test_set_value_failure(
 async def test_set_value_while_session_active(
     hass: HomeAssistant,
     mock_saunum_client: MagicMock,
-    mock_config_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
     """Test error when trying to change duration while session is active."""
     entity_id = "number.saunum_leil_sauna_duration"
@@ -128,10 +134,9 @@ async def test_set_value_while_session_active(
         session_active=True,
     )
 
-    # Trigger coordinator update
-    coordinator = mock_config_entry.runtime_data
-    await coordinator.async_refresh()
-    await hass.async_block_till_done()
+    freezer.tick(DEFAULT_SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     # Attempt to set value should raise ServiceValidationError
     with pytest.raises(
@@ -140,8 +145,11 @@ async def test_set_value_while_session_active(
     ):
         await hass.services.async_call(
             NUMBER_DOMAIN,
-            SERVICE_SET_VALUE,
-            {ATTR_ENTITY_ID: entity_id, ATTR_VALUE: 180},
+            NumberService.SET_VALUE,
+            {
+                TargetKey.ENTITY_ID: entity_id,
+                NumberServiceArgument.VALUE: 180,
+            },
             blocking=True,
         )
 
@@ -151,13 +159,13 @@ async def test_number_with_default_duration(
     mock_config_entry: MockConfigEntry,
     mock_saunum_client: MagicMock,
 ) -> None:
-    """Test number entities use default when device returns None."""
-    # Set duration to None (device hasn't set it yet)
+    """Test number entities use default when device returns 0."""
+    # Set duration to 0 (device hasn't set it yet / sauna type default)
     base_data = mock_saunum_client.async_get_data.return_value
     mock_saunum_client.async_get_data.return_value = replace(
         base_data,
-        sauna_duration=None,
-        fan_duration=None,
+        sauna_duration=0,
+        fan_duration=0,
     )
 
     mock_config_entry.add_to_hass(hass)
@@ -167,11 +175,11 @@ async def test_number_with_default_duration(
     # Should show default values
     sauna_duration_state = hass.states.get("number.saunum_leil_sauna_duration")
     assert sauna_duration_state is not None
-    assert sauna_duration_state.state == "120"  # DEFAULT_DURATION_MIN
+    assert sauna_duration_state.state == str(DEFAULT_DURATION)
 
     fan_duration_state = hass.states.get("number.saunum_leil_fan_duration")
     assert fan_duration_state is not None
-    assert fan_duration_state.state == "15"  # DEFAULT_FAN_DURATION_MIN
+    assert fan_duration_state.state == str(DEFAULT_FAN_DURATION)
 
 
 async def test_number_with_valid_duration_from_device(

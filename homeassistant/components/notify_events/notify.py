@@ -1,18 +1,12 @@
 """Notify.Events platform for notify component."""
 
-from __future__ import annotations
-
 import logging
 import os.path
-from typing import Any
+from typing import Any, override
 
 from notify_events import Message
 
-from homeassistant.components.notify import (
-    ATTR_DATA,
-    ATTR_TITLE,
-    BaseNotificationService,
-)
+from homeassistant.components.notify import ATTR_DATA, BaseNotificationService
 from homeassistant.const import CONF_TOKEN
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.typing import ConfigType, DiscoveryInfoType
@@ -21,6 +15,7 @@ from .const import DOMAIN
 
 ATTR_LEVEL = "level"
 ATTR_PRIORITY = "priority"
+ATTR_TITLE = "title"
 
 ATTR_FILES = "files"
 ATTR_IMAGES = "images"
@@ -124,6 +119,7 @@ class NotifyEventsNotificationService(BaseNotificationService):
 
         return msg
 
+    @override
     def send_message(self, message: str, **kwargs: Any) -> None:
         """Send a message."""
         data = kwargs.get(ATTR_DATA) or {}

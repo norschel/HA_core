@@ -5,7 +5,7 @@
       "invalid_identifier": "[%key:component::dwd_weather_warnings::config::error::invalid_identifier%]"
     },
     "error": {
-      "ambiguous_identifier": "The region identifier and device tracker can not be specified together.",
+      "ambiguous_identifier": "The region identifier and device tracker cannot be specified together.",
       "attribute_not_found": "The required attributes 'Latitude' and 'Longitude' were not found in the specified device tracker.",
       "entity_not_found": "The specified device tracker entity was not found.",
       "invalid_identifier": "The specified region identifier / device tracker is invalid.",
@@ -57,6 +57,17 @@
           }
         }
       }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "An error occurred while fetching data from DWD servers. Check whether the DWD servers are up and whether your region identifier or device tracker is valid."
+    },
+    "invalid_config": {
+      "message": "The configuration is invalid. Either a region identifier or a device tracker is required."
+    },
+    "position_error": {
+      "message": "An error occurred while fetching the position of {entity_id}"
     }
   }
 }

@@ -1,12 +1,10 @@
 """Sensor platform for Miele integration."""
 
-from __future__ import annotations
-
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 import logging
-from typing import Any, Final, cast
+from typing import Any, Final, cast, override
 
 from pymiele import MieleDevice, MieleFillingLevel, MieleTemperature
 
@@ -59,10 +57,15 @@ DEFAULT_PLATE_COUNT = 4
 
 PLATE_COUNT = {
     "KM7575": 6,
+    "KM7576": 6,
     "KM7678": 6,
     "KM7697": 6,
+    "KM7699": 5,
+    "KM7740": 5,
     "KM7878": 6,
     "KM7897": 6,
+    "KM7899": 5,
+    "KM7999": 5,
     "KMDA7633": 5,
     "KMDA7634": 5,
     "KMDA7774": 5,
@@ -92,7 +95,14 @@ def _convert_temperature(
     """Convert temperature object to readable value."""
     if index >= len(value_list):
         return None
-    raw_value = cast(int, value_list[index].temperature) / 100.0
+    raw = value_list[index].temperature
+    if raw is None:
+        return None
+    try:
+        raw_centi = int(raw)
+    except TypeError, ValueError:
+        return None
+    raw_value = raw_centi / 100.0
     if raw_value in DISABLED_TEMP_ENTITIES:
         return None
     return raw_value
@@ -330,9 +340,11 @@ SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleDevice], ...]] = (
             key="energy_forecast",
             translation_key="energy_forecast",
             value_fn=(
-                lambda value: value.energy_forecast * 100
-                if value.energy_forecast is not None
-                else None
+                lambda value: (
+                    value.energy_forecast * 100
+                    if value.energy_forecast is not None
+                    else None
+                )
             ),
             native_unit_of_measurement=PERCENTAGE,
             entity_category=EntityCategory.DIAGNOSTIC,
@@ -365,9 +377,11 @@ SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleDevice], ...]] = (
             key="water_forecast",
             translation_key="water_forecast",
             value_fn=(
-                lambda value: value.water_forecast * 100
-                if value.water_forecast is not None
-                else None
+                lambda value: (
+                    value.water_forecast * 100
+                    if value.water_forecast is not None
+                    else None
+                )
             ),
             native_unit_of_measurement=PERCENTAGE,
             entity_category=EntityCategory.DIAGNOSTIC,
@@ -634,6 +648,7 @@ SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleDevice], ...]] = (
             MieleAppliance.OVEN,
             MieleAppliance.OVEN_MICROWAVE,
             MieleAppliance.STEAM_OVEN_COMBI,
+            MieleAppliance.STEAM_OVEN_MK2,
         ),
         description=MieleSensorDescription(
             key="state_core_temperature",
@@ -661,8 +676,9 @@ SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleDevice], ...]] = (
                 device_class=SensorDeviceClass.ENUM,
                 options=sorted(PlatePowerStep.keys()),
                 value_fn=lambda value: None,
-                unique_id_fn=lambda device_id,
-                description: f"{device_id}-{description.key}-{description.zone}",
+                unique_id_fn=lambda device_id, description: (
+                    f"{device_id}-{description.key}-{description.zone}"
+                ),
             ),
         )
         for i in range(1, 7)
@@ -676,9 +692,9 @@ SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleDevice], ...]] = (
         description=MieleSensorDescription(
             key="state_drying_step",
             translation_key="drying_step",
-            value_fn=lambda value: StateDryingStep(
-                cast(int, value.state_drying_step)
-            ).name,
+            value_fn=lambda value: (
+                StateDryingStep(cast(int, value.state_drying_step)).name
+            ),
             entity_category=EntityCategory.DIAGNOSTIC,
             device_class=SensorDeviceClass.ENUM,
             options=sorted(StateDryingStep.keys()),
@@ -698,23 +714,31 @@ SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleDevice], ...]] = (
 
 POLLED_SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleFillingLevel], ...]] = (
     MieleSensorDefinition(
-        types=(MieleAppliance.WASHING_MACHINE,),
+        types=(
+            MieleAppliance.WASHING_MACHINE,
+            MieleAppliance.WASHER_DRYER,
+        ),
         description=MieleSensorDescription[MieleFillingLevel](
             key="twin_dos_1_level",
             translation_key="twin_dos_1_level",
             value_fn=lambda value: value.twin_dos_container_1_filling_level,
             native_unit_of_measurement=PERCENTAGE,
             entity_category=EntityCategory.DIAGNOSTIC,
+            state_class=SensorStateClass.MEASUREMENT,
         ),
     ),
     MieleSensorDefinition(
-        types=(MieleAppliance.WASHING_MACHINE,),
+        types=(
+            MieleAppliance.WASHING_MACHINE,
+            MieleAppliance.WASHER_DRYER,
+        ),
         description=MieleSensorDescription[MieleFillingLevel](
             key="twin_dos_2_level",
             translation_key="twin_dos_2_level",
             value_fn=lambda value: value.twin_dos_container_2_filling_level,
             native_unit_of_measurement=PERCENTAGE,
             entity_category=EntityCategory.DIAGNOSTIC,
+            state_class=SensorStateClass.MEASUREMENT,
         ),
     ),
     MieleSensorDefinition(
@@ -722,8 +746,9 @@ POLLED_SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleFillingLevel], ...]]
         description=MieleSensorDescription[MieleFillingLevel](
             key="power_disk_level",
             translation_key="power_disk_level",
-            value_fn=lambda value: None,
+            value_fn=lambda value: value.power_disc_filling_level,
             native_unit_of_measurement=PERCENTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
             entity_category=EntityCategory.DIAGNOSTIC,
         ),
     ),
@@ -734,6 +759,7 @@ POLLED_SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleFillingLevel], ...]]
             translation_key="salt_level",
             value_fn=lambda value: value.salt_filling_level,
             native_unit_of_measurement=PERCENTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
             entity_category=EntityCategory.DIAGNOSTIC,
         ),
     ),
@@ -744,6 +770,59 @@ POLLED_SENSOR_TYPES: Final[tuple[MieleSensorDefinition[MieleFillingLevel], ...]]
             translation_key="rinse_aid_level",
             value_fn=lambda value: value.rinse_aid_filling_level,
             native_unit_of_measurement=PERCENTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    MieleSensorDefinition(
+        types=(MieleAppliance.COFFEE_SYSTEM,),
+        description=MieleSensorDescription[MieleFillingLevel](
+            key="descaling_counter",
+            translation_key="descaling_counter",
+            value_fn=lambda value: value.descaling_counter,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    MieleSensorDefinition(
+        types=(MieleAppliance.COFFEE_SYSTEM,),
+        description=MieleSensorDescription[MieleFillingLevel](
+            key="degreasing_counter",
+            translation_key="degreasing_counter",
+            value_fn=lambda value: value.degreasing_counter,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    MieleSensorDefinition(
+        types=(MieleAppliance.COFFEE_SYSTEM,),
+        description=MieleSensorDescription[MieleFillingLevel](
+            key="milk_cleaning_counter",
+            translation_key="milk_cleaning_counter",
+            value_fn=lambda value: value.milk_cleaning_counter,
+            state_class=SensorStateClass.TOTAL_INCREASING,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    MieleSensorDefinition(
+        types=(MieleAppliance.HOOD,),
+        description=MieleSensorDescription[MieleFillingLevel](
+            key="grease_filter_saturation",
+            translation_key="grease_filter_saturation",
+            value_fn=lambda value: value.fat_filter_saturation,
+            native_unit_of_measurement=PERCENTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
+            entity_category=EntityCategory.DIAGNOSTIC,
+        ),
+    ),
+    MieleSensorDefinition(
+        types=(MieleAppliance.HOOD,),
+        description=MieleSensorDescription[MieleFillingLevel](
+            key="charcoal_filter_saturation",
+            translation_key="charcoal_filter_saturation",
+            value_fn=lambda value: value.coal_filter_saturation,
+            native_unit_of_measurement=PERCENTAGE,
+            state_class=SensorStateClass.MEASUREMENT,
             entity_category=EntityCategory.DIAGNOSTIC,
         ),
     ),
@@ -798,9 +877,10 @@ async def async_setup_entry(
             and definition.description.value_fn(device) is None
             and definition.description.zone != 1
         ):
-            # all appliances supporting temperature have at least zone 1, for other zones
-            # don't create entity if API signals that datapoint is disabled, unless the sensor
-            # already appeared in the past (= it provided a valid value)
+            # Optional temperature datapoints (extra fridge
+            # zones, oven food probe): only create the entity
+            # after the API first reports a valid reading, keep it
+            # so state can return to unknown when the datapoint is inactive.
             return _is_entity_registered(unique_id)
         if (
             definition.description.key == "state_plate_step"
@@ -863,14 +943,40 @@ async def async_setup_entry(
     config_entry.async_on_unload(coordinator.async_add_listener(_async_add_devices))
     _async_add_devices()
 
-    async_add_entities(
-        MieleAuxSensor(aux_coordinator, device_id, definition.description)
-        for device_id in aux_coordinator.data.filling_levels
-        for definition in POLLED_SENSOR_TYPES
-        if _enabled_aux_sensor(
-            definition, aux_coordinator.data.filling_levels[device_id]
+    def _async_add_aux_sensors() -> None:
+        async_add_entities(
+            MieleAuxSensor(aux_coordinator, device_id, definition.description)
+            for device_id, level in aux_coordinator.data.filling_levels.items()
+            for definition in POLLED_SENSOR_TYPES
+            if _enabled_aux_sensor(definition, level)
         )
+
+    if aux_coordinator.data_or_none:
+        _async_add_aux_sensors()
+        return
+
+    # Fetching filling levels failed at setup. Add the sensors after the first
+    # successful poll, then stop listening, so that from then on the coordinator
+    # only polls while sensors use it, as after a successful setup.
+    remove_aux_listener: Callable[[], None] | None = None
+
+    @callback
+    def _async_add_aux_sensors_on_recovery() -> None:
+        nonlocal remove_aux_listener
+        if remove_aux_listener:
+            remove_aux_listener()
+            remove_aux_listener = None
+            _async_add_aux_sensors()
+
+    @callback
+    def _async_remove_aux_listener() -> None:
+        if remove_aux_listener:
+            remove_aux_listener()
+
+    remove_aux_listener = aux_coordinator.async_add_listener(
+        _async_add_aux_sensors_on_recovery
     )
+    config_entry.async_on_unload(_async_remove_aux_listener)
 
 
 APPLIANCE_ICONS = {
@@ -920,11 +1026,13 @@ class MieleSensor(MieleEntity, SensorEntity):
             self._attr_unique_id = description.unique_id_fn(device_id, description)
 
     @property
+    @override
     def native_value(self) -> StateType | datetime:
         """Return the state of the sensor."""
         return self.entity_description.value_fn(self.device)
 
     @property
+    @override
     def extra_state_attributes(self) -> Mapping[str, Any] | None:
         """Return extra_state_attributes."""
         if self.entity_description.extra_attributes is None:
@@ -940,6 +1048,7 @@ class MieleRestorableSensor(MieleSensor, RestoreSensor):
 
     _attr_native_value: StateType | datetime
 
+    @override
     async def async_added_to_hass(self) -> None:
         """When entity is added to hass."""
         await super().async_added_to_hass()
@@ -950,6 +1059,7 @@ class MieleRestorableSensor(MieleSensor, RestoreSensor):
             self._attr_native_value = last_data.native_value  # type: ignore[assignment]
 
     @property
+    @override
     def native_value(self) -> StateType | datetime:
         """Return the state of the sensor.
 
@@ -964,6 +1074,7 @@ class MieleRestorableSensor(MieleSensor, RestoreSensor):
         self._attr_native_value = self.entity_description.value_fn(self.device)
 
     @callback
+    @override
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
         self._update_native_value()
@@ -987,6 +1098,7 @@ class MieleAuxSensor(MieleAuxEntity, SensorEntity):
             self._attr_unique_id = description.unique_id_fn(device_id, description)
 
     @property
+    @override
     def native_value(self) -> StateType | datetime:
         """Return the state of the level sensor."""
         return (
@@ -1002,6 +1114,7 @@ class MielePlateSensor(MieleSensor):
     entity_description: MieleSensorDescription
 
     @property
+    @override
     def native_value(self) -> StateType:
         """Return the state of the plate sensor."""
         # state_plate_step is [] if all zones are off
@@ -1038,11 +1151,17 @@ class MieleStatusSensor(MieleSensor):
         )
 
     @property
+    @override
     def native_value(self) -> StateType:
         """Return the state of the sensor."""
-        return StateStatus(self.device.state_status).name
+        return (
+            StateStatus(self.device.state_status).name
+            if self._device_id in self.coordinator.data.devices
+            else None
+        )
 
     @property
+    @override
     def available(self) -> bool:
         """Return the availability of the entity."""
         # This sensor should always be available
@@ -1062,6 +1181,7 @@ class MielePhaseSensor(MieleSensor):
     """Representation of the program phase sensor."""
 
     @property
+    @override
     def native_value(self) -> StateType:
         """Return the state of the phase sensor."""
         program_phase = PROGRAM_PHASE[self.device.device_type](
@@ -1075,6 +1195,7 @@ class MielePhaseSensor(MieleSensor):
         )
 
     @property
+    @override
     def options(self) -> list[str]:
         """Return the options list for the actual device type."""
         phases = PROGRAM_PHASE[self.device.device_type].keys()
@@ -1087,6 +1208,7 @@ class MieleProgramIdSensor(MieleSensor):
     _unrecorded_attributes = frozenset({ATTRIBUTE_PROFILE})
 
     @property
+    @override
     def native_value(self) -> StateType:
         """Return the state of the sensor."""
         return (
@@ -1096,6 +1218,7 @@ class MieleProgramIdSensor(MieleSensor):
         )
 
     @property
+    @override
     def options(self) -> list[str]:
         """Return the options list for the actual device type."""
         return sorted(PROGRAM_IDS.get(self.device.device_type, {}).keys())
@@ -1104,13 +1227,15 @@ class MieleProgramIdSensor(MieleSensor):
 class MieleTimeSensor(MieleRestorableSensor):
     """Representation of time sensors keeping state from cache."""
 
+    @override
     def _update_native_value(self) -> None:
         """Update the last value of the sensor."""
 
         current_value = self.entity_description.value_fn(self.device)
         current_status = StateStatus(self.device.state_status).name
 
-        # report end-specific value when program ends (some devices are immediately reporting 0...)
+        # report end-specific value when program ends
+        # (some devices are immediately reporting 0...)
         if (
             current_status == StateStatus.program_ended.name
             and self.entity_description.end_value_fn is not None
@@ -1123,7 +1248,8 @@ class MieleTimeSensor(MieleRestorableSensor):
         elif current_status == StateStatus.program_ended.name:
             pass
 
-        # force unknown when appliance is not working (some devices are keeping last value until a new cycle starts)
+        # force unknown when appliance is not working (some
+        # devices keep last value until a new cycle starts)
         elif current_status in (
             StateStatus.off.name,
             StateStatus.on.name,
@@ -1141,6 +1267,7 @@ class MieleAbsoluteTimeSensor(MieleRestorableSensor):
 
     _previous_value: StateType | datetime = None
 
+    @override
     def _update_native_value(self) -> None:
         """Update the last value of the sensor."""
         current_value = self.entity_description.value_fn(self.device)
@@ -1160,7 +1287,8 @@ class MieleAbsoluteTimeSensor(MieleRestorableSensor):
         ) or current_status == StateStatus.program_ended.name:
             return
 
-        # force unknown when appliance is not working (some devices are keeping last value until a new cycle starts)
+        # force unknown when appliance is not working (some
+        # devices keep last value until a new cycle starts)
         if current_status in (
             StateStatus.off.name,
             StateStatus.on.name,
@@ -1179,6 +1307,7 @@ class MieleConsumptionSensor(MieleRestorableSensor):
 
     _is_reporting: bool = False
 
+    @override
     def _update_native_value(self) -> None:
         """Update the last value of the sensor."""
         current_value = self.entity_description.value_fn(self.device)
@@ -1207,9 +1336,11 @@ class MieleConsumptionSensor(MieleRestorableSensor):
             self._is_reporting = False
             self._attr_native_value = None
 
-        # appliance might report the last value for consumption of previous cycle and it will report 0
-        # only after a while, so it is necessary to force 0 until we see the 0 value coming from API, unless
-        # we already saw a valid value in this cycle from cache
+        # appliance might report the last value for consumption
+        # of previous cycle and it will report 0 only after a
+        # while, so it is necessary to force 0 until we see
+        # the 0 value coming from API, unless we already saw
+        # a valid value in this cycle from cache
         elif (
             current_status in (StateStatus.in_use.name, StateStatus.pause.name)
             and not self._is_reporting

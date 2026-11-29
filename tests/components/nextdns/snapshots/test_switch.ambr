@@ -1,14 +1,15 @@
 # serializer version: 1
 # name: test_switch[switch.fake_profile_ai_driven_threat_detection-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -38,7 +39,7 @@
 # name: test_switch[switch.fake_profile_ai_driven_threat_detection-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile AI-Driven threat detection',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile AI-Driven threat detection',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_ai_driven_threat_detection',
@@ -50,14 +51,15 @@
 # ---
 # name: test_switch[switch.fake_profile_allow_affiliate_tracking_links-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -87,7 +89,7 @@
 # name: test_switch[switch.fake_profile_allow_affiliate_tracking_links-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Allow affiliate & tracking links',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Allow affiliate & tracking links',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_allow_affiliate_tracking_links',
@@ -99,14 +101,15 @@
 # ---
 # name: test_switch[switch.fake_profile_anonymized_edns_client_subnet-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -136,7 +139,7 @@
 # name: test_switch[switch.fake_profile_anonymized_edns_client_subnet-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Anonymized EDNS client subnet',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Anonymized EDNS client subnet',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_anonymized_edns_client_subnet',
@@ -148,14 +151,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_9gag-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -185,7 +189,7 @@
 # name: test_switch[switch.fake_profile_block_9gag-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block 9GAG',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block 9GAG',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_9gag',
@@ -195,16 +199,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_amazon-entry]
+# name: test_switch[switch.fake_profile_block_algorithmically_generated_domains-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_algorithmically_generated_domains',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block algorithmically generated domains',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block algorithmically generated domains',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_algorithmically_generated_domains',
+    'unique_id': 'xyz12_block_algorithmically_generated_domains',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_algorithmically_generated_domains-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block algorithmically generated domains',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_algorithmically_generated_domains',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_amazon-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -234,7 +289,7 @@
 # name: test_switch[switch.fake_profile_block_amazon-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Amazon',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Amazon',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_amazon',
@@ -246,14 +301,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_bereal-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -283,7 +339,7 @@
 # name: test_switch[switch.fake_profile_block_bereal-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block BeReal',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block BeReal',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_bereal',
@@ -295,14 +351,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_blizzard-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -332,7 +389,7 @@
 # name: test_switch[switch.fake_profile_block_blizzard-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Blizzard',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Blizzard',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_blizzard',
@@ -344,14 +401,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_bypass_methods-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -381,7 +439,7 @@
 # name: test_switch[switch.fake_profile_block_bypass_methods-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block bypass methods',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block bypass methods',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_bypass_methods',
@@ -393,14 +451,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_chatgpt-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -430,7 +489,7 @@
 # name: test_switch[switch.fake_profile_block_chatgpt-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block ChatGPT',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block ChatGPT',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_chatgpt',
@@ -442,14 +501,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_child_sexual_abuse_material-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -479,7 +539,7 @@
 # name: test_switch[switch.fake_profile_block_child_sexual_abuse_material-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block child sexual abuse material',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block child sexual abuse material',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_child_sexual_abuse_material',
@@ -491,14 +551,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_dailymotion-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -528,7 +589,7 @@
 # name: test_switch[switch.fake_profile_block_dailymotion-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Dailymotion',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Dailymotion',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_dailymotion',
@@ -538,16 +599,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_dating-entry]
+# name: test_switch[switch.fake_profile_block_data_drop_services-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_data_drop_services',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block data-drop services',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block data-drop services',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_data_drop_services',
+    'unique_id': 'xyz12_block_data_drop_services',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_data_drop_services-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block data-drop services',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_data_drop_services',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_dating-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -577,7 +689,7 @@
 # name: test_switch[switch.fake_profile_block_dating-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block dating',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block dating',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_dating',
@@ -587,16 +699,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_discord-entry]
+# name: test_switch[switch.fake_profile_block_decentralized_web_gateways-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_decentralized_web_gateways',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block decentralized web gateways',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block decentralized web gateways',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_decentralized_web_gateways',
+    'unique_id': 'xyz12_block_decentralized_web_gateways',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_decentralized_web_gateways-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block decentralized web gateways',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_decentralized_web_gateways',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_discord-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -626,7 +789,7 @@
 # name: test_switch[switch.fake_profile_block_discord-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Discord',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Discord',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_discord',
@@ -638,14 +801,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_disguised_third_party_trackers-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -675,7 +839,7 @@
 # name: test_switch[switch.fake_profile_block_disguised_third_party_trackers-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block disguised third-party trackers',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block disguised third-party trackers',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_disguised_third_party_trackers',
@@ -687,14 +851,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_disney_plus-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -724,7 +889,7 @@
 # name: test_switch[switch.fake_profile_block_disney_plus-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Disney Plus',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Disney Plus',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_disney_plus',
@@ -736,14 +901,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_dynamic_dns_hostnames-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -773,7 +939,7 @@
 # name: test_switch[switch.fake_profile_block_dynamic_dns_hostnames-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block dynamic DNS hostnames',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block dynamic DNS hostnames',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_dynamic_dns_hostnames',
@@ -785,14 +951,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_ebay-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -822,7 +989,7 @@
 # name: test_switch[switch.fake_profile_block_ebay-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block eBay',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block eBay',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_ebay',
@@ -834,14 +1001,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_facebook-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -871,7 +1039,7 @@
 # name: test_switch[switch.fake_profile_block_facebook-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Facebook',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Facebook',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_facebook',
@@ -881,16 +1049,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_fortnite-entry]
+# name: test_switch[switch.fake_profile_block_fast_flux_networks-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_fast_flux_networks',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block fast-flux networks',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block fast-flux networks',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_fast_flux_networks',
+    'unique_id': 'xyz12_block_fast_flux_networks',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_fast_flux_networks-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block fast-flux networks',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_fast_flux_networks',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_fortnite-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -920,7 +1139,7 @@
 # name: test_switch[switch.fake_profile_block_fortnite-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Fortnite',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Fortnite',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_fortnite',
@@ -930,16 +1149,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_gambling-entry]
+# name: test_switch[switch.fake_profile_block_free_hosting_domains-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_free_hosting_domains',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block free hosting domains',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block free hosting domains',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_free_hosting_domains',
+    'unique_id': 'xyz12_block_free_hosting_domains',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_free_hosting_domains-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block free hosting domains',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_free_hosting_domains',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_gambling-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -969,7 +1239,7 @@
 # name: test_switch[switch.fake_profile_block_gambling-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block gambling',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block gambling',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_gambling',
@@ -981,14 +1251,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_google_chat-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1018,7 +1289,7 @@
 # name: test_switch[switch.fake_profile_block_google_chat-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Google Chat',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Google Chat',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_google_chat',
@@ -1030,14 +1301,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_hbo_max-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1067,7 +1339,7 @@
 # name: test_switch[switch.fake_profile_block_hbo_max-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block HBO Max',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block HBO Max',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_hbo_max',
@@ -1077,16 +1349,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_hulu-entry]
+# name: test_switch[switch.fake_profile_block_high_risk_tlds-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_high_risk_tlds',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block high-risk TLDs',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block high-risk TLDs',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_high_risk_tlds',
+    'unique_id': 'xyz12_block_high_risk_tlds',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_high_risk_tlds-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block high-risk TLDs',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_high_risk_tlds',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'off',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_hulu-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1108,7 +1431,7 @@
     'previous_unique_id': None,
     'suggested_object_id': None,
     'supported_features': 0,
-    'translation_key': None,
+    'translation_key': 'block_hulu',
     'unique_id': 'xyz12_block_hulu',
     'unit_of_measurement': None,
   })
@@ -1116,7 +1439,7 @@
 # name: test_switch[switch.fake_profile_block_hulu-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Hulu',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Hulu',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_hulu',
@@ -1128,14 +1451,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_imgur-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1165,7 +1489,7 @@
 # name: test_switch[switch.fake_profile_block_imgur-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Imgur',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Imgur',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_imgur',
@@ -1177,14 +1501,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_instagram-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1214,7 +1539,7 @@
 # name: test_switch[switch.fake_profile_block_instagram-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Instagram',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Instagram',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_instagram',
@@ -1226,14 +1551,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_league_of_legends-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1263,7 +1589,7 @@
 # name: test_switch[switch.fake_profile_block_league_of_legends-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block League of Legends',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block League of Legends',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_league_of_legends',
@@ -1275,14 +1601,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_mastodon-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1312,7 +1639,7 @@
 # name: test_switch[switch.fake_profile_block_mastodon-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Mastodon',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Mastodon',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_mastodon',
@@ -1324,14 +1651,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_messenger-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1361,7 +1689,7 @@
 # name: test_switch[switch.fake_profile_block_messenger-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Messenger',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Messenger',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_messenger',
@@ -1373,14 +1701,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_minecraft-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1410,7 +1739,7 @@
 # name: test_switch[switch.fake_profile_block_minecraft-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Minecraft',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Minecraft',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_minecraft',
@@ -1422,14 +1751,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_netflix-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1459,7 +1789,7 @@
 # name: test_switch[switch.fake_profile_block_netflix-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Netflix',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Netflix',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_netflix',
@@ -1469,16 +1799,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_newly_registered_domains-entry]
+# name: test_switch[switch.fake_profile_block_newly_active_domains-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_newly_active_domains',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block newly active domains',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block newly active domains',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_newly_active_domains',
+    'unique_id': 'xyz12_block_newly_active_domains',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_newly_active_domains-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block newly active domains',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_newly_active_domains',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_newly_registered_domains-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1508,7 +1889,7 @@
 # name: test_switch[switch.fake_profile_block_newly_registered_domains-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block newly registered domains',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block newly registered domains',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_newly_registered_domains',
@@ -1520,14 +1901,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_online_gaming-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1557,7 +1939,7 @@
 # name: test_switch[switch.fake_profile_block_online_gaming-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block online gaming',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block online gaming',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_online_gaming',
@@ -1569,14 +1951,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_page-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1606,7 +1989,7 @@
 # name: test_switch[switch.fake_profile_block_page-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block page',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block page',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_page',
@@ -1618,14 +2001,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_parked_domains-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1655,7 +2039,7 @@
 # name: test_switch[switch.fake_profile_block_parked_domains-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block parked domains',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block parked domains',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_parked_domains',
@@ -1667,14 +2051,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_pinterest-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1704,7 +2089,7 @@
 # name: test_switch[switch.fake_profile_block_pinterest-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Pinterest',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Pinterest',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_pinterest',
@@ -1716,14 +2101,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_piracy-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1753,7 +2139,7 @@
 # name: test_switch[switch.fake_profile_block_piracy-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block piracy',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block piracy',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_piracy',
@@ -1765,14 +2151,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_playstation_network-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1802,7 +2189,7 @@
 # name: test_switch[switch.fake_profile_block_playstation_network-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block PlayStation Network',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block PlayStation Network',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_playstation_network',
@@ -1814,14 +2201,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_porn-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1851,7 +2239,7 @@
 # name: test_switch[switch.fake_profile_block_porn-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block porn',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block porn',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_porn',
@@ -1863,14 +2251,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_prime_video-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1900,7 +2289,7 @@
 # name: test_switch[switch.fake_profile_block_prime_video-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Prime Video',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Prime Video',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_prime_video',
@@ -1912,14 +2301,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_reddit-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1949,7 +2339,7 @@
 # name: test_switch[switch.fake_profile_block_reddit-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Reddit',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Reddit',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_reddit',
@@ -1959,16 +2349,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_roblox-entry]
+# name: test_switch[switch.fake_profile_block_residential_hosting-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_residential_hosting',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block residential hosting',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block residential hosting',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_residential_hosting',
+    'unique_id': 'xyz12_block_residential_hosting',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_residential_hosting-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block residential hosting',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_residential_hosting',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_roblox-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -1998,7 +2439,7 @@
 # name: test_switch[switch.fake_profile_block_roblox-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Roblox',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Roblox',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_roblox',
@@ -2008,16 +2449,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_signal-entry]
+# name: test_switch[switch.fake_profile_block_rotating_ad_domains-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_rotating_ad_domains',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block rotating ad domains',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block rotating ad domains',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_rotating_ad_domains',
+    'unique_id': 'xyz12_block_rotating_ad_domains',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_rotating_ad_domains-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block rotating ad domains',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_rotating_ad_domains',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_signal-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2047,7 +2539,7 @@
 # name: test_switch[switch.fake_profile_block_signal-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Signal',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Signal',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_signal',
@@ -2059,14 +2551,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_skype-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2096,7 +2589,7 @@
 # name: test_switch[switch.fake_profile_block_skype-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Skype',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Skype',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_skype',
@@ -2108,14 +2601,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_snapchat-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2145,7 +2639,7 @@
 # name: test_switch[switch.fake_profile_block_snapchat-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Snapchat',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Snapchat',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_snapchat',
@@ -2157,14 +2651,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_social_networks-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2194,7 +2689,7 @@
 # name: test_switch[switch.fake_profile_block_social_networks-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block social networks',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block social networks',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_social_networks',
@@ -2206,14 +2701,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_spotify-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2243,7 +2739,7 @@
 # name: test_switch[switch.fake_profile_block_spotify-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Spotify',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Spotify',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_spotify',
@@ -2255,14 +2751,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_steam-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2292,7 +2789,7 @@
 # name: test_switch[switch.fake_profile_block_steam-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Steam',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Steam',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_steam',
@@ -2304,14 +2801,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_telegram-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2341,7 +2839,7 @@
 # name: test_switch[switch.fake_profile_block_telegram-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Telegram',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Telegram',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_telegram',
@@ -2353,14 +2851,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_tiktok-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2390,7 +2889,7 @@
 # name: test_switch[switch.fake_profile_block_tiktok-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block TikTok',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block TikTok',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_tiktok',
@@ -2402,14 +2901,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_tinder-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2439,7 +2939,7 @@
 # name: test_switch[switch.fake_profile_block_tinder-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Tinder',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Tinder',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_tinder',
@@ -2451,14 +2951,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_tumblr-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2488,7 +2989,7 @@
 # name: test_switch[switch.fake_profile_block_tumblr-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Tumblr',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Tumblr',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_tumblr',
@@ -2498,16 +2999,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_twitch-entry]
+# name: test_switch[switch.fake_profile_block_tunneling_endpoints-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_tunneling_endpoints',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block tunneling endpoints',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block tunneling endpoints',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_tunneling_endpoints',
+    'unique_id': 'xyz12_block_tunneling_endpoints',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_tunneling_endpoints-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block tunneling endpoints',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_tunneling_endpoints',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_twitch-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2537,7 +3089,7 @@
 # name: test_switch[switch.fake_profile_block_twitch-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Twitch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Twitch',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_twitch',
@@ -2547,16 +3099,67 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_block_video_streaming-entry]
+# name: test_switch[switch.fake_profile_block_untrusted_certificates-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_block_untrusted_certificates',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'Block untrusted certificates',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'Block untrusted certificates',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'block_untrusted_certificates',
+    'unique_id': 'xyz12_block_untrusted_certificates',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_untrusted_certificates-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block untrusted certificates',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_block_untrusted_certificates',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_block_video_streaming-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2586,7 +3189,7 @@
 # name: test_switch[switch.fake_profile_block_video_streaming-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block video streaming',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block video streaming',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_video_streaming',
@@ -2598,14 +3201,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_vimeo-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2635,7 +3239,7 @@
 # name: test_switch[switch.fake_profile_block_vimeo-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Vimeo',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Vimeo',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_vimeo',
@@ -2647,14 +3251,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_vk-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2684,7 +3289,7 @@
 # name: test_switch[switch.fake_profile_block_vk-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block VK',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block VK',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_vk',
@@ -2696,14 +3301,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_whatsapp-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2733,7 +3339,7 @@
 # name: test_switch[switch.fake_profile_block_whatsapp-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block WhatsApp',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block WhatsApp',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_whatsapp',
@@ -2745,14 +3351,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_x_formerly_twitter-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2782,7 +3389,7 @@
 # name: test_switch[switch.fake_profile_block_x_formerly_twitter-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block X (formerly Twitter)',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block X (formerly Twitter)',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_x_formerly_twitter',
@@ -2794,14 +3401,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_xbox_network-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2831,7 +3439,7 @@
 # name: test_switch[switch.fake_profile_block_xbox_network-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Xbox Network',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Xbox Network',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_xbox_network',
@@ -2843,14 +3451,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_youtube-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2880,7 +3489,7 @@
 # name: test_switch[switch.fake_profile_block_youtube-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block YouTube',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block YouTube',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_youtube',
@@ -2892,14 +3501,15 @@
 # ---
 # name: test_switch[switch.fake_profile_block_zoom-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2929,7 +3539,7 @@
 # name: test_switch[switch.fake_profile_block_zoom-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Block Zoom',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Block Zoom',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_block_zoom',
@@ -2941,14 +3551,15 @@
 # ---
 # name: test_switch[switch.fake_profile_bypass_age_verification-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -2978,7 +3589,7 @@
 # name: test_switch[switch.fake_profile_bypass_age_verification-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Bypass age verification',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Bypass age verification',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_bypass_age_verification',
@@ -2990,14 +3601,15 @@
 # ---
 # name: test_switch[switch.fake_profile_cache_boost-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3027,7 +3639,7 @@
 # name: test_switch[switch.fake_profile_cache_boost-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Cache boost',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Cache boost',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_cache_boost',
@@ -3039,14 +3651,15 @@
 # ---
 # name: test_switch[switch.fake_profile_cname_flattening-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3076,7 +3689,7 @@
 # name: test_switch[switch.fake_profile_cname_flattening-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile CNAME flattening',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile CNAME flattening',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_cname_flattening',
@@ -3088,14 +3701,15 @@
 # ---
 # name: test_switch[switch.fake_profile_cryptojacking_protection-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3125,7 +3739,7 @@
 # name: test_switch[switch.fake_profile_cryptojacking_protection-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Cryptojacking protection',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Cryptojacking protection',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_cryptojacking_protection',
@@ -3135,16 +3749,117 @@
     'state': 'on',
   })
 # ---
-# name: test_switch[switch.fake_profile_dns_rebinding_protection-entry]
+# name: test_switch[switch.fake_profile_dns_data_exfiltration_protection-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_dns_data_exfiltration_protection',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'DNS data exfiltration protection',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'DNS data exfiltration protection',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'dns_data_exfiltration_protection',
+    'unique_id': 'xyz12_dns_data_exfiltration_protection',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_dns_data_exfiltration_protection-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile DNS data exfiltration protection',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_dns_data_exfiltration_protection',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_dns_payload_delivery_protection-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
+    'disabled_by': None,
+    'domain': 'switch',
+    'entity_category': <EntityCategory.CONFIG: 'config'>,
+    'entity_id': 'switch.fake_profile_dns_payload_delivery_protection',
+    'has_entity_name': True,
+    'hidden_by': None,
+    'icon': None,
+    'id': <ANY>,
+    'labels': set({
+    }),
+    'name': None,
+    'object_id_base': 'DNS payload delivery protection',
+    'options': dict({
+    }),
+    'original_device_class': None,
+    'original_icon': None,
+    'original_name': 'DNS payload delivery protection',
+    'platform': 'nextdns',
+    'previous_unique_id': None,
+    'suggested_object_id': None,
+    'supported_features': 0,
+    'translation_key': 'dns_payload_delivery_protection',
+    'unique_id': 'xyz12_dns_payload_delivery_protection',
+    'unit_of_measurement': None,
+  })
+# ---
+# name: test_switch[switch.fake_profile_dns_payload_delivery_protection-state]
+  StateSnapshot({
+    'attributes': ReadOnlyDict({
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile DNS payload delivery protection',
+    }),
+    'context': <ANY>,
+    'entity_id': 'switch.fake_profile_dns_payload_delivery_protection',
+    'last_changed': <ANY>,
+    'last_reported': <ANY>,
+    'last_updated': <ANY>,
+    'state': 'on',
+  })
+# ---
+# name: test_switch[switch.fake_profile_dns_rebinding_protection-entry]
+  EntityRegistryEntrySnapshot({
+    'aliases': list([
+      None,
+    ]),
+    'area_id': None,
+    'capabilities': None,
+    'config_entry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
+    'device_class': None,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3174,7 +3889,7 @@
 # name: test_switch[switch.fake_profile_dns_rebinding_protection-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile DNS rebinding protection',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile DNS rebinding protection',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_dns_rebinding_protection',
@@ -3186,14 +3901,15 @@
 # ---
 # name: test_switch[switch.fake_profile_domain_generation_algorithms_protection-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3223,7 +3939,7 @@
 # name: test_switch[switch.fake_profile_domain_generation_algorithms_protection-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Domain generation algorithms protection',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Domain generation algorithms protection',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_domain_generation_algorithms_protection',
@@ -3235,14 +3951,15 @@
 # ---
 # name: test_switch[switch.fake_profile_force_safesearch-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3272,7 +3989,7 @@
 # name: test_switch[switch.fake_profile_force_safesearch-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Force SafeSearch',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Force SafeSearch',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_force_safesearch',
@@ -3284,14 +4001,15 @@
 # ---
 # name: test_switch[switch.fake_profile_force_youtube_restricted_mode-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3321,7 +4039,7 @@
 # name: test_switch[switch.fake_profile_force_youtube_restricted_mode-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Force YouTube restricted mode',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Force YouTube restricted mode',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_force_youtube_restricted_mode',
@@ -3333,14 +4051,15 @@
 # ---
 # name: test_switch[switch.fake_profile_google_safe_browsing-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3370,7 +4089,7 @@
 # name: test_switch[switch.fake_profile_google_safe_browsing-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Google safe browsing',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Google safe browsing',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_google_safe_browsing',
@@ -3382,14 +4101,15 @@
 # ---
 # name: test_switch[switch.fake_profile_idn_homograph_attacks_protection-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3419,7 +4139,7 @@
 # name: test_switch[switch.fake_profile_idn_homograph_attacks_protection-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile IDN homograph attacks protection',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile IDN homograph attacks protection',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_idn_homograph_attacks_protection',
@@ -3431,14 +4151,15 @@
 # ---
 # name: test_switch[switch.fake_profile_logs-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3468,7 +4189,7 @@
 # name: test_switch[switch.fake_profile_logs-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Logs',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Logs',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_logs',
@@ -3480,14 +4201,15 @@
 # ---
 # name: test_switch[switch.fake_profile_threat_intelligence_feeds-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3517,7 +4239,7 @@
 # name: test_switch[switch.fake_profile_threat_intelligence_feeds-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Threat intelligence feeds',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Threat intelligence feeds',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_threat_intelligence_feeds',
@@ -3529,14 +4251,15 @@
 # ---
 # name: test_switch[switch.fake_profile_typosquatting_protection-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3566,7 +4289,7 @@
 # name: test_switch[switch.fake_profile_typosquatting_protection-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Typosquatting protection',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Typosquatting protection',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_typosquatting_protection',
@@ -3578,14 +4301,15 @@
 # ---
 # name: test_switch[switch.fake_profile_web3-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': <ConfigSubentry subentry_type='profile' title='Fake Profile'>,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('nextdns', 'xyz12')]>,
     'disabled_by': None,
     'domain': 'switch',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -3615,7 +4339,7 @@
 # name: test_switch[switch.fake_profile_web3-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'Fake Profile Web3',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Fake Profile Web3',
     }),
     'context': <ANY>,
     'entity_id': 'switch.fake_profile_web3',

@@ -1,8 +1,9 @@
 """Tesla Fleet integration."""
 
-from typing import Final
+import asyncio
+from typing import Any, Final, cast
 
-from aiohttp.client_exceptions import ClientResponseError
+from aiohttp import ClientError
 import jwt
 from tesla_fleet_api import TeslaFleetApi, is_valid_region
 from tesla_fleet_api.const import Scope
@@ -11,32 +12,41 @@ from tesla_fleet_api.exceptions import (
     InvalidToken,
     LibraryError,
     LoginRequired,
+    NotAllowed,
     OAuthExpired,
     TeslaFleetError,
 )
 from tesla_fleet_api.tesla import VehicleFleet
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ACCESS_TOKEN, CONF_TOKEN, Platform
+from homeassistant.const import CONF_ACCESS_TOKEN, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.exceptions import (
+    ConfigEntryAuthFailed,
+    ConfigEntryNotReady,
+    OAuth2TokenRequestError,
+    OAuth2TokenRequestReauthError,
+)
 from homeassistant.helpers import config_validation as cv, device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.config_entry_oauth2_flow import (
-    ImplementationUnavailableError,
     OAuth2Session,
     async_get_config_entry_implementation,
 )
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN, LOGGER, MODELS
+from .const import DOMAIN, LOGGER
 from .coordinator import (
+    VEHICLE_FIRST_REFRESH_TIMEOUT,
     TeslaFleetEnergySiteHistoryCoordinator,
     TeslaFleetEnergySiteInfoCoordinator,
     TeslaFleetEnergySiteLiveCoordinator,
     TeslaFleetVehicleDataCoordinator,
+    _stale_site_info_error,
 )
 from .models import TeslaFleetData, TeslaFleetEnergyData, TeslaFleetVehicleData
+from .services import async_setup_services
 
 PLATFORMS: Final = [
     Platform.BINARY_SENSOR,
@@ -58,24 +68,78 @@ type TeslaFleetConfigEntry = ConfigEntry[TeslaFleetData]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -> bool:
-    """Set up TeslaFleet config."""
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up the Tesla Fleet integration."""
+    async_setup_services(hass)
+    return True
+
+
+async def _async_get_products(tesla: TeslaFleetApi) -> list[dict[str, Any]]:
+    """Get products from Tesla Fleet API with region fallback handling."""
+    try:
+        return cast(list[dict[str, Any]], (await tesla.products())["response"])
+    except InvalidRegion:
+        LOGGER.warning("Region is invalid, trying to find the correct region")
+    except (
+        InvalidToken,
+        OAuthExpired,
+        LoginRequired,
+        OAuth2TokenRequestReauthError,
+    ) as e:
+        raise ConfigEntryAuthFailed from e
+    except (
+        TeslaFleetError,
+        OAuth2TokenRequestError,
+        ClientError,
+        TimeoutError,
+    ) as e:
+        raise ConfigEntryNotReady from e
 
     try:
-        implementation = await async_get_config_entry_implementation(hass, entry)
-    except ImplementationUnavailableError as err:
-        raise ConfigEntryNotReady(
-            translation_domain=DOMAIN,
-            translation_key="oauth2_implementation_unavailable",
-        ) from err
-    except ValueError as e:
-        # Remove invalid implementation from config entry then raise AuthFailed
-        hass.config_entries.async_update_entry(
-            entry, data={"auth_implementation": None}
-        )
+        await tesla.find_server()
+    except (
+        InvalidToken,
+        OAuthExpired,
+        LoginRequired,
+        LibraryError,
+        OAuth2TokenRequestReauthError,
+    ) as e:
         raise ConfigEntryAuthFailed from e
+    except (
+        TeslaFleetError,
+        OAuth2TokenRequestError,
+        ClientError,
+        TimeoutError,
+    ) as e:
+        raise ConfigEntryNotReady from e
 
-    access_token = entry.data[CONF_TOKEN][CONF_ACCESS_TOKEN]
+    try:
+        return cast(list[dict[str, Any]], (await tesla.products())["response"])
+    except (
+        InvalidToken,
+        OAuthExpired,
+        LoginRequired,
+        OAuth2TokenRequestReauthError,
+    ) as e:
+        raise ConfigEntryAuthFailed from e
+    except (
+        TeslaFleetError,
+        OAuth2TokenRequestError,
+        ClientError,
+        TimeoutError,
+    ) as e:
+        raise ConfigEntryNotReady from e
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -> None:
+    """Set up TeslaFleet config."""
+
+    implementation = await async_get_config_entry_implementation(hass, entry)
+
+    oauth_session = OAuth2Session(hass, entry, implementation)
+    await oauth_session.async_ensure_token_valid()
+
+    access_token = oauth_session.token[CONF_ACCESS_TOKEN]
     session = async_get_clientsession(hass)
 
     token = jwt.decode(access_token, options={"verify_signature": False})
@@ -83,15 +147,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -
     region_code = token["ou_code"].lower()
     region = region_code if is_valid_region(region_code) else None
 
-    oauth_session = OAuth2Session(hass, entry, implementation)
-
     async def _get_access_token() -> str:
-        try:
-            await oauth_session.async_ensure_token_valid()
-        except ClientResponseError as e:
-            if e.status == 401:
-                raise ConfigEntryAuthFailed from e
-            raise ConfigEntryNotReady from e
+        await oauth_session.async_ensure_token_valid()
         token: str = oauth_session.token[CONF_ACCESS_TOKEN]
         return token
 
@@ -105,22 +162,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -
         energy_scope=Scope.ENERGY_DEVICE_DATA in scopes,
         vehicle_scope=Scope.VEHICLE_DEVICE_DATA in scopes,
     )
-    try:
-        products = (await tesla.products())["response"]
-    except (InvalidToken, OAuthExpired, LoginRequired) as e:
-        raise ConfigEntryAuthFailed from e
-    except InvalidRegion:
-        try:
-            LOGGER.warning("Region is invalid, trying to find the correct region")
-            await tesla.find_server()
-            try:
-                products = (await tesla.products())["response"]
-            except TeslaFleetError as e:
-                raise ConfigEntryNotReady from e
-        except LibraryError as e:
-            raise ConfigEntryAuthFailed from e
-    except TeslaFleetError as e:
-        raise ConfigEntryNotReady from e
+    products = await _async_get_products(tesla)
 
     device_registry = dr.async_get(hass)
 
@@ -144,13 +186,32 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -
                 hass, entry, api_vehicle, product, Scope.VEHICLE_LOCATION in scopes
             )
 
-            await coordinator.async_config_entry_first_refresh()
+            # A sleeping vehicle can take minutes to answer vehicle_data; bound the
+            # first refresh so setup retries instead of stalling HA's bootstrap.
+            try:
+                async with asyncio.timeout(VEHICLE_FIRST_REFRESH_TIMEOUT):
+                    await coordinator.async_config_entry_first_refresh()
+            except TimeoutError as err:
+                raise ConfigEntryNotReady(
+                    f"Timed out waiting for vehicle {vin} to respond"
+                ) from err
+            except ConfigEntryNotReady as err:
+                if not isinstance(
+                    err.__cause__ and err.__cause__.__cause__, NotAllowed
+                ):
+                    raise
+                LOGGER.warning(
+                    "Skipping Tesla vehicle %s because the API answered not allowed",
+                    vin,
+                )
+                await coordinator.async_shutdown()
+                continue
 
             device = DeviceInfo(
                 identifiers={(DOMAIN, vin)},
                 manufacturer="Tesla",
                 name=product["display_name"],
-                model=MODELS.get(vin[3]),
+                model=api_vehicle.model,
                 serial_number=vin,
             )
 
@@ -177,6 +238,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -
                 continue
 
             api_energy = tesla.energySites.create(site_id)
+            info_coordinator = TeslaFleetEnergySiteInfoCoordinator(
+                hass, entry, api_energy, product
+            )
+            try:
+                await info_coordinator.async_config_entry_first_refresh()
+            except ConfigEntryNotReady as err:
+                if (stale_err := _stale_site_info_error(err)) is None:
+                    raise
+                LOGGER.warning(
+                    "Skipping stale Tesla energy site %s because site info failed: %s",
+                    site_id,
+                    stale_err,
+                )
+                await info_coordinator.async_shutdown()
+                continue
 
             live_coordinator = TeslaFleetEnergySiteLiveCoordinator(
                 hass, entry, api_energy
@@ -184,12 +260,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -
             history_coordinator = TeslaFleetEnergySiteHistoryCoordinator(
                 hass, entry, api_energy
             )
-            info_coordinator = TeslaFleetEnergySiteInfoCoordinator(
-                hass, entry, api_energy, product
-            )
 
             await live_coordinator.async_config_entry_first_refresh()
-            await info_coordinator.async_config_entry_first_refresh()
 
             # Create energy site model
             model = None
@@ -212,9 +284,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -
             )
 
             # Create the energy site device regardless of it having entities
-            # This is so users with a Wall Connector but without a Powerwall can still make service calls
-            device_registry.async_get_or_create(
-                config_entry_id=entry.entry_id, **device
+            # This is so users with a Wall Connector but
+            # without a Powerwall can still make service calls
+            device_registry.async_get_or_create_from_info(
+                config_entry_id=entry.entry_id, device_info=device
             )
 
             energysites.append(
@@ -231,9 +304,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -
     # Setup Platforms
     entry.runtime_data = TeslaFleetData(vehicles, energysites, scopes)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: TeslaFleetConfigEntry) -> None:
     """Unload TeslaFleet Config."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)

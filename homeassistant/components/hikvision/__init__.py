@@ -1,13 +1,11 @@
 """The Hikvision integration."""
 
-from __future__ import annotations
-
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import logging
 from xml.etree.ElementTree import ParseError
 
 from pyhik.constants import SENSOR_MAP
-from pyhik.hikvision import HikCamera
+from pyhik.hikvision import HikCamera, VideoChannel, get_video_channels
 import requests
 
 from homeassistant.config_entries import ConfigEntry
@@ -17,9 +15,11 @@ from homeassistant.const import (
     CONF_PORT,
     CONF_SSL,
     CONF_USERNAME,
+    CONF_VERIFY_SSL,
+    EVENT_HOMEASSISTANT_STOP,
     Platform,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import device_registry as dr
 
@@ -27,7 +27,7 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.CAMERA]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.CAMERA, Platform.EVENT]
 
 
 @dataclass
@@ -38,25 +38,31 @@ class HikvisionData:
     device_id: str
     device_name: str
     device_type: str
+    host: str
+    username: str
+    password: str
+    channels: dict[int, VideoChannel] = field(default_factory=dict)
 
 
 type HikvisionConfigEntry = ConfigEntry[HikvisionData]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) -> None:
     """Set up Hikvision from a config entry."""
     host = entry.data[CONF_HOST]
     port = entry.data[CONF_PORT]
     username = entry.data[CONF_USERNAME]
     password = entry.data[CONF_PASSWORD]
     ssl = entry.data[CONF_SSL]
+    # Entries created before the option existed only verified when using SSL
+    verify_ssl = entry.data.get(CONF_VERIFY_SSL, ssl)
 
     protocol = "https" if ssl else "http"
     url = f"{protocol}://{host}"
 
     try:
         camera = await hass.async_add_executor_job(
-            HikCamera, url, port, username, password, ssl
+            HikCamera, url, port, username, password, verify_ssl
         )
     except requests.exceptions.RequestException as err:
         raise ConfigEntryNotReady(f"Unable to connect to {host}") from err
@@ -68,11 +74,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) ->
     device_name = camera.get_name or host
     device_type = camera.get_type or "Camera"
 
+    # For NVRs, fetch video channel information
+    channels: dict[int, VideoChannel] = {}
+    if device_type == "NVR":
+        channel_list = await hass.async_add_executor_job(
+            get_video_channels, host, port, username, password, ssl, verify_ssl
+        )
+        channels = {ch.id: ch for ch in channel_list}
+        _LOGGER.debug("Found %d video channels", len(channels))
+
     entry.runtime_data = HikvisionData(
         camera=camera,
         device_id=device_id,
         device_name=device_name,
         device_type=device_type,
+        host=host,
+        username=username,
+        password=password,
+        channels=channels,
     )
 
     _LOGGER.debug(
@@ -100,13 +119,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) ->
                 # Map raw event type names to friendly names using SENSOR_MAP
                 mapped_events: dict[str, list[int]] = {}
                 for event_type, channels in nvr_events.items():
-                    friendly_name = SENSOR_MAP.get(event_type.lower(), event_type)
+                    event_key = event_type.lower()
+                    # Skip videoloss - used as watchdog by pyhik, not a real sensor
+                    if event_key == "videoloss":
+                        continue
+                    friendly_name = SENSOR_MAP.get(event_key)
+                    if friendly_name is None:
+                        _LOGGER.debug("Skipping unmapped event type: %s", event_type)
+                        continue
                     if friendly_name in mapped_events:
                         mapped_events[friendly_name].extend(channels)
                     else:
                         mapped_events[friendly_name] = list(channels)
                 _LOGGER.debug("Mapped NVR events: %s", mapped_events)
-                camera.inject_events(mapped_events)
+                if mapped_events:
+                    camera.inject_events(mapped_events)
             else:
                 _LOGGER.debug(
                     "No event triggers returned from %s. "
@@ -118,6 +145,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) ->
 
     # Start the event stream
     await hass.async_add_executor_job(camera.start_stream)
+
+    async def _async_stop_stream(event: Event) -> None:
+        await hass.async_add_executor_job(camera.disconnect)
+
+    # pyHik's stream thread is non-daemonic and publishes straight into hass, so
+    # it has to be joined before the event loop closes. Starting it yields, so
+    # the stop event may already have been fired by the time we get here, and
+    # listening for it now would never hear it.
+    if hass.is_stopping:
+        await hass.async_add_executor_job(camera.disconnect)
+        raise ConfigEntryNotReady("Home Assistant is stopping")
+
+    entry.async_on_unload(
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_stop_stream)
+    )
 
     # Register the main device before platforms that use via_device
     device_registry = dr.async_get(hass)
@@ -131,13 +173,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) ->
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    return True
 
-
-async def async_unload_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: HikvisionConfigEntry) -> None:
     """Unload a config entry."""
-    if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        # Stop the event stream
-        await hass.async_add_executor_job(entry.runtime_data.camera.disconnect)
-
-    return unload_ok
+    await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+    # Stop the event stream
+    await hass.async_add_executor_job(entry.runtime_data.camera.disconnect)

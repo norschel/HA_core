@@ -1,10 +1,13 @@
 """Unit tests for the Todoist todo platform."""
 
+from datetime import date, datetime
 from typing import Any
 from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
 
 import pytest
-from todoist_api_python.models import Due, Task
+from pytest_homeassistant.typing import WebSocketGenerator
+from todoist_api_python.models import Task
 
 from homeassistant.components.todo import (
     ATTR_DESCRIPTION,
@@ -16,13 +19,16 @@ from homeassistant.components.todo import (
     DOMAIN as TODO_DOMAIN,
     TodoServices,
 )
-from homeassistant.const import ATTR_ENTITY_ID, Platform
+from homeassistant.components.todoist.const import DOMAIN
+from homeassistant.components.todoist.services import (
+    TodoistService,
+    TodoistServiceArgument,
+)
+from homeassistant.const import Platform, TargetKey
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_component import async_update_entity
 
-from .conftest import PROJECT_ID, make_api_task
-
-from tests.typing import WebSocketGenerator
+from .conftest import PROJECT_ID, make_api_due, make_api_response, make_api_task
 
 
 @pytest.fixture(autouse=True)
@@ -41,12 +47,19 @@ async def set_time_zone(hass: HomeAssistant) -> None:
     ("tasks", "expected_state"),
     [
         ([], "0"),
-        ([make_api_task(id="12345", content="Soda", is_completed=False)], "1"),
-        ([make_api_task(id="12345", content="Soda", is_completed=True)], "0"),
+        ([make_api_task(id="12345", content="Soda", completed_at=None)], "1"),
         (
             [
-                make_api_task(id="12345", content="Milk", is_completed=False),
-                make_api_task(id="54321", content="Soda", is_completed=False),
+                make_api_task(
+                    id="12345", content="Soda", completed_at="2021-10-01T00:00:00"
+                )
+            ],
+            "0",
+        ),
+        (
+            [
+                make_api_task(id="12345", content="Milk", completed_at=None),
+                make_api_task(id="54321", content="Soda", completed_at=None),
             ],
             "2",
         ),
@@ -55,7 +68,7 @@ async def set_time_zone(hass: HomeAssistant) -> None:
                 make_api_task(
                     id="12345",
                     content="Soda",
-                    is_completed=False,
+                    completed_at=None,
                     project_id="other-project-id",
                 )
             ],
@@ -64,7 +77,7 @@ async def set_time_zone(hass: HomeAssistant) -> None:
         (
             [
                 make_api_task(
-                    id="12345", content="sub-task", is_completed=False, parent_id="1"
+                    id="12345", content="sub-task", completed_at=None, parent_id="1"
                 )
             ],
             "0",
@@ -89,7 +102,7 @@ async def test_todo_item_state(
         (
             [],
             {},
-            [make_api_task(id="task-id-1", content="Soda", is_completed=False)],
+            [make_api_task(id="task-id-1", content="Soda", completed_at=None)],
             {"content": "Soda", "due_string": "no date", "description": ""},
             {"uid": "task-id-1", "summary": "Soda", "status": "needs_action"},
         ),
@@ -100,11 +113,13 @@ async def test_todo_item_state(
                 make_api_task(
                     id="task-id-1",
                     content="Soda",
-                    is_completed=False,
-                    due=Due(is_recurring=False, date="2023-11-18", string="today"),
+                    completed_at=None,
+                    due=make_api_due(
+                        date="2023-11-18", is_recurring=False, string="today"
+                    ),
                 )
             ],
-            {"description": "", "due_date": "2023-11-18"},
+            {"description": "", "due_date": date(2023, 11, 18)},
             {
                 "uid": "task-id-1",
                 "summary": "Soda",
@@ -119,18 +134,19 @@ async def test_todo_item_state(
                 make_api_task(
                     id="task-id-1",
                     content="Soda",
-                    is_completed=False,
-                    due=Due(
-                        date="2023-11-18",
+                    completed_at=None,
+                    due=make_api_due(
+                        date="2023-11-18T12:30:00.000000Z",
                         is_recurring=False,
-                        datetime="2023-11-18T12:30:00.000000Z",
                         string="today",
                     ),
                 )
             ],
             {
                 "description": "",
-                "due_datetime": "2023-11-18T06:30:00-06:00",
+                "due_datetime": datetime(
+                    2023, 11, 18, 6, 30, tzinfo=ZoneInfo("US/Central")
+                ),
             },
             {
                 "uid": "task-id-1",
@@ -147,7 +163,7 @@ async def test_todo_item_state(
                     id="task-id-1",
                     content="Soda",
                     description="6-pack",
-                    is_completed=False,
+                    completed_at=None,
                 )
             ],
             {"description": "6-pack", "due_string": "no date"},
@@ -178,13 +194,13 @@ async def test_add_todo_list_item(
 
     api.add_task = AsyncMock()
     # Fake API response when state is refreshed after create
-    api.get_tasks.return_value = tasks_after_update
+    api.get_tasks.side_effect = make_api_response(tasks_after_update)
 
     await hass.services.async_call(
         TODO_DOMAIN,
         TodoServices.ADD_ITEM,
         {ATTR_ITEM: "Soda", **item_data},
-        target={ATTR_ENTITY_ID: "todo.name"},
+        target={TargetKey.ENTITY_ID: "todo.name"},
         blocking=True,
     )
 
@@ -201,15 +217,47 @@ async def test_add_todo_list_item(
         TODO_DOMAIN,
         TodoServices.GET_ITEMS,
         {},
-        target={ATTR_ENTITY_ID: "todo.name"},
+        target={TargetKey.ENTITY_ID: "todo.name"},
         blocking=True,
         return_response=True,
     )
     assert result == {"todo.name": {"items": [expected_item]}}
 
 
+@pytest.mark.parametrize("tasks", [[]])
+@pytest.mark.usefixtures("setup_integration")
+async def test_new_task_action_refreshes_todo_list(
+    hass: HomeAssistant, api: AsyncMock
+) -> None:
+    """Test the To-do list reflects a task created by the new_task action."""
+    state = hass.states.get("todo.name")
+    assert state
+    assert state.state == "0"
+
+    # Fake API response when state is refreshed after create
+    api.get_tasks.side_effect = make_api_response(
+        [make_api_task(id="task-id-1", content="Soda", completed_at=None)]
+    )
+
+    await hass.services.async_call(
+        DOMAIN,
+        TodoistService.NEW_TASK,
+        {
+            TodoistServiceArgument.CONTENT: "Soda",
+            TodoistServiceArgument.PROJECT: "Name",
+        },
+        blocking=True,
+    )
+
+    api.add_task.assert_called_once_with("Soda", project_id=PROJECT_ID)
+
+    state = hass.states.get("todo.name")
+    assert state
+    assert state.state == "1"
+
+
 @pytest.mark.parametrize(
-    ("tasks"), [[make_api_task(id="task-id-1", content="Soda", is_completed=False)]]
+    ("tasks"), [[make_api_task(id="task-id-1", content="Soda", completed_at=None)]]
 )
 async def test_update_todo_item_status(
     hass: HomeAssistant,
@@ -222,46 +270,50 @@ async def test_update_todo_item_status(
     assert state
     assert state.state == "1"
 
-    api.close_task = AsyncMock()
-    api.reopen_task = AsyncMock()
+    api.complete_task = AsyncMock()
+    api.uncomplete_task = AsyncMock()
 
-    # Fake API response when state is refreshed after close
-    api.get_tasks.return_value = [
-        make_api_task(id="task-id-1", content="Soda", is_completed=True)
-    ]
+    # Fake API response when state is refreshed after complete
+    api.get_tasks.side_effect = make_api_response(
+        [
+            make_api_task(
+                id="task-id-1", content="Soda", completed_at="2021-10-01T00:00:00"
+            )
+        ]
+    )
 
     await hass.services.async_call(
         TODO_DOMAIN,
         TodoServices.UPDATE_ITEM,
         {ATTR_ITEM: "task-id-1", ATTR_STATUS: "completed"},
-        target={ATTR_ENTITY_ID: "todo.name"},
+        target={TargetKey.ENTITY_ID: "todo.name"},
         blocking=True,
     )
-    assert api.close_task.called
-    args = api.close_task.call_args
+    assert api.complete_task.called
+    args = api.complete_task.call_args
     assert args
     assert args.kwargs.get("task_id") == "task-id-1"
-    assert not api.reopen_task.called
+    assert not api.uncomplete_task.called
 
     # Verify state is refreshed
     state = hass.states.get("todo.name")
     assert state
     assert state.state == "0"
 
-    # Fake API response when state is refreshed after reopen
-    api.get_tasks.return_value = [
-        make_api_task(id="task-id-1", content="Soda", is_completed=False)
-    ]
+    # Fake API response when state is refreshed after reopening task
+    api.get_tasks.side_effect = make_api_response(
+        [make_api_task(id="task-id-1", content="Soda", completed_at=None)]
+    )
 
     await hass.services.async_call(
         TODO_DOMAIN,
         TodoServices.UPDATE_ITEM,
         {ATTR_ITEM: "task-id-1", ATTR_STATUS: "needs_action"},
-        target={ATTR_ENTITY_ID: "todo.name"},
+        target={TargetKey.ENTITY_ID: "todo.name"},
         blocking=True,
     )
-    assert api.reopen_task.called
-    args = api.reopen_task.call_args
+    assert api.uncomplete_task.called
+    args = api.uncomplete_task.call_args
     assert args
     assert args.kwargs.get("task_id") == "task-id-1"
 
@@ -279,7 +331,7 @@ async def test_update_todo_item_status(
                 make_api_task(
                     id="task-id-1",
                     content="Soda",
-                    is_completed=False,
+                    completed_at=None,
                     description="desc",
                 )
             ],
@@ -288,7 +340,7 @@ async def test_update_todo_item_status(
                 make_api_task(
                     id="task-id-1",
                     content="Milk",
-                    is_completed=False,
+                    completed_at=None,
                     description="desc",
                 )
             ],
@@ -306,20 +358,22 @@ async def test_update_todo_item_status(
             },
         ),
         (
-            [make_api_task(id="task-id-1", content="Soda", is_completed=False)],
+            [make_api_task(id="task-id-1", content="Soda", completed_at=None)],
             {ATTR_DUE_DATE: "2023-11-18"},
             [
                 make_api_task(
                     id="task-id-1",
                     content="Soda",
-                    is_completed=False,
-                    due=Due(is_recurring=False, date="2023-11-18", string="today"),
+                    completed_at=None,
+                    due=make_api_due(
+                        date="2023-11-18", is_recurring=False, string="today"
+                    ),
                 )
             ],
             {
                 "task_id": "task-id-1",
                 "content": "Soda",
-                "due_date": "2023-11-18",
+                "due_date": date(2023, 11, 18),
                 "description": "",
             },
             {
@@ -330,17 +384,16 @@ async def test_update_todo_item_status(
             },
         ),
         (
-            [make_api_task(id="task-id-1", content="Soda", is_completed=False)],
+            [make_api_task(id="task-id-1", content="Soda", completed_at=None)],
             {ATTR_DUE_DATETIME: "2023-11-18T06:30:00"},
             [
                 make_api_task(
                     id="task-id-1",
                     content="Soda",
-                    is_completed=False,
-                    due=Due(
-                        date="2023-11-18",
+                    completed_at=None,
+                    due=make_api_due(
+                        date="2023-11-18T12:30:00.000000Z",
                         is_recurring=False,
-                        datetime="2023-11-18T12:30:00.000000Z",
                         string="today",
                     ),
                 )
@@ -348,7 +401,9 @@ async def test_update_todo_item_status(
             {
                 "task_id": "task-id-1",
                 "content": "Soda",
-                "due_datetime": "2023-11-18T06:30:00-06:00",
+                "due_datetime": datetime(
+                    2023, 11, 18, 6, 30, tzinfo=ZoneInfo("US/Central")
+                ),
                 "description": "",
             },
             {
@@ -359,14 +414,14 @@ async def test_update_todo_item_status(
             },
         ),
         (
-            [make_api_task(id="task-id-1", content="Soda", is_completed=False)],
+            [make_api_task(id="task-id-1", content="Soda", completed_at=None)],
             {ATTR_DESCRIPTION: "6-pack"},
             [
                 make_api_task(
                     id="task-id-1",
                     content="Soda",
                     description="6-pack",
-                    is_completed=False,
+                    completed_at=None,
                 )
             ],
             {
@@ -388,7 +443,7 @@ async def test_update_todo_item_status(
                     id="task-id-1",
                     content="Soda",
                     description="6-pack",
-                    is_completed=False,
+                    completed_at=None,
                 )
             ],
             {ATTR_DESCRIPTION: None},
@@ -396,7 +451,7 @@ async def test_update_todo_item_status(
                 make_api_task(
                     id="task-id-1",
                     content="Soda",
-                    is_completed=False,
+                    completed_at=None,
                     description="",
                 )
             ],
@@ -418,10 +473,12 @@ async def test_update_todo_item_status(
                     id="task-id-1",
                     content="Soda",
                     description="6-pack",
-                    is_completed=False,
-                    # Create a mock task with a string value in the Due object and verify it
+                    completed_at=None,
+                    # Create a mock task with a Due object and verify the due string
                     # gets preserved when verifying the kwargs to update below
-                    due=Due(date="2024-01-01", is_recurring=True, string="every day"),
+                    due=make_api_due(
+                        date="2024-01-01", is_recurring=True, string="every day"
+                    ),
                 )
             ],
             {ATTR_DUE_DATE: "2024-02-01"},
@@ -430,15 +487,17 @@ async def test_update_todo_item_status(
                     id="task-id-1",
                     content="Soda",
                     description="6-pack",
-                    is_completed=False,
-                    due=Due(date="2024-02-01", is_recurring=True, string="every day"),
+                    completed_at=None,
+                    due=make_api_due(
+                        date="2024-02-01", is_recurring=True, string="every day"
+                    ),
                 )
             ],
             {
                 "task_id": "task-id-1",
                 "content": "Soda",
                 "description": "6-pack",
-                "due_date": "2024-02-01",
+                "due_date": date(2024, 2, 1),
                 "due_string": "every day",
             },
             {
@@ -477,13 +536,13 @@ async def test_update_todo_items(
     api.update_task = AsyncMock()
 
     # Fake API response when state is refreshed after close
-    api.get_tasks.return_value = tasks_after_update
+    api.get_tasks.side_effect = make_api_response(tasks_after_update)
 
     await hass.services.async_call(
         TODO_DOMAIN,
         TodoServices.UPDATE_ITEM,
         {ATTR_ITEM: "task-id-1", **update_data},
-        target={ATTR_ENTITY_ID: "todo.name"},
+        target={TargetKey.ENTITY_ID: "todo.name"},
         blocking=True,
     )
     assert api.update_task.called
@@ -495,7 +554,7 @@ async def test_update_todo_items(
         TODO_DOMAIN,
         TodoServices.GET_ITEMS,
         {},
-        target={ATTR_ENTITY_ID: "todo.name"},
+        target={TargetKey.ENTITY_ID: "todo.name"},
         blocking=True,
         return_response=True,
     )
@@ -506,8 +565,8 @@ async def test_update_todo_items(
     ("tasks"),
     [
         [
-            make_api_task(id="task-id-1", content="Soda", is_completed=False),
-            make_api_task(id="task-id-2", content="Milk", is_completed=False),
+            make_api_task(id="task-id-1", content="Soda", completed_at=None),
+            make_api_task(id="task-id-2", content="Milk", completed_at=None),
         ]
     ],
 )
@@ -524,13 +583,13 @@ async def test_remove_todo_item(
 
     api.delete_task = AsyncMock()
     # Fake API response when state is refreshed after close
-    api.get_tasks.return_value = []
+    api.get_tasks.side_effect = make_api_response([])
 
     await hass.services.async_call(
         TODO_DOMAIN,
         TodoServices.REMOVE_ITEM,
         {ATTR_ITEM: ["task-id-1", "task-id-2"]},
-        target={ATTR_ENTITY_ID: "todo.name"},
+        target={TargetKey.ENTITY_ID: "todo.name"},
         blocking=True,
     )
     assert api.delete_task.call_count == 2
@@ -545,7 +604,7 @@ async def test_remove_todo_item(
 
 
 @pytest.mark.parametrize(
-    ("tasks"), [[make_api_task(id="task-id-1", content="Cheese", is_completed=False)]]
+    ("tasks"), [[make_api_task(id="task-id-1", content="Cheese", completed_at=None)]]
 )
 async def test_subscribe(
     hass: HomeAssistant,
@@ -579,14 +638,14 @@ async def test_subscribe(
     assert items[0]["uid"]
 
     # Fake API response when state is refreshed
-    api.get_tasks.return_value = [
-        make_api_task(id="test-id-1", content="Wine", is_completed=False)
-    ]
+    api.get_tasks.side_effect = make_api_response(
+        [make_api_task(id="test-id-1", content="Wine", completed_at=None)]
+    )
     await hass.services.async_call(
         TODO_DOMAIN,
         TodoServices.UPDATE_ITEM,
         {ATTR_ITEM: "Cheese", ATTR_RENAME: "Wine"},
-        target={ATTR_ENTITY_ID: "todo.name"},
+        target={TargetKey.ENTITY_ID: "todo.name"},
         blocking=True,
     )
 

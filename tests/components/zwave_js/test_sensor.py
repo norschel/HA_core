@@ -2,9 +2,17 @@
 
 import copy
 from datetime import timedelta
+from typing import Any
+from unittest.mock import MagicMock, patch
 
 import pytest
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_capture_events,
+    async_fire_time_changed,
+)
 from zwave_js_server.const.command_class.meter import MeterType
+from zwave_js_server.const.command_class.multilevel_sensor import MultilevelSensorType
 from zwave_js_server.event import Event
 from zwave_js_server.exceptions import FailedZWaveCommand
 from zwave_js_server.model.node import Node
@@ -17,10 +25,9 @@ from homeassistant.components.sensor import (
 from homeassistant.components.zwave_js.const import (
     ATTR_METER_TYPE,
     ATTR_METER_TYPE_NAME,
-    ATTR_VALUE,
     DOMAIN,
-    SERVICE_REFRESH_VALUE,
-    SERVICE_RESET_METER,
+    ZWaveJSService,
+    ZWaveJSServiceArgument,
 )
 from homeassistant.components.zwave_js.helpers import get_valueless_base_unique_id
 from homeassistant.components.zwave_js.sensor import (
@@ -30,18 +37,22 @@ from homeassistant.components.zwave_js.sensor import (
 from homeassistant.config_entries import RELOAD_AFTER_UPDATE_DELAY
 from homeassistant.const import (
     ATTR_DEVICE_CLASS,
-    ATTR_ENTITY_ID,
     ATTR_UNIT_OF_MEASUREMENT,
+    EVENT_STATE_CHANGED,
+    LIGHT_LUX,
     PERCENTAGE,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
     UV_INDEX,
+    CommonServiceArgument,
     EntityCategory,
     Platform,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfPower,
+    UnitOfPressure,
+    UnitOfRatio,
     UnitOfTemperature,
     UnitOfTime,
 )
@@ -56,12 +67,9 @@ from .common import (
     CURRENT_SENSOR,
     ENERGY_SENSOR,
     HUMIDITY_SENSOR,
-    METER_ENERGY_SENSOR,
     POWER_SENSOR,
     VOLTAGE_SENSOR,
 )
-
-from tests.common import MockConfigEntry, async_fire_time_changed
 
 
 @pytest.fixture
@@ -125,9 +133,7 @@ async def test_battery_sensors(
     entity_id = "sensor.keypad_v2_maximum_capacity"
     state = hass.states.get(entity_id)
     assert state
-    assert (
-        state.state == "0"
-    )  # This should be None/unknown but will be fixed in a future PR.
+    assert state.state == STATE_UNKNOWN
     assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == PERCENTAGE
     assert ATTR_DEVICE_CLASS not in state.attributes
     assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.MEASUREMENT
@@ -143,9 +149,7 @@ async def test_battery_sensors(
     entity_id = "sensor.keypad_v2_temperature"
     state = hass.states.get(entity_id)
     assert state
-    assert (
-        state.state == "0"
-    )  # This should be None/unknown but will be fixed in a future PR.
+    assert state.state == STATE_UNKNOWN
     assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfTemperature.CELSIUS
     assert state.attributes[ATTR_DEVICE_CLASS] == SensorDeviceClass.TEMPERATURE
     assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.MEASUREMENT
@@ -195,7 +199,15 @@ async def test_numeric_sensor(
     assert ATTR_DEVICE_CLASS not in state.attributes
     assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.MEASUREMENT
 
-    state = hass.states.get("sensor.hsm200_illuminance")
+    state = hass.states.get("sensor.multisensor_6_illuminance")
+
+    assert state
+    assert state.state == "0.0"
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == LIGHT_LUX
+    assert state.attributes[ATTR_DEVICE_CLASS] == SensorDeviceClass.ILLUMINANCE
+    assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.MEASUREMENT
+
+    state = hass.states.get("sensor.basement_hsm200_illuminance")
 
     assert state
     assert state.state == "61.0"
@@ -223,9 +235,460 @@ async def test_numeric_sensor(
 
     express_controls_ezmultipli.receive_event(event)
     await hass.async_block_till_done()
-    state = hass.states.get("sensor.hsm200_illuminance")
+    state = hass.states.get("sensor.basement_hsm200_illuminance")
     assert state
-    assert state.state == "0"
+    assert state.state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize(
+    (
+        "sensor_type",
+        "scale",
+        "metadata_unit",
+        "label",
+        "entity_id",
+        "device_class",
+        "expected_state",
+        "expected_unit",
+    ),
+    [
+        pytest.param(
+            MultilevelSensorType.CARBON_MONOXIDE_LEVEL,
+            1,
+            "ppm",
+            "Carbon monoxide (CO) level",
+            "sensor.multisensor_6_carbon_monoxide_co_level",
+            SensorDeviceClass.CO,
+            "12.5",
+            UnitOfRatio.PARTS_PER_MILLION,
+            id="co_ppm",
+        ),
+        pytest.param(
+            MultilevelSensorType.CARBON_DIOXIDE_LEVEL,
+            0,
+            "ppm",
+            "Carbon dioxide (CO₂) level",
+            "sensor.multisensor_6_carbon_dioxide_co2_level",
+            SensorDeviceClass.CO2,
+            "12.5",
+            UnitOfRatio.PARTS_PER_MILLION,
+            id="co2_ppm",
+        ),
+        pytest.param(
+            MultilevelSensorType.WATER_PRESSURE,
+            0,
+            "kPa",
+            "Water pressure",
+            "sensor.multisensor_6_water_pressure",
+            SensorDeviceClass.PRESSURE,
+            "12.5",
+            UnitOfPressure.KPA,
+            id="water_pressure_kpa",
+        ),
+        pytest.param(
+            MultilevelSensorType.SUCTION_PRESSURE,
+            0,
+            "kPa",
+            "Suction pressure",
+            "sensor.multisensor_6_suction_pressure",
+            SensorDeviceClass.PRESSURE,
+            "12.5",
+            UnitOfPressure.KPA,
+            id="suction_pressure_kpa",
+        ),
+        pytest.param(
+            MultilevelSensorType.DISCHARGE_PRESSURE,
+            0,
+            "kPa",
+            "Discharge pressure",
+            "sensor.multisensor_6_discharge_pressure",
+            SensorDeviceClass.PRESSURE,
+            "12.5",
+            UnitOfPressure.KPA,
+            id="discharge_pressure_kpa",
+        ),
+        pytest.param(
+            MultilevelSensorType.BAROMETRIC_PRESSURE,
+            0,
+            "kPa",
+            "Barometric pressure",
+            "sensor.multisensor_6_barometric_pressure",
+            SensorDeviceClass.PRESSURE,
+            "12.5",
+            UnitOfPressure.KPA,
+            id="barometric_pressure_kpa",
+        ),
+        pytest.param(
+            MultilevelSensorType.ATMOSPHERIC_PRESSURE,
+            0,
+            "kPa",
+            "Atmospheric pressure",
+            "sensor.multisensor_6_atmospheric_pressure",
+            SensorDeviceClass.PRESSURE,
+            "12.5",
+            UnitOfPressure.KPA,
+            id="atmospheric_pressure_kpa",
+        ),
+        pytest.param(
+            MultilevelSensorType.SUCTION_PRESSURE,
+            1,
+            "psi",
+            "Suction pressure",
+            "sensor.multisensor_6_suction_pressure",
+            SensorDeviceClass.PRESSURE,
+            "86.1844625",
+            UnitOfPressure.KPA,
+            id="suction_pressure_psi",
+        ),
+        pytest.param(
+            MultilevelSensorType.DISCHARGE_PRESSURE,
+            1,
+            "psi",
+            "Discharge pressure",
+            "sensor.multisensor_6_discharge_pressure",
+            SensorDeviceClass.PRESSURE,
+            "86.1844625",
+            UnitOfPressure.KPA,
+            id="discharge_pressure_psi",
+        ),
+        pytest.param(
+            MultilevelSensorType.BAROMETRIC_PRESSURE,
+            1,
+            "inHg",
+            "Barometric pressure",
+            "sensor.multisensor_6_barometric_pressure",
+            SensorDeviceClass.PRESSURE,
+            "423.298580042625",
+            UnitOfPressure.HPA,
+            id="barometric_pressure_inhg",
+        ),
+        pytest.param(
+            MultilevelSensorType.ATMOSPHERIC_PRESSURE,
+            1,
+            "inHg",
+            "Atmospheric pressure",
+            "sensor.multisensor_6_atmospheric_pressure",
+            SensorDeviceClass.PRESSURE,
+            "423.298580042625",
+            UnitOfPressure.HPA,
+            id="atmospheric_pressure_inhg",
+        ),
+        pytest.param(
+            MultilevelSensorType.BLOOD_PRESSURE,
+            0,
+            "mmHg",
+            "Blood pressure",
+            "sensor.multisensor_6_blood_pressure",
+            SensorDeviceClass.PRESSURE,
+            "12.5",
+            UnitOfPressure.MMHG,
+            id="blood_pressure_mmhg",
+        ),
+        pytest.param(
+            MultilevelSensorType.CURRENT,
+            0,
+            "A",
+            "Current",
+            "sensor.multisensor_6_current",
+            SensorDeviceClass.CURRENT,
+            "12.5",
+            UnitOfElectricCurrent.AMPERE,
+            id="current_ampere",
+        ),
+        pytest.param(
+            MultilevelSensorType.VOLTAGE,
+            0,
+            "V",
+            "Voltage",
+            "sensor.multisensor_6_voltage",
+            SensorDeviceClass.VOLTAGE,
+            "12.5",
+            UnitOfElectricPotential.VOLT,
+            id="voltage_volt",
+        ),
+        pytest.param(
+            MultilevelSensorType.VOLTAGE,
+            1,
+            "mV",
+            "Voltage",
+            "sensor.multisensor_6_voltage",
+            SensorDeviceClass.VOLTAGE,
+            "12.5",
+            UnitOfElectricPotential.MILLIVOLT,
+            id="voltage_millivolt",
+        ),
+        pytest.param(
+            MultilevelSensorType.WATER_OXIDATION_REDUCTION_POTENTIAL,
+            0,
+            "mV",
+            "Water oxidation reduction potential",
+            "sensor.multisensor_6_water_oxidation_reduction_potential",
+            SensorDeviceClass.VOLTAGE,
+            "12.5",
+            UnitOfElectricPotential.MILLIVOLT,
+            id="water_oxidation_reduction_potential_millivolt",
+        ),
+        pytest.param(
+            MultilevelSensorType.POWER,
+            0,
+            "W",
+            "Power",
+            "sensor.multisensor_6_power",
+            SensorDeviceClass.POWER,
+            "12.5",
+            UnitOfPower.WATT,
+            id="power_watt",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("integration")
+async def test_multilevel_sensor_with_device_class(
+    hass: HomeAssistant,
+    client: MagicMock,
+    entity_registry: er.EntityRegistry,
+    multisensor_6_state: dict[str, Any],
+    sensor_type: MultilevelSensorType,
+    scale: int,
+    metadata_unit: str,
+    label: str,
+    entity_id: str,
+    device_class: SensorDeviceClass,
+    expected_state: str,
+    expected_unit: str,
+) -> None:
+    """Test multilevel sensors with a device class."""
+    node_state = copy.deepcopy(multisensor_6_state)
+    value = next(
+        value
+        for value in node_state["values"]
+        if value["commandClass"] == 49 and value["property"] == "Air temperature"
+    )
+    value["metadata"]["label"] = label
+    value["metadata"]["ccSpecific"] = {"sensorType": sensor_type, "scale": scale}
+    value["metadata"]["unit"] = metadata_unit
+    value["value"] = 12.5
+
+    event = Event(
+        "node added",
+        {
+            "source": "controller",
+            "event": "node added",
+            "node": node_state,
+            "result": {},
+        },
+    )
+    client.driver.controller.receive_event(event)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(entity_id)
+    assert state
+    # The psi and inHg cases are converted to the metric unit system.
+    assert state.state == expected_state
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == expected_unit
+    assert state.attributes[ATTR_DEVICE_CLASS] == device_class
+    assert state.attributes[ATTR_STATE_CLASS] == SensorStateClass.MEASUREMENT
+
+    entity_entry = entity_registry.async_get(entity_id)
+    assert entity_entry
+    assert entity_entry.entity_category is None
+    assert entity_entry.disabled_by is None
+
+
+@pytest.mark.parametrize(
+    (
+        "property_",
+        "entity_id",
+        "sensor_type",
+        "old_scale",
+        "old_unit",
+        "old_state_class",
+        "new_scale",
+        "new_metadata_unit",
+        "expected_unit",
+    ),
+    [
+        pytest.param(
+            "Humidity",
+            HUMIDITY_SENSOR,
+            MultilevelSensorType.HUMIDITY,
+            1,
+            "g/m³",
+            SensorStateClass.MEASUREMENT,
+            0,
+            "%",
+            PERCENTAGE,
+            id="humidity",
+        ),
+        pytest.param(
+            "Illuminance",
+            "sensor.multisensor_6_illuminance",
+            MultilevelSensorType.ILLUMINANCE,
+            0,
+            "%",
+            SensorStateClass.MEASUREMENT,
+            1,
+            "Lux",
+            LIGHT_LUX,
+            id="illuminance",
+        ),
+        pytest.param(
+            "Ultraviolet",
+            "sensor.multisensor_6_ultraviolet",
+            MultilevelSensorType.ULTRAVIOLET,
+            255,
+            None,
+            None,
+            0,
+            None,
+            UV_INDEX,
+            id="invalid_scale_to_uv_index",
+        ),
+        pytest.param(
+            "Air temperature",
+            AIR_TEMPERATURE_SENSOR,
+            MultilevelSensorType.CARBON_MONOXIDE_LEVEL,
+            0,
+            "mol/m³",
+            SensorStateClass.MEASUREMENT,
+            1,
+            "ppm",
+            UnitOfRatio.PARTS_PER_MILLION,
+            id="co_mol_to_ppm",
+        ),
+        pytest.param(
+            "Air temperature",
+            AIR_TEMPERATURE_SENSOR,
+            MultilevelSensorType.BLOOD_PRESSURE,
+            1,
+            "mmHg",
+            None,
+            0,
+            "mmHg",
+            UnitOfPressure.MMHG,
+            id="blood_pressure_diastolic_to_systolic",
+        ),
+        pytest.param(
+            "Air temperature",
+            AIR_TEMPERATURE_SENSOR,
+            MultilevelSensorType.CURRENT,
+            1,
+            "mA",
+            None,
+            0,
+            "A",
+            UnitOfElectricCurrent.AMPERE,
+            id="current_milliampere_to_ampere",
+        ),
+        pytest.param(
+            "Air temperature",
+            AIR_TEMPERATURE_SENSOR,
+            MultilevelSensorType.POWER,
+            1,
+            "BTU/h",
+            None,
+            0,
+            "W",
+            UnitOfPower.WATT,
+            id="power_btu_per_hour_to_watt",
+        ),
+    ],
+)
+@pytest.mark.usefixtures("integration")
+async def test_legacy_multilevel_sensor_scale_change(
+    hass: HomeAssistant,
+    client: MagicMock,
+    multisensor_6_state: dict[str, Any],
+    property_: str,
+    entity_id: str,
+    sensor_type: MultilevelSensorType,
+    old_scale: int,
+    old_unit: str | None,
+    old_state_class: SensorStateClass | None,
+    new_scale: int,
+    new_metadata_unit: str | None,
+    expected_unit: str,
+) -> None:
+    """Test a legacy multilevel sensor that changes to a migrated scale."""
+    node_state = copy.deepcopy(multisensor_6_state)
+    value = next(
+        value
+        for value in node_state["values"]
+        if value["commandClass"] == 49 and value["property"] == property_
+    )
+    value["metadata"]["ccSpecific"] = {"sensorType": sensor_type, "scale": old_scale}
+    value["metadata"]["unit"] = old_unit
+
+    event = Event(
+        "node added",
+        {
+            "source": "controller",
+            "event": "node added",
+            "node": node_state,
+            "result": {},
+        },
+    )
+    client.driver.controller.receive_event(event)
+    await hass.async_block_till_done()
+    node = client.driver.controller.nodes[node_state["nodeId"]]
+
+    state = hass.states.get(entity_id)
+    assert state
+    assert ATTR_DEVICE_CLASS not in state.attributes
+    assert state.attributes.get(ATTR_STATE_CLASS) == old_state_class
+    assert state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) == old_unit
+
+    event = Event(
+        "metadata updated",
+        {
+            "source": "node",
+            "event": "metadata updated",
+            "nodeId": node.node_id,
+            "args": {
+                "commandClassName": "Multilevel Sensor",
+                "commandClass": 49,
+                "endpoint": 0,
+                "property": property_,
+                "metadata": {
+                    "type": "number",
+                    "readable": True,
+                    "writeable": False,
+                    "label": property_,
+                    "ccSpecific": {"sensorType": sensor_type, "scale": new_scale},
+                    "unit": new_metadata_unit,
+                },
+                "propertyName": property_,
+                "nodeId": node.node_id,
+            },
+        },
+    )
+    node.receive_event(event)
+    event = Event(
+        "value updated",
+        {
+            "source": "node",
+            "event": "value updated",
+            "nodeId": node.node_id,
+            "args": {
+                "commandClassName": "Multilevel Sensor",
+                "commandClass": 49,
+                "endpoint": 0,
+                "property": property_,
+                "newValue": 50,
+                "prevValue": value["value"],
+                "propertyName": property_,
+            },
+        },
+    )
+    node.receive_event(event)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(entity_id)
+    assert state
+    assert state.state == "50.0"
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == expected_unit
+    # The cached device and state class are not updated on a scale change.
+    assert ATTR_DEVICE_CLASS not in state.attributes
+    assert state.attributes.get(ATTR_STATE_CLASS) == old_state_class
 
 
 async def test_invalid_multilevel_sensor_scale(
@@ -363,7 +826,7 @@ async def test_config_parameter_sensor(
 async def test_controller_status_sensor(
     hass: HomeAssistant, entity_registry: er.EntityRegistry, client, integration
 ) -> None:
-    """Test controller status sensor is created and gets updated on controller state changes."""
+    """Test controller status sensor updates on state changes."""
     entity_id = "sensor.z_stick_gen5_usb_controller_status"
     entity_entry = entity_registry.async_get(entity_id)
 
@@ -444,22 +907,23 @@ async def test_node_status_sensor(
 
     # Assert a node status sensor entity is not created for the controller
     driver = client.driver
-    node = driver.controller.nodes[1]
-    assert node.is_controller_node
+    controller_node = driver.controller.nodes[1]
+    assert controller_node.is_controller_node
     assert (
         entity_registry.async_get_entity_id(
-            DOMAIN,
             "sensor",
-            f"{get_valueless_base_unique_id(driver, node)}.node_status",
+            DOMAIN,
+            f"{get_valueless_base_unique_id(driver, controller_node)}.node_status",
         )
         is None
     )
 
     # Assert a controller status sensor entity is not created for a node
+    assert not node.is_controller_node
     assert (
         entity_registry.async_get_entity_id(
-            DOMAIN,
             "sensor",
+            DOMAIN,
             f"{get_valueless_base_unique_id(driver, node)}.controller_status",
         )
         is None
@@ -502,18 +966,29 @@ async def test_node_status_sensor_not_ready(
 
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_REFRESH_VALUE,
+        ZWaveJSService.REFRESH_VALUE,
         {
-            ATTR_ENTITY_ID: node_status_entity_id,
+            CommonServiceArgument.ENTITY_ID: node_status_entity_id,
         },
         blocking=True,
     )
     await hass.async_block_till_done()
-    assert "There is no value to refresh for this entity" in caplog.text
+    assert f"There is no value to refresh for {node_status_entity_id}" in caplog.text
 
 
+@pytest.mark.parametrize(
+    "entity_id",
+    [
+        "sensor.smart_switch_6_electric_consumed_kwh",
+        "sensor.smart_switch_6_electric_consumed_a",
+    ],
+)
 async def test_reset_meter(
-    hass: HomeAssistant, client, aeon_smart_switch_6, integration
+    hass: HomeAssistant,
+    client,
+    aeon_smart_switch_6,
+    integration,
+    entity_id: str,
 ) -> None:
     """Test reset_meter service."""
     client.async_send_command.return_value = {}
@@ -522,9 +997,9 @@ async def test_reset_meter(
     # Test successful meter reset call
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_RESET_METER,
+        ZWaveJSService.RESET_METER,
         {
-            ATTR_ENTITY_ID: METER_ENERGY_SENSOR,
+            CommonServiceArgument.ENTITY_ID: entity_id,
         },
         blocking=True,
     )
@@ -541,11 +1016,11 @@ async def test_reset_meter(
     # Test successful meter reset call with options
     await hass.services.async_call(
         DOMAIN,
-        SERVICE_RESET_METER,
+        ZWaveJSService.RESET_METER,
         {
-            ATTR_ENTITY_ID: METER_ENERGY_SENSOR,
-            ATTR_METER_TYPE: 1,
-            ATTR_VALUE: 2,
+            CommonServiceArgument.ENTITY_ID: entity_id,
+            ZWaveJSServiceArgument.METER_TYPE: 1,
+            ZWaveJSServiceArgument.VALUE: 2,
         },
         blocking=True,
     )
@@ -566,8 +1041,8 @@ async def test_reset_meter(
     with pytest.raises(HomeAssistantError) as err:
         await hass.services.async_call(
             DOMAIN,
-            SERVICE_RESET_METER,
-            {ATTR_ENTITY_ID: METER_ENERGY_SENSOR},
+            ZWaveJSService.RESET_METER,
+            {CommonServiceArgument.ENTITY_ID: entity_id},
             blocking=True,
         )
 
@@ -577,20 +1052,57 @@ async def test_reset_meter(
     )
 
 
+@pytest.mark.parametrize(
+    ("entity_id", "device_class", "state_class", "unit_of_measurement"),
+    [
+        (
+            "sensor.smart_switch_6_electric_consumed_kwh",
+            SensorDeviceClass.ENERGY,
+            SensorStateClass.TOTAL_INCREASING,
+            UnitOfEnergy.KILO_WATT_HOUR,
+        ),
+        (
+            "sensor.smart_switch_6_electric_consumed_a",
+            SensorDeviceClass.CURRENT,
+            SensorStateClass.MEASUREMENT,
+            UnitOfElectricCurrent.AMPERE,
+        ),
+    ],
+)
 async def test_meter_attributes(
-    hass: HomeAssistant, client, aeon_smart_switch_6, integration
+    hass: HomeAssistant,
+    client,
+    aeon_smart_switch_6,
+    integration,
+    entity_id: str,
+    device_class: SensorDeviceClass,
+    state_class: SensorStateClass,
+    unit_of_measurement: str,
 ) -> None:
     """Test meter entity attributes."""
-    state = hass.states.get(METER_ENERGY_SENSOR)
+    state = hass.states.get(entity_id)
     assert state
     assert state.attributes[ATTR_METER_TYPE] == MeterType.ELECTRIC.value
     assert state.attributes[ATTR_METER_TYPE_NAME] == MeterType.ELECTRIC.name
-    assert state.attributes[ATTR_DEVICE_CLASS] == SensorDeviceClass.ENERGY
-    assert state.attributes[ATTR_STATE_CLASS] is SensorStateClass.TOTAL_INCREASING
+    assert state.attributes[ATTR_DEVICE_CLASS] == device_class
+    assert state.attributes[ATTR_STATE_CLASS] is state_class
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == unit_of_measurement
 
 
+@pytest.mark.parametrize(
+    ("entity_id", "property_key_name"),
+    [
+        ("sensor.smart_switch_6_electric_consumed_kwh", "Electric_kWh_Consumed"),
+        ("sensor.smart_switch_6_electric_consumed_a", "Electric_A_Consumed"),
+    ],
+)
 async def test_invalid_meter_scale(
-    hass: HomeAssistant, client, aeon_smart_switch_6_state, integration
+    hass: HomeAssistant,
+    client,
+    aeon_smart_switch_6_state,
+    integration,
+    entity_id: str,
+    property_key_name: str,
 ) -> None:
     """Test a meter sensor with an invalid scale."""
     node_state = copy.deepcopy(aeon_smart_switch_6_state)
@@ -599,7 +1111,7 @@ async def test_invalid_meter_scale(
         for value in node_state["values"]
         if value["commandClass"] == 50
         and value["property"] == "value"
-        and value["propertyKey"] == 65537
+        and value["propertyKeyName"] == property_key_name
     )
     value["metadata"]["ccSpecific"]["scale"] = -1
     value["metadata"]["unit"] = None
@@ -616,7 +1128,7 @@ async def test_invalid_meter_scale(
     client.driver.controller.receive_event(event)
     await hass.async_block_till_done()
 
-    state = hass.states.get(METER_ENERGY_SENSOR)
+    state = hass.states.get(entity_id)
     assert state
     assert state.attributes[ATTR_METER_TYPE] == MeterType.ELECTRIC.value
     assert state.attributes[ATTR_METER_TYPE_NAME] == MeterType.ELECTRIC.name
@@ -666,8 +1178,8 @@ async def test_special_meters(
             ],
         }
     )
-    # Add an ElectricScale.KILOVOLT_AMPERE_REACTIVE value to the state so we can test that
-    # it is handled differently (no device class)
+    # Add an ElectricScale.KILOVOLT_AMPERE_REACTIVE value to test
+    # that it is handled differently (no device class)
     node_data["values"].append(
         {
             "endpoint": 11,
@@ -781,6 +1293,167 @@ async def test_unit_change(hass: HomeAssistant, zp3111, client, integration) -> 
     assert state.attributes[ATTR_DEVICE_CLASS] == SensorDeviceClass.TEMPERATURE
 
 
+def _air_temperature_metadata_updated_event(
+    node: Node, scale: int, unit: str | None
+) -> Event:
+    """Return a metadata updated event for the air temperature value."""
+    return Event(
+        "metadata updated",
+        {
+            "source": "node",
+            "event": "metadata updated",
+            "nodeId": node.node_id,
+            "args": {
+                "commandClassName": "Multilevel Sensor",
+                "commandClass": 49,
+                "endpoint": 0,
+                "property": "Air temperature",
+                "metadata": {
+                    "type": "number",
+                    "readable": True,
+                    "writeable": False,
+                    "label": "Air temperature",
+                    "ccSpecific": {"sensorType": 1, "scale": scale},
+                    "unit": unit,
+                },
+                "propertyName": "Air temperature",
+                "nodeId": node.node_id,
+            },
+        },
+    )
+
+
+def _air_temperature_value_updated_event(
+    node: Node, new_value: float, prev_value: float
+) -> Event:
+    """Return a value updated event for the air temperature value."""
+    return Event(
+        "value updated",
+        {
+            "source": "node",
+            "event": "value updated",
+            "nodeId": node.node_id,
+            "args": {
+                "commandClassName": "Multilevel Sensor",
+                "commandClass": 49,
+                "endpoint": 0,
+                "property": "Air temperature",
+                "newValue": new_value,
+                "prevValue": prev_value,
+                "propertyName": "Air temperature",
+            },
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("scale", "unit", "expected_state", "expected_unit"),
+    [
+        # The metric test unit system converts the native °F to °C: 68 °F is 20 °C.
+        pytest.param(1, "°F", "20.0", UnitOfTemperature.CELSIUS, id="fahrenheit"),
+        # An invalid scale makes _get_scale_type catch UnknownValueData and return
+        # None, and the value is rediscovered as a numeric sensor without a unit.
+        pytest.param(255, None, "68.0", None, id="invalid_scale"),
+    ],
+)
+async def test_new_sensor_scale_change_rediscovers_entity(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    client: MagicMock,
+    multisensor_6: Node,
+    integration: MockConfigEntry,
+    scale: int,
+    unit: str | None,
+    expected_state: str,
+    expected_unit: str | None,
+) -> None:
+    """Test a scale change rediscovers the new-style sensor without a reload."""
+    entity_id = AIR_TEMPERATURE_SENSOR
+    entity_entry = entity_registry.async_get(entity_id)
+    assert entity_entry
+    state = hass.states.get(entity_id)
+    assert state
+    assert state.state == "9.0"
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfTemperature.CELSIUS
+    state_changed_events = async_capture_events(hass, EVENT_STATE_CHANGED)
+
+    # Let a scheduled reload run, so other entities would become unavailable.
+    with patch.object(
+        hass.config_entries,
+        "async_schedule_reload",
+        wraps=hass.config_entries.async_schedule_reload,
+    ) as mock_schedule_reload:
+        multisensor_6.receive_event(
+            _air_temperature_metadata_updated_event(multisensor_6, scale, unit)
+        )
+        await hass.async_block_till_done()
+        # Rediscovery waits for the value update that follows the metadata update.
+        state = hass.states.get(entity_id)
+        assert state
+        assert state.state == "9.0"
+        multisensor_6.receive_event(
+            _air_temperature_value_updated_event(multisensor_6, 68, 9)
+        )
+        await hass.async_block_till_done()
+
+    mock_schedule_reload.assert_not_called()
+    client.disconnect.assert_not_called()
+    new_entity_entry = entity_registry.async_get(entity_id)
+    assert new_entity_entry
+    assert new_entity_entry.id == entity_entry.id
+    state = hass.states.get(entity_id)
+    assert state
+    assert state.state == expected_state
+    assert state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) == expected_unit
+    # Neither the old value in the new scale nor the new value in the old scale
+    # is reported in between.
+    assert [
+        event.data["new_state"].state
+        for event in state_changed_events
+        if event.data["entity_id"] == entity_id
+    ] == [STATE_UNAVAILABLE, expected_state]
+    assert not [
+        event.data["entity_id"]
+        for event in state_changed_events
+        if event.data["entity_id"] != entity_id
+        and event.data["new_state"].state == STATE_UNAVAILABLE
+    ]
+
+
+async def test_new_sensor_no_rediscovery_without_scale_change(
+    hass: HomeAssistant,
+    multisensor_6: Node,
+    integration: MockConfigEntry,
+) -> None:
+    """Test the new-style sensor is not rediscovered when the scale is unchanged."""
+    entity_id = AIR_TEMPERATURE_SENSOR
+    state_changed_events = async_capture_events(hass, EVENT_STATE_CHANGED)
+
+    with patch.object(
+        hass.config_entries, "async_schedule_reload"
+    ) as mock_schedule_reload:
+        multisensor_6.receive_event(
+            _air_temperature_metadata_updated_event(multisensor_6, 0, "°C")
+        )
+        await hass.async_block_till_done()
+        multisensor_6.receive_event(
+            _air_temperature_value_updated_event(multisensor_6, 20, 9)
+        )
+        await hass.async_block_till_done()
+
+    # Removing the entity for rediscovery would write an unavailable state in between.
+    assert [
+        event.data["new_state"].state
+        for event in state_changed_events
+        if event.data["entity_id"] == entity_id
+    ] == ["20.0"]
+    mock_schedule_reload.assert_not_called()
+    state = hass.states.get(entity_id)
+    assert state
+    assert state.state == "20.0"
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == UnitOfTemperature.CELSIUS
+
+
 CONTROLLER_STATISTICS_ENTITY_PREFIX = "sensor.z_stick_gen5_usb_controller_"
 # controller statistics with initial state of 0
 CONTROLLER_STATISTICS_SUFFIXES = {
@@ -832,7 +1505,7 @@ async def test_statistics_sensors_migration(
     node = Node(client, copy.deepcopy(zp3111_state))
     client.driver.controller.nodes[node.node_id] = node
 
-    entry = MockConfigEntry(domain="zwave_js", data={"url": "ws://test.org"})
+    entry = MockConfigEntry(domain=DOMAIN, data={"url": "ws://test.org"})
     entry.add_to_hass(hass)
 
     controller_base_unique_id = f"{client.driver.controller.home_id}.1.statistics"
@@ -1007,12 +1680,12 @@ async def test_statistics_sensors(
 
             await hass.services.async_call(
                 DOMAIN,
-                SERVICE_REFRESH_VALUE,
-                {ATTR_ENTITY_ID: entity_id},
+                ZWaveJSService.REFRESH_VALUE,
+                {CommonServiceArgument.ENTITY_ID: entity_id},
                 blocking=True,
             )
     await hass.async_block_till_done()
-    assert caplog.text.count("There is no value to refresh for this entity") == len(
+    assert caplog.text.count("There is no value to refresh for") == len(
         [
             *CONTROLLER_STATISTICS_SUFFIXES,
             *CONTROLLER_STATISTICS_SUFFIXES_UNKNOWN,

@@ -1,19 +1,11 @@
 """Viessmann ViCare button device."""
 
-from __future__ import annotations
-
 from contextlib import suppress
 from dataclasses import dataclass
 import logging
+from typing import override
 
-from PyViCare.PyViCareDevice import Device as PyViCareDevice
-from PyViCare.PyViCareDeviceConfig import PyViCareDeviceConfig
-from PyViCare.PyViCareUtils import (
-    PyViCareInvalidDataError,
-    PyViCareNotSupportedFeatureError,
-    PyViCareRateLimitError,
-)
-import requests
+from PyViCare.PyViCareUtils import PyViCareNotSupportedFeatureError
 
 from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.const import EntityCategory
@@ -22,7 +14,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .entity import ViCareEntity
 from .types import ViCareConfigEntry, ViCareDevice, ViCareRequiredKeysMixinWithSet
-from .utils import get_device_serial, is_supported
+from .utils import is_supported
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,9 +52,7 @@ def _build_entities(
     return [
         ViCareButton(
             description,
-            get_device_serial(device.api),
-            device.config,
-            device.api,
+            device,
         )
         for device in device_list
         for description in BUTTON_DESCRIPTIONS
@@ -92,24 +82,14 @@ class ViCareButton(ViCareEntity, ButtonEntity):
     def __init__(
         self,
         description: ViCareButtonEntityDescription,
-        device_serial: str | None,
-        device_config: PyViCareDeviceConfig,
-        device: PyViCareDevice,
+        device: ViCareDevice,
     ) -> None:
         """Initialize the button."""
-        super().__init__(description.key, device_serial, device_config, device)
+        super().__init__(description.key, device)
         self.entity_description = description
 
+    @override
     def press(self) -> None:
         """Handle the button press."""
-        try:
-            with suppress(PyViCareNotSupportedFeatureError):
-                self.entity_description.value_setter(self._api)
-        except requests.exceptions.ConnectionError:
-            _LOGGER.error("Unable to retrieve data from ViCare server")
-        except ValueError:
-            _LOGGER.error("Unable to decode data from ViCare server")
-        except PyViCareRateLimitError as limit_exception:
-            _LOGGER.error("Vicare API rate limit exceeded: %s", limit_exception)
-        except PyViCareInvalidDataError as invalid_data_exception:
-            _LOGGER.error("Invalid data from Vicare server: %s", invalid_data_exception)
+        with self.vicare_api_handler(), suppress(PyViCareNotSupportedFeatureError):
+            self.entity_description.value_setter(self._api)

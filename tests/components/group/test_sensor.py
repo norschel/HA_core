@@ -1,17 +1,17 @@
 """The tests for the Group Sensor platform."""
 
-from __future__ import annotations
-
 from math import prod
 import statistics
 from typing import Any
 from unittest.mock import patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry, get_fixture_path
 
 from homeassistant import config as hass_config
 from homeassistant.components.group import DOMAIN
 from homeassistant.components.group.sensor import (
+    ATTR_FIRST_AVAILABLE_ENTITY_ID,
     ATTR_LAST_ENTITY_ID,
     ATTR_MAX_ENTITY_ID,
     ATTR_MIN_ENTITY_ID,
@@ -37,8 +37,6 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
-
-from tests.common import get_fixture_path
 
 VALUES = [17, 20, 15.3]
 
@@ -86,6 +84,11 @@ def set_or_remove_state(
         ("mean", MEAN, {}),
         ("median", MEDIAN, {}),
         ("last", VALUES[2], {ATTR_LAST_ENTITY_ID: "sensor.test_3"}),
+        (
+            "first_available",
+            VALUES[0],
+            {ATTR_FIRST_AVAILABLE_ENTITY_ID: "sensor.test_1"},
+        ),
         ("range", RANGE, {}),
         ("stdev", STDEV, {}),
         ("sum", SUM_VALUE, {}),
@@ -231,6 +234,90 @@ async def test_not_enough_sensor_value(hass: HomeAssistant) -> None:
     assert state.state == STATE_UNKNOWN
     assert state.attributes.get("min_entity_id") is None
     assert state.attributes.get("max_entity_id") is None
+
+
+async def test_stdev_not_enough_sensor_values(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test the standard deviation is unknown with a single numeric value."""
+    config = {
+        SENSOR_DOMAIN: {
+            "platform": DOMAIN,
+            "name": "test_stdev",
+            "type": "stdev",
+            "ignore_non_numeric": True,
+            "entities": ["sensor.test_1", "sensor.test_2"],
+            "state_class": SensorStateClass.MEASUREMENT,
+        }
+    }
+
+    assert await async_setup_component(hass, "sensor", config)
+    await hass.async_block_till_done()
+
+    entity_ids = config["sensor"]["entities"]
+
+    hass.states.async_set(entity_ids[0], str(VALUES[0]))
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.test_stdev").state == STATE_UNKNOWN
+
+    hass.states.async_set(entity_ids[1], str(VALUES[1]))
+    await hass.async_block_till_done()
+
+    assert float(hass.states.get("sensor.test_stdev").state) == pytest.approx(
+        statistics.stdev(VALUES[:2])
+    )
+
+    hass.states.async_set(entity_ids[1], STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.test_stdev").state == STATE_UNKNOWN
+    assert "Error while dispatching event" not in caplog.text
+
+
+async def test_stdev_single_member(hass: HomeAssistant) -> None:
+    """Test a standard deviation group with a single member sets up as unknown."""
+    hass.states.async_set("sensor.test_1", str(VALUES[0]))
+    config = {
+        SENSOR_DOMAIN: {
+            "platform": DOMAIN,
+            "name": "test_stdev",
+            "type": "stdev",
+            "entities": ["sensor.test_1"],
+        }
+    }
+
+    assert await async_setup_component(hass, "sensor", config)
+    await hass.async_block_till_done()
+
+    assert hass.states.get("sensor.test_stdev").state == STATE_UNKNOWN
+
+
+@pytest.mark.parametrize(
+    "sensor_type",
+    ["min", "max", "mean", "median", "last", "range", "stdev", "sum", "product"],
+)
+async def test_no_members(hass: HomeAssistant, sensor_type: str) -> None:
+    """Test a group without members does not try to calculate a value."""
+    config_entry = MockConfigEntry(
+        data={},
+        domain=DOMAIN,
+        options={
+            "entities": [],
+            "group_type": "sensor",
+            "hide_members": False,
+            "ignore_non_numeric": False,
+            "name": "My sensor group",
+            "type": sensor_type,
+        },
+        title="My sensor group",
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get("sensor.my_sensor_group")
+    assert state.state == STATE_UNAVAILABLE
 
 
 async def test_reload(hass: HomeAssistant) -> None:
@@ -590,9 +677,14 @@ async def test_sensor_with_uoms_but_no_device_class(
     assert state.state == STATE_UNKNOWN
 
     assert (
-        "Unable to use state. Only entities with correct unit of measurement is supported"
-        in caplog.text
+        "Unable to use state. Only entities with correct unit"
+        " of measurement is supported" in caplog.text
     )
+    issue = issue_registry.async_get_issue(
+        DOMAIN, "sensor.test_sum_uoms_not_matching_no_device_class"
+    )
+    assert issue is not None
+    assert issue.config_entry_id is None
 
     hass.states.async_set(
         entity_ids[0],
@@ -614,7 +706,7 @@ async def test_sensor_with_uoms_but_no_device_class(
 async def test_sensor_calculated_properties_not_same(
     hass: HomeAssistant, issue_registry: ir.IssueRegistry
 ) -> None:
-    """Test the sensor calculating device_class, state_class and unit of measurement not same."""
+    """Test sensor calculating properties when not all the same."""
     config = {
         SENSOR_DOMAIN: {
             "platform": DOMAIN,
@@ -674,6 +766,133 @@ async def test_sensor_calculated_properties_not_same(
     assert issue_registry.async_get_issue(
         DOMAIN, "sensor.test_sum_state_classes_not_matching"
     )
+
+
+@pytest.mark.parametrize(
+    ("issue_kind", "member_attributes", "fixed_attributes"),
+    [
+        pytest.param(
+            "state_classes_not_matching",
+            [
+                {"state_class": SensorStateClass.TOTAL},
+                {"state_class": SensorStateClass.MEASUREMENT},
+            ],
+            {"state_class": SensorStateClass.TOTAL},
+            id="state_classes",
+        ),
+        pytest.param(
+            "device_classes_not_matching",
+            [
+                {"device_class": SensorDeviceClass.ENERGY},
+                {"device_class": SensorDeviceClass.GAS},
+            ],
+            {"device_class": SensorDeviceClass.ENERGY},
+            id="device_classes",
+        ),
+        pytest.param(
+            "uoms_not_matching_device_class",
+            [
+                {
+                    "device_class": SensorDeviceClass.ENERGY,
+                    "unit_of_measurement": "kWh",
+                },
+                {"device_class": SensorDeviceClass.ENERGY, "unit_of_measurement": "A"},
+            ],
+            {"device_class": SensorDeviceClass.ENERGY, "unit_of_measurement": "kWh"},
+            id="uoms_device_class",
+        ),
+        pytest.param(
+            "uoms_not_matching_no_device_class",
+            [{"unit_of_measurement": "kWh"}, {"unit_of_measurement": "A"}],
+            {"unit_of_measurement": "kWh"},
+            id="uoms_no_device_class",
+        ),
+    ],
+)
+async def test_sensor_issue_deleted_when_members_match(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    issue_kind: str,
+    member_attributes: list[dict[str, str]],
+    fixed_attributes: dict[str, str],
+) -> None:
+    """Test a mismatch issue is deleted once the members match again."""
+    entity_ids = ["sensor.test_1", "sensor.test_2"]
+    base_attributes = {"unit_of_measurement": "kWh"}
+    for entity_id, attributes in zip(entity_ids, member_attributes, strict=True):
+        hass.states.async_set(entity_id, "1", base_attributes | attributes)
+    config = {
+        SENSOR_DOMAIN: {
+            "platform": DOMAIN,
+            "name": "test_sum",
+            "type": "sum",
+            "entities": entity_ids,
+        }
+    }
+    assert await async_setup_component(hass, "sensor", config)
+    await hass.async_block_till_done()
+    issue_id = f"sensor.test_sum_{issue_kind}"
+    assert issue_registry.async_get_issue(DOMAIN, issue_id)
+
+    hass.states.async_set(entity_ids[1], "2", base_attributes | fixed_attributes)
+    await hass.async_block_till_done()
+
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+
+async def test_config_entry_issues_linked_to_entry(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test issues of a config entry sensor group are removed with the entry."""
+    hass.states.async_set(
+        "sensor.test_1",
+        str(VALUES[0]),
+        {
+            "device_class": SensorDeviceClass.ENERGY,
+            "state_class": SensorStateClass.TOTAL,
+            "unit_of_measurement": "kWh",
+        },
+    )
+    hass.states.async_set(
+        "sensor.test_2",
+        str(VALUES[1]),
+        {
+            "device_class": SensorDeviceClass.CURRENT,
+            "state_class": SensorStateClass.MEASUREMENT,
+            "unit_of_measurement": "A",
+        },
+    )
+    config_entry = MockConfigEntry(
+        data={},
+        domain=DOMAIN,
+        options={
+            "entities": ["sensor.test_1", "sensor.test_2"],
+            "group_type": "sensor",
+            "hide_members": False,
+            "ignore_non_numeric": False,
+            "name": "test_sum",
+            "type": "sum",
+        },
+        title="test_sum",
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    issue_ids = [
+        "sensor.test_sum_uoms_not_matching_no_device_class",
+        "sensor.test_sum_device_classes_not_matching",
+        "sensor.test_sum_state_classes_not_matching",
+    ]
+    for issue_id in issue_ids:
+        issue = issue_registry.async_get_issue(DOMAIN, issue_id)
+        assert issue is not None
+        assert issue.config_entry_id == config_entry.entry_id
+
+    await hass.config_entries.async_remove(config_entry.entry_id)
+    await hass.async_block_till_done()
+    for issue_id in issue_ids:
+        assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
 
 
 async def test_sensor_calculated_result_fails_on_uom(hass: HomeAssistant) -> None:
@@ -750,7 +969,7 @@ async def test_sensor_calculated_properties_not_convertible_device_class(
     hass: HomeAssistant,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Test the sensor calculating device_class, state_class and unit of measurement when device class not convertible."""
+    """Test sensor with non-convertible device class."""
     config = {
         SENSOR_DOMAIN: {
             "platform": DOMAIN,
@@ -861,10 +1080,66 @@ async def test_last_sensor(hass: HomeAssistant) -> None:
         assert state.attributes.get("last_entity_id") == entity_id
 
 
+async def test_first_available_sensor(hass: HomeAssistant) -> None:
+    """Test the first available sensor."""
+    config = {
+        SENSOR_DOMAIN: {
+            "platform": DOMAIN,
+            "name": "test_first_available",
+            "type": "first_available",
+            "entities": ["sensor.test_1", "sensor.test_2", "sensor.test_3"],
+            "unique_id": "very_unique_id_first_available_sensor",
+            "ignore_non_numeric": True,
+        }
+    }
+
+    assert await async_setup_component(hass, "sensor", config)
+    await hass.async_block_till_done()
+
+    entity_ids = config["sensor"]["entities"]
+
+    # Ensure that while sensor states are being set
+    # the group will always point to the first available sensor.
+
+    for entity_id, value in dict(zip(entity_ids, VALUES, strict=False)).items():
+        hass.states.async_set(entity_id, value)
+        await hass.async_block_till_done()
+        state = hass.states.get("sensor.test_first_available")
+        assert str(float(VALUES[0])) == state.state
+        assert entity_ids[0] == state.attributes.get("first_available_entity_id")
+
+    # If the second sensor of the group becomes unavailable
+    # then the first one should still be taken.
+
+    hass.states.async_set(entity_ids[1], STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.test_first_available")
+    assert str(float(VALUES[0])) == state.state
+    assert entity_ids[0] == state.attributes.get("first_available_entity_id")
+
+    # If the first sensor of the group becomes now unavailable
+    # then the third one should be taken.
+
+    hass.states.async_set(entity_ids[0], STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.test_first_available")
+    assert str(float(VALUES[2])) == state.state
+    assert entity_ids[2] == state.attributes.get("first_available_entity_id")
+
+    # If all sensors of the group become unavailable
+    # then the group should also be unavailable.
+
+    hass.states.async_set(entity_ids[2], STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    state = hass.states.get("sensor.test_first_available")
+    assert state.state == STATE_UNAVAILABLE
+    assert state.attributes.get("first_available_entity_id") is None
+
+
 async def test_sensors_attributes_added_when_entity_info_available(
     hass: HomeAssistant,
 ) -> None:
-    """Test the sensor calculate attributes once all entities attributes are available."""
+    """Test sensor calculates attributes once all entities are available."""
     config = {
         SENSOR_DOMAIN: {
             "platform": DOMAIN,
@@ -1102,3 +1377,33 @@ async def test_sensor_different_attributes_ignore_non_numeric(
             state.attributes.get("unit_of_measurement")
             == test_case["expected_unit_of_measurement"]
         )
+
+
+async def test_config_entry_without_ignore_non_numeric(hass: HomeAssistant) -> None:
+    """Test a group without the option does not ignore non-numeric members."""
+    config_entry = MockConfigEntry(
+        data={},
+        domain=DOMAIN,
+        options={
+            "entities": ["sensor.test_1", "sensor.test_2"],
+            "group_type": "sensor",
+            "hide_members": False,
+            "name": "test_sum",
+            "type": "sum",
+        },
+        title="test_sum",
+        version=1,
+        minor_version=2,
+    )
+    config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    hass.states.async_set("sensor.test_1", "10")
+    hass.states.async_set("sensor.test_2", "20")
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.test_sum").state == "30.0"
+
+    hass.states.async_set("sensor.test_2", STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.test_sum").state == STATE_UNKNOWN

@@ -1,6 +1,7 @@
 """Define tests for the generic (IP camera) integration."""
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.generic.const import (
     CONF_CONTENT_TYPE,
@@ -20,8 +21,6 @@ from homeassistant.const import (
     HTTP_BASIC_AUTHENTICATION,
 )
 from homeassistant.core import HomeAssistant
-
-from tests.common import MockConfigEntry
 
 
 @pytest.mark.usefixtures("fakeimg_png")
@@ -49,7 +48,8 @@ async def test_reload_on_title_change(
     await hass.async_block_till_done()
 
     assert (
-        hass.states.get("camera.test_camera").attributes["friendly_name"] == "New Title"
+        hass.states.get("camera.test_camera").attributes["friendly_name"]
+        == "Test Camera New Title"
     )
 
 

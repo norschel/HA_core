@@ -6,14 +6,13 @@ from typing import Any
 from unittest.mock import ANY, patch
 
 import pytest
+from pytest_homeassistant.typing import ClientSessionGenerator
 
 from homeassistant.components import config
-from homeassistant.components.config import scene
+from homeassistant.components.config import DOMAIN, scene
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
-
-from tests.typing import ClientSessionGenerator
 
 
 @pytest.fixture
@@ -32,7 +31,7 @@ async def test_create_scene(
 ) -> None:
     """Test creating a scene."""
     with patch.object(config, "SECTIONS", [scene]):
-        await async_setup_component(hass, "config", {})
+        await async_setup_component(hass, DOMAIN, {})
 
     assert sorted(hass.states.async_entity_ids("scene")) == []
 
@@ -79,7 +78,7 @@ async def test_update_scene(
 ) -> None:
     """Test updating a scene."""
     with patch.object(config, "SECTIONS", [scene]):
-        await async_setup_component(hass, "config", {})
+        await async_setup_component(hass, DOMAIN, {})
 
     assert sorted(hass.states.async_entity_ids("scene")) == []
 
@@ -120,6 +119,36 @@ async def test_update_scene(
 
 @pytest.mark.parametrize("scene_config", [{}])
 @pytest.mark.usefixtures("setup_scene")
+async def test_update_scene_with_error(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    hass_config_store: dict[str, Any],
+) -> None:
+    """Test updating a scene with an invalid config."""
+    with patch.object(config, "SECTIONS", [scene]):
+        await async_setup_component(hass, DOMAIN, {})
+
+    client = await hass_client()
+
+    orig_data = [{"id": "light_on"}]
+    hass_config_store["scenes.yaml"] = orig_data
+
+    resp = await client.post(
+        "/api/config/scene/config/light_on",
+        data=json.dumps({"entities": {"light.test": {"state": "on"}}}),
+    )
+    await hass.async_block_till_done()
+
+    assert resp.status == HTTPStatus.BAD_REQUEST
+    # There is no list of errors, the path is not a path in the posted config
+    assert await resp.json() == {
+        "message": "Message malformed: required key not provided at 'states[0].name'"
+    }
+    assert hass_config_store["scenes.yaml"] == [{"id": "light_on"}]
+
+
+@pytest.mark.parametrize("scene_config", [{}])
+@pytest.mark.usefixtures("setup_scene")
 async def test_bad_formatted_scene(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,
@@ -127,7 +156,7 @@ async def test_bad_formatted_scene(
 ) -> None:
     """Test that we handle scene without ID."""
     with patch.object(config, "SECTIONS", [scene]):
-        await async_setup_component(hass, "config", {})
+        await async_setup_component(hass, DOMAIN, {})
 
     assert sorted(hass.states.async_entity_ids("scene")) == []
 
@@ -197,7 +226,7 @@ async def test_delete_scene(
     assert len(entity_registry.entities) == 2
 
     with patch.object(config, "SECTIONS", [scene]):
-        assert await async_setup_component(hass, "config", {})
+        assert await async_setup_component(hass, DOMAIN, {})
 
     assert sorted(hass.states.async_entity_ids("scene")) == [
         "scene.light_off",
@@ -237,7 +266,7 @@ async def test_api_calls_require_admin(
 ) -> None:
     """Test scene APIs endpoints do not work as a normal user."""
     with patch.object(config, "SECTIONS", [scene]):
-        await async_setup_component(hass, "config", {})
+        await async_setup_component(hass, DOMAIN, {})
 
     hass_config_store["scenes.yaml"] = [
         {

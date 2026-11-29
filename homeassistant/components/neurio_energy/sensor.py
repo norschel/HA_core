@@ -1,13 +1,12 @@
 """Support for monitoring a Neurio energy sensor."""
 
-from __future__ import annotations
-
 from datetime import timedelta
 import logging
+from typing import override
 
 import neurio
+import probatio
 import requests.exceptions
-import voluptuous as vol
 
 from homeassistant.components.sensor import (
     PLATFORM_SCHEMA as SENSOR_PLATFORM_SCHEMA,
@@ -43,9 +42,9 @@ MIN_TIME_BETWEEN_ACTIVE_UPDATES = timedelta(seconds=10)
 
 PLATFORM_SCHEMA = SENSOR_PLATFORM_SCHEMA.extend(
     {
-        vol.Required(CONF_API_KEY): cv.string,
-        vol.Required(CONF_API_SECRET): cv.string,
-        vol.Required(CONF_SENSOR_ID): cv.string,
+        probatio.Required(probatio.Secret(CONF_API_KEY)): cv.string,
+        probatio.Required(probatio.Secret(CONF_API_SECRET)): cv.string,
+        probatio.Required(CONF_SENSOR_ID): cv.string,
     }
 )
 
@@ -76,21 +75,17 @@ def setup_platform(
     update_daily()
     update_active()
 
-    # Active power sensor
-    add_entities([NeurioEnergy(data, ACTIVE_NAME, ACTIVE_TYPE, update_active)])
-    # Daily power sensor
-    add_entities([NeurioEnergy(data, DAILY_NAME, DAILY_TYPE, update_daily)])
-    # Active generation sensor
     add_entities(
         [
+            NeurioEnergy(data, ACTIVE_NAME, ACTIVE_TYPE, update_active),
+            NeurioEnergy(data, DAILY_NAME, DAILY_TYPE, update_daily),
             NeurioEnergy(
                 data, ACTIVE_GENERATION_NAME, ACTIVE_GENERATION_TYPE, update_active
-            )
+            ),
+            NeurioEnergy(
+                data, DAILY_GENERATION_NAME, DAILY_GENERATION_TYPE, update_daily
+            ),
         ]
-    )
-    # Daily generation sensor
-    add_entities(
-        [NeurioEnergy(data, DAILY_GENERATION_NAME, DAILY_GENERATION_TYPE, update_daily)]
     )
 
 
@@ -139,7 +134,7 @@ class NeurioData:
             sample = self.neurio_client.get_samples_live_last(self.sensor_id)
             self._active_power = sample["consumptionPower"]
             self._active_generation = sample.get("generationPower")
-        except (requests.exceptions.RequestException, ValueError, KeyError):
+        except requests.exceptions.RequestException, ValueError, KeyError:
             _LOGGER.warning("Could not update current power usage")
 
     def get_daily_usage(self) -> None:
@@ -155,7 +150,7 @@ class NeurioData:
             history = self.neurio_client.get_samples_stats(
                 self.sensor_id, start_time, "days", end_time
             )
-        except (requests.exceptions.RequestException, ValueError, KeyError):
+        except requests.exceptions.RequestException, ValueError, KeyError:
             _LOGGER.warning("Could not update daily power usage")
             return
 
@@ -200,16 +195,19 @@ class NeurioEnergy(SensorEntity):
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
 
     @property
+    @override
     def name(self):
         """Return the name of the sensor."""
         return self._name
 
     @property
+    @override
     def native_value(self):
         """Return the state of the sensor."""
         return self._state
 
     @property
+    @override
     def native_unit_of_measurement(self):
         """Return the unit of measurement of this entity, if any."""
         return self._unit_of_measurement

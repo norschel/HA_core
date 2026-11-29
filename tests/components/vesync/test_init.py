@@ -3,6 +3,7 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 from pyvesync import VeSync
 from pyvesync.utils.errors import (
     VeSyncAPIResponseError,
@@ -10,17 +11,12 @@ from pyvesync.utils.errors import (
     VeSyncServerError,
 )
 
-from homeassistant.components.vesync import (
-    async_remove_config_entry_device,
-    async_setup_entry,
-)
+from homeassistant.components.vesync import async_remove_config_entry_device
 from homeassistant.components.vesync.const import DOMAIN
 from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
-
-from tests.common import MockConfigEntry
 
 
 @pytest.mark.parametrize(
@@ -54,13 +50,14 @@ async def test_async_setup_entry__no_devices(
 ) -> None:
     """Test setup connects to vesync and creates empty config when no devices."""
     with patch.object(hass.config_entries, "async_forward_entry_setups") as setups_mock:
-        assert await async_setup_entry(hass, config_entry)
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
         # Assert platforms loaded
         await hass.async_block_till_done()
         assert setups_mock.call_count == 1
         assert setups_mock.call_args.args[0] == config_entry
         assert setups_mock.call_args.args[1] == [
             Platform.BINARY_SENSOR,
+            Platform.BUTTON,
             Platform.FAN,
             Platform.HUMIDIFIER,
             Platform.LIGHT,
@@ -81,13 +78,14 @@ async def test_async_setup_entry__loads_fans(
     manager._dev_list["fans"].append(fan)
 
     with patch.object(hass.config_entries, "async_forward_entry_setups") as setups_mock:
-        assert await async_setup_entry(hass, config_entry)
+        assert await hass.config_entries.async_setup(config_entry.entry_id)
         # Assert platforms loaded
         await hass.async_block_till_done()
         assert setups_mock.call_count == 1
         assert setups_mock.call_args.args[0] == config_entry
         assert setups_mock.call_args.args[1] == [
             Platform.BINARY_SENSOR,
+            Platform.BUTTON,
             Platform.FAN,
             Platform.HUMIDIFIER,
             Platform.LIGHT,
@@ -129,7 +127,7 @@ async def test_migrate_config_entry(
     await hass.config_entries.async_setup(switch_old_id_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    assert switch_old_id_config_entry.minor_version == 2
+    assert switch_old_id_config_entry.minor_version == 3
 
     migrated_switch = entity_registry.async_get(switch.entity_id)
     assert migrated_switch is not None
@@ -150,6 +148,8 @@ async def test_migrate_config_entry(
         e for e in entity_registry.entities.values() if e.domain == "humidifier"
     ]
     assert len(humidifier_entities) == 2
+    assert switch_old_id_config_entry.version == 1
+    assert switch_old_id_config_entry.unique_id == "TESTACCOUNTID"
 
 
 async def test_async_remove_config_entry_device_positive(

@@ -4,7 +4,7 @@ from collections.abc import Callable, Coroutine
 from unittest.mock import patch
 
 import pytest
-from zigpy.device import Device
+from zigpy.device import ZigbeeDevice
 from zigpy.profiles import zha
 from zigpy.zcl.clusters import closures
 import zigpy.zcl.foundation as zcl_f
@@ -12,16 +12,10 @@ import zigpy.zcl.foundation as zcl_f
 from homeassistant.components.cover import (
     ATTR_CURRENT_POSITION,
     ATTR_CURRENT_TILT_POSITION,
-    ATTR_TILT_POSITION,
     DOMAIN as COVER_DOMAIN,
-    SERVICE_CLOSE_COVER,
-    SERVICE_CLOSE_COVER_TILT,
-    SERVICE_OPEN_COVER,
-    SERVICE_OPEN_COVER_TILT,
-    SERVICE_SET_COVER_POSITION,
-    SERVICE_SET_COVER_TILT_POSITION,
-    SERVICE_STOP_COVER,
-    SERVICE_STOP_COVER_TILT,
+    CoverEntityFeature,
+    CoverService,
+    CoverServiceArgument,
     CoverState,
 )
 from homeassistant.components.zha.helpers import (
@@ -65,7 +59,7 @@ WCCS = closures.WindowCovering.ConfigStatus
 async def test_cover(
     hass: HomeAssistant,
     setup_zha: Callable[..., Coroutine[None]],
-    zigpy_device_mock: Callable[..., Device],
+    zigpy_device_mock: Callable[..., ZigbeeDevice],
 ) -> None:
     """Test ZHA cover platform."""
 
@@ -101,12 +95,7 @@ async def test_cover(
     entity_id = find_entity_id(Platform.COVER, zha_device_proxy, hass)
     assert entity_id is not None
 
-    assert (
-        not zha_device_proxy.device.endpoints[1]
-        .all_cluster_handlers[f"1:0x{cluster.cluster_id:04x}"]
-        .inverted
-    )
-    assert cluster.read_attributes.call_count == 3
+    assert cluster.read_attributes.call_count == 2
     assert (
         WCAttrs.current_position_lift_percentage.name
         in cluster.read_attributes.call_args[0][0]
@@ -150,7 +139,7 @@ async def test_cover(
     # close lift from UI
     with patch("zigpy.zcl.Cluster.request", return_value=[0x1, zcl_f.Status.SUCCESS]):
         await hass.services.async_call(
-            COVER_DOMAIN, SERVICE_CLOSE_COVER, {"entity_id": entity_id}, blocking=True
+            COVER_DOMAIN, CoverService.CLOSE, {"entity_id": entity_id}, blocking=True
         )
         assert cluster.request.call_count == 1
         assert cluster.request.call_args[0][0] is False
@@ -176,7 +165,7 @@ async def test_cover(
     with patch("zigpy.zcl.Cluster.request", return_value=[0x1, zcl_f.Status.SUCCESS]):
         await hass.services.async_call(
             COVER_DOMAIN,
-            SERVICE_CLOSE_COVER_TILT,
+            CoverService.CLOSE_TILT,
             {"entity_id": entity_id},
             blocking=True,
         )
@@ -201,7 +190,7 @@ async def test_cover(
     # open lift from UI
     with patch("zigpy.zcl.Cluster.request", return_value=[0x0, zcl_f.Status.SUCCESS]):
         await hass.services.async_call(
-            COVER_DOMAIN, SERVICE_OPEN_COVER, {"entity_id": entity_id}, blocking=True
+            COVER_DOMAIN, CoverService.OPEN, {"entity_id": entity_id}, blocking=True
         )
         assert cluster.request.call_count == 1
         assert cluster.request.call_args[0][0] is False
@@ -221,7 +210,7 @@ async def test_cover(
     with patch("zigpy.zcl.Cluster.request", return_value=[0x0, zcl_f.Status.SUCCESS]):
         await hass.services.async_call(
             COVER_DOMAIN,
-            SERVICE_OPEN_COVER_TILT,
+            CoverService.OPEN_TILT,
             {"entity_id": entity_id},
             blocking=True,
         )
@@ -247,7 +236,7 @@ async def test_cover(
     with patch("zigpy.zcl.Cluster.request", return_value=[0x5, zcl_f.Status.SUCCESS]):
         await hass.services.async_call(
             COVER_DOMAIN,
-            SERVICE_SET_COVER_POSITION,
+            CoverService.SET_POSITION,
             {"entity_id": entity_id, "position": 47},
             blocking=True,
         )
@@ -279,8 +268,8 @@ async def test_cover(
     with patch("zigpy.zcl.Cluster.request", return_value=[0x5, zcl_f.Status.SUCCESS]):
         await hass.services.async_call(
             COVER_DOMAIN,
-            SERVICE_SET_COVER_TILT_POSITION,
-            {"entity_id": entity_id, ATTR_TILT_POSITION: 47},
+            CoverService.SET_TILT_POSITION,
+            {"entity_id": entity_id, CoverServiceArgument.TILT_POSITION: 47},
             blocking=True,
         )
         assert cluster.request.call_count == 1
@@ -310,7 +299,7 @@ async def test_cover(
     # stop from UI
     with patch("zigpy.zcl.Cluster.request", return_value=[0x2, zcl_f.Status.SUCCESS]):
         await hass.services.async_call(
-            COVER_DOMAIN, SERVICE_STOP_COVER, {"entity_id": entity_id}, blocking=True
+            COVER_DOMAIN, CoverService.STOP, {"entity_id": entity_id}, blocking=True
         )
         assert cluster.request.call_count == 1
         assert cluster.request.call_args[0][0] is False
@@ -321,7 +310,7 @@ async def test_cover(
     with patch("zigpy.zcl.Cluster.request", return_value=[0x2, zcl_f.Status.SUCCESS]):
         await hass.services.async_call(
             COVER_DOMAIN,
-            SERVICE_STOP_COVER_TILT,
+            CoverService.STOP_TILT,
             {"entity_id": entity_id},
             blocking=True,
         )
@@ -332,10 +321,74 @@ async def test_cover(
         assert cluster.request.call_args[1]["expect_reply"] is True
 
 
+async def test_cover_supported_features_runtime_update(
+    hass: HomeAssistant,
+    setup_zha: Callable[..., Coroutine[None]],
+    zigpy_device_mock: Callable[..., ZigbeeDevice],
+) -> None:
+    """Test ZHA cover supported features update at runtime."""
+    await setup_zha()
+    gateway = get_zha_gateway(hass)
+    gateway_proxy: ZHAGatewayProxy = get_zha_gateway_proxy(hass)
+
+    zigpy_device = zigpy_device_mock(
+        {
+            1: {
+                SIG_EP_PROFILE: zha.PROFILE_ID,
+                SIG_EP_TYPE: zha.DeviceType.WINDOW_COVERING_DEVICE,
+                SIG_EP_INPUT: [closures.WindowCovering.cluster_id],
+                SIG_EP_OUTPUT: [],
+            }
+        },
+    )
+    cluster = zigpy_device.endpoints[1].window_covering
+    cluster.PLUGGED_ATTR_READS = {
+        WCAttrs.current_position_lift_percentage.name: 0,
+        WCAttrs.current_position_tilt_percentage.name: 100,
+        WCAttrs.window_covering_type.name: WCT.Tilt_blind_tilt_and_lift,
+        WCAttrs.config_status.name: WCCS(~WCCS.Open_up_commands_reversed),
+    }
+    update_attribute_cache(cluster)
+
+    gateway.get_or_create_device(zigpy_device)
+    await gateway.async_device_initialized(zigpy_device)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    zha_device_proxy: ZHADeviceProxy = gateway_proxy.get_device_proxy(zigpy_device.ieee)
+    entity_id = find_entity_id(Platform.COVER, zha_device_proxy, hass)
+    assert entity_id is not None
+
+    await async_update_entity(hass, entity_id)
+    state = hass.states.get(entity_id)
+    assert state
+    assert state.attributes["supported_features"] == (
+        CoverEntityFeature.OPEN
+        | CoverEntityFeature.CLOSE
+        | CoverEntityFeature.SET_POSITION
+        | CoverEntityFeature.STOP
+        | CoverEntityFeature.OPEN_TILT
+        | CoverEntityFeature.CLOSE_TILT
+        | CoverEntityFeature.STOP_TILT
+        | CoverEntityFeature.SET_TILT_POSITION
+    )
+
+    await send_attributes_report(
+        hass, cluster, {WCAttrs.window_covering_type.id: WCT.Tilt_blind_tilt_only}
+    )
+    state = hass.states.get(entity_id)
+    assert state
+    assert state.attributes["supported_features"] == (
+        CoverEntityFeature.OPEN_TILT
+        | CoverEntityFeature.CLOSE_TILT
+        | CoverEntityFeature.STOP_TILT
+        | CoverEntityFeature.SET_TILT_POSITION
+    )
+
+
 async def test_cover_failures(
     hass: HomeAssistant,
     setup_zha: Callable[..., Coroutine[None]],
-    zigpy_device_mock: Callable[..., Device],
+    zigpy_device_mock: Callable[..., ZigbeeDevice],
 ) -> None:
     """Test ZHA cover platform failure cases."""
     await setup_zha()
@@ -369,11 +422,25 @@ async def test_cover_failures(
     assert entity_id is not None
 
     # test that the state has changed from unavailable to closed
-    await send_attributes_report(hass, cluster, {0: 0, 8: 100, 1: 1})
+    await send_attributes_report(
+        hass,
+        cluster,
+        {
+            WCAttrs.current_position_lift_percentage.id: 100,
+            WCAttrs.current_position_tilt_percentage.id: 100,
+        },
+    )
     assert hass.states.get(entity_id).state == CoverState.CLOSED
 
     # test that it opens
-    await send_attributes_report(hass, cluster, {0: 1, 8: 0, 1: 100})
+    await send_attributes_report(
+        hass,
+        cluster,
+        {
+            WCAttrs.current_position_lift_percentage.id: 0,
+            WCAttrs.current_position_tilt_percentage.id: 0,
+        },
+    )
     assert hass.states.get(entity_id).state == CoverState.OPEN
 
     # close from UI
@@ -387,7 +454,7 @@ async def test_cover_failures(
         with pytest.raises(HomeAssistantError, match=r"Failed to close cover"):
             await hass.services.async_call(
                 COVER_DOMAIN,
-                SERVICE_CLOSE_COVER,
+                CoverService.CLOSE,
                 {"entity_id": entity_id},
                 blocking=True,
             )
@@ -407,7 +474,7 @@ async def test_cover_failures(
         with pytest.raises(HomeAssistantError, match=r"Failed to close cover tilt"):
             await hass.services.async_call(
                 COVER_DOMAIN,
-                SERVICE_CLOSE_COVER_TILT,
+                CoverService.CLOSE_TILT,
                 {"entity_id": entity_id},
                 blocking=True,
             )
@@ -428,7 +495,7 @@ async def test_cover_failures(
         with pytest.raises(HomeAssistantError, match=r"Failed to open cover"):
             await hass.services.async_call(
                 COVER_DOMAIN,
-                SERVICE_OPEN_COVER,
+                CoverService.OPEN,
                 {"entity_id": entity_id},
                 blocking=True,
             )
@@ -448,7 +515,7 @@ async def test_cover_failures(
         with pytest.raises(HomeAssistantError, match=r"Failed to open cover tilt"):
             await hass.services.async_call(
                 COVER_DOMAIN,
-                SERVICE_OPEN_COVER_TILT,
+                CoverService.OPEN_TILT,
                 {"entity_id": entity_id},
                 blocking=True,
             )
@@ -469,7 +536,7 @@ async def test_cover_failures(
         with pytest.raises(HomeAssistantError, match=r"Failed to set cover position"):
             await hass.services.async_call(
                 COVER_DOMAIN,
-                SERVICE_SET_COVER_POSITION,
+                CoverService.SET_POSITION,
                 {"entity_id": entity_id, "position": 47},
                 blocking=True,
             )
@@ -492,7 +559,7 @@ async def test_cover_failures(
         ):
             await hass.services.async_call(
                 COVER_DOMAIN,
-                SERVICE_SET_COVER_TILT_POSITION,
+                CoverService.SET_TILT_POSITION,
                 {"entity_id": entity_id, "tilt_position": 42},
                 blocking=True,
             )
@@ -513,7 +580,7 @@ async def test_cover_failures(
         with pytest.raises(HomeAssistantError, match=r"Failed to stop cover"):
             await hass.services.async_call(
                 COVER_DOMAIN,
-                SERVICE_STOP_COVER,
+                CoverService.STOP,
                 {"entity_id": entity_id},
                 blocking=True,
             )
@@ -534,7 +601,7 @@ async def test_cover_failures(
         with pytest.raises(HomeAssistantError, match=r"Failed to stop cover"):
             await hass.services.async_call(
                 COVER_DOMAIN,
-                SERVICE_STOP_COVER_TILT,
+                CoverService.STOP_TILT,
                 {"entity_id": entity_id},
                 blocking=True,
             )

@@ -1,9 +1,10 @@
 """Tests for HomematicIP Cloud climate."""
 
-import datetime
+import datetime as dt
 from unittest.mock import patch
 
 from homematicip.base.enums import AbsenceType
+from homematicip.connection.rest_connection import RestResult
 from homematicip.functionalHomes import IndoorClimateHome
 import pytest
 
@@ -23,8 +24,12 @@ from homeassistant.components.homematicip_cloud.climate import (
     ATTR_PRESET_END_TIME,
     PERMANENT_END_TIME,
 )
+from homeassistant.components.homematicip_cloud.entity import (
+    ATTR_GROUP_MEMBER_UNREACHABLE,
+)
+from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .helper import (
     HAPID,
@@ -78,6 +83,24 @@ async def test_hmip_heating_group_heat(
     await async_manipulate_test_data(hass, hmip_device, "actualTemperature", 22.5)
     ha_state = hass.states.get(entity_id)
     assert ha_state.attributes[ATTR_CURRENT_TEMPERATURE] == 22.5
+
+    # Temperature is below the minimum.
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": entity_id, "temperature": 4.0},
+            blocking=True,
+        )
+
+    # Temperature is above the maximum.
+    with pytest.raises(ServiceValidationError):
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": entity_id, "temperature": 31.0},
+            blocking=True,
+        )
 
     await hass.services.async_call(
         "climate",
@@ -428,6 +451,72 @@ async def test_hmip_heating_group_heat_with_radiator(
     ]
 
 
+async def test_hmip_heating_group_set_hvac_mode_error(
+    hass: HomeAssistant, default_mock_hap_factory: HomeFactory
+) -> None:
+    """Test error when setting the heating control mode."""
+    entity_id = "climate.badezimmer"
+    entity_name = "Badezimmer"
+
+    mock_hap = await default_mock_hap_factory.async_get_mock_hap(
+        test_devices=["Wandthermostat", "Heizkörperthermostat3"],
+        test_groups=[entity_name],
+    )
+
+    ha_state, hmip_device = get_and_check_entity_basics(
+        hass, mock_hap, entity_id, entity_name, None
+    )
+
+    assert ha_state.state == HVACMode.AUTO
+
+    with (
+        patch.object(
+            hmip_device,
+            "set_control_mode_async",
+            return_value=RestResult(
+                status=400,
+                text='{"errorCode": "INVALID_REQUEST"}',
+            ),
+        ) as mock_set_control_mode,
+        pytest.raises(HomeAssistantError, match="INVALID_REQUEST"),
+    ):
+        await hass.services.async_call(
+            "climate",
+            "set_hvac_mode",
+            {"entity_id": entity_id, "hvac_mode": HVACMode.HEAT},
+            blocking=True,
+        )
+
+    assert mock_set_control_mode.await_count == 1
+
+    ha_state = hass.states.get(entity_id)
+    assert ha_state.state == HVACMode.AUTO
+
+
+async def test_hmip_heating_group_availability(
+    hass: HomeAssistant, default_mock_hap_factory: HomeFactory
+) -> None:
+    """Test heating group stays available when group member is unreachable."""
+    entity_id = "climate.badezimmer"
+    entity_name = "Badezimmer"
+    device_model = None
+    mock_hap = await default_mock_hap_factory.async_get_mock_hap(
+        test_groups=[entity_name]
+    )
+
+    ha_state, hmip_device = get_and_check_entity_basics(
+        hass, mock_hap, entity_id, entity_name, device_model
+    )
+
+    assert ha_state.state != STATE_UNAVAILABLE
+    assert not ha_state.attributes.get(ATTR_GROUP_MEMBER_UNREACHABLE)
+
+    await async_manipulate_test_data(hass, hmip_device, "unreach", True)
+    ha_state = hass.states.get(entity_id)
+    assert ha_state.state != STATE_UNAVAILABLE
+    assert ha_state.attributes[ATTR_GROUP_MEMBER_UNREACHABLE]
+
+
 async def test_hmip_heating_profile_default_name(
     hass: HomeAssistant, default_mock_hap_factory: HomeFactory
 ) -> None:
@@ -543,7 +632,7 @@ async def test_hmip_climate_services(
         blocking=True,
     )
     assert home.mock_calls[-1][0] == "activate_absence_with_period_async"
-    assert home.mock_calls[-1][1] == (datetime.datetime(2019, 2, 17, 14, 0),)
+    assert home.mock_calls[-1][1] == (dt.datetime(2019, 2, 17, 14, 0),)
     assert len(home._connection.mock_calls) == 3
 
     await hass.services.async_call(
@@ -553,7 +642,7 @@ async def test_hmip_climate_services(
         blocking=True,
     )
     assert home.mock_calls[-1][0] == "activate_absence_with_period_async"
-    assert home.mock_calls[-1][1] == (datetime.datetime(2019, 2, 17, 14, 0),)
+    assert home.mock_calls[-1][1] == (dt.datetime(2019, 2, 17, 14, 0),)
     assert len(home._connection.mock_calls) == 4
 
     await hass.services.async_call(
@@ -563,7 +652,7 @@ async def test_hmip_climate_services(
         blocking=True,
     )
     assert home.mock_calls[-1][0] == "activate_vacation_async"
-    assert home.mock_calls[-1][1] == (datetime.datetime(2019, 2, 17, 14, 0), 18.5)
+    assert home.mock_calls[-1][1] == (dt.datetime(2019, 2, 17, 14, 0), 18.5)
     assert len(home._connection.mock_calls) == 5
 
     await hass.services.async_call(
@@ -573,7 +662,7 @@ async def test_hmip_climate_services(
         blocking=True,
     )
     assert home.mock_calls[-1][0] == "activate_vacation_async"
-    assert home.mock_calls[-1][1] == (datetime.datetime(2019, 2, 17, 14, 0), 18.5)
+    assert home.mock_calls[-1][1] == (dt.datetime(2019, 2, 17, 14, 0), 18.5)
     assert len(home._connection.mock_calls) == 6
 
     await hass.services.async_call(

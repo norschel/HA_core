@@ -1,35 +1,25 @@
 """Fixtures for Gentex HomeLink tests."""
 
 from collections.abc import Generator
+from http import HTTPStatus
+from time import time
 from unittest.mock import AsyncMock, patch
 
 from homelink.model.button import Button
 import homelink.model.device
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.plugins import AiohttpClientMocker
 
-from homeassistant.components.gentex_homelink import DOMAIN
+from homeassistant.components.gentex_homelink.const import DOMAIN, OAUTH2_TOKEN_URL
 
-from . import TEST_ACCESS_JWT
-
-from tests.common import MockConfigEntry
+from . import TEST_UNIQUE_ID
 
 
 @pytest.fixture
-def mock_srp_auth() -> Generator[AsyncMock]:
-    """Mock SRP authentication."""
-    with patch(
-        "homeassistant.components.gentex_homelink.config_flow.SRPAuth"
-    ) as mock_srp_auth:
-        instance = mock_srp_auth.return_value
-        instance.async_get_access_token.return_value = {
-            "AuthenticationResult": {
-                "AccessToken": TEST_ACCESS_JWT,
-                "RefreshToken": "refresh",
-                "TokenType": "bearer",
-                "ExpiresIn": 3600,
-            }
-        }
-        yield instance
+def aioclient_mock_fixture(aioclient_mock: AiohttpClientMocker) -> None:
+    """Fixture to provide a aioclient mocker."""
+    aioclient_mock.post(OAUTH2_TOKEN_URL, status=HTTPStatus.OK, json={})
 
 
 @pytest.fixture
@@ -62,7 +52,7 @@ def mock_device() -> AsyncMock:
 def mock_config_entry() -> MockConfigEntry:
     """Mock setup entry."""
     return MockConfigEntry(
-        unique_id="some-uuid",
+        unique_id=TEST_UNIQUE_ID,
         version=1,
         domain=DOMAIN,
         data={
@@ -72,7 +62,7 @@ def mock_config_entry() -> MockConfigEntry:
                 "refresh_token": "refresh",
                 "expires_in": 3600,
                 "token_type": "bearer",
-                "expires_at": 1234567890,
+                "expires_at": time() + 3600,
             },
         },
     )
@@ -82,6 +72,6 @@ def mock_config_entry() -> MockConfigEntry:
 def mock_setup_entry() -> Generator[AsyncMock]:
     """Mock setup entry."""
     with patch(
-        "homeassistant.components.gentex_homelink.async_setup_entry", return_value=True
+        "homeassistant.components.gentex_homelink.async_setup_entry", return_value=None
     ) as mock_setup_entry:
         yield mock_setup_entry

@@ -1,14 +1,15 @@
 # serializer version: 1
 # name: test_times[time.fakespa_filter_cycle_1_end-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('balboa', 'ef:ef:ef:c0:ff:ee')]>,
     'disabled_by': None,
     'domain': 'time',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -38,7 +39,7 @@
 # name: test_times[time.fakespa_filter_cycle_1_end-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'FakeSpa Filter cycle 1 end',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'FakeSpa Filter cycle 1 end',
     }),
     'context': <ANY>,
     'entity_id': 'time.fakespa_filter_cycle_1_end',
@@ -50,14 +51,15 @@
 # ---
 # name: test_times[time.fakespa_filter_cycle_1_start-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('balboa', 'ef:ef:ef:c0:ff:ee')]>,
     'disabled_by': None,
     'domain': 'time',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -87,7 +89,7 @@
 # name: test_times[time.fakespa_filter_cycle_1_start-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'FakeSpa Filter cycle 1 start',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'FakeSpa Filter cycle 1 start',
     }),
     'context': <ANY>,
     'entity_id': 'time.fakespa_filter_cycle_1_start',
@@ -99,14 +101,15 @@
 # ---
 # name: test_times[time.fakespa_filter_cycle_2_end-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('balboa', 'ef:ef:ef:c0:ff:ee')]>,
     'disabled_by': None,
     'domain': 'time',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -136,7 +139,7 @@
 # name: test_times[time.fakespa_filter_cycle_2_end-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'FakeSpa Filter cycle 2 end',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'FakeSpa Filter cycle 2 end',
     }),
     'context': <ANY>,
     'entity_id': 'time.fakespa_filter_cycle_2_end',
@@ -148,14 +151,15 @@
 # ---
 # name: test_times[time.fakespa_filter_cycle_2_start-entry]
   EntityRegistryEntrySnapshot({
-    'aliases': set({
-    }),
+    'aliases': list([
+      None,
+    ]),
     'area_id': None,
     'capabilities': None,
     'config_entry_id': <ANY>,
-    'config_subentry_id': <ANY>,
+    'config_subentry_id': None,
     'device_class': None,
-    'device_id': <ANY>,
+    'device_id': <DeviceEntry identifiers=[('balboa', 'ef:ef:ef:c0:ff:ee')]>,
     'disabled_by': None,
     'domain': 'time',
     'entity_category': <EntityCategory.CONFIG: 'config'>,
@@ -185,7 +189,7 @@
 # name: test_times[time.fakespa_filter_cycle_2_start-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
-      'friendly_name': 'FakeSpa Filter cycle 2 start',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'FakeSpa Filter cycle 2 start',
     }),
     'context': <ANY>,
     'entity_id': 'time.fakespa_filter_cycle_2_start',

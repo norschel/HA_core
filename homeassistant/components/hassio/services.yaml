@@ -21,6 +21,10 @@ addon_stdin:
       example: core_ssh
       selector:
         addon:
+    input:
+      required: true
+      selector:
+        object:
 
 addon_stop:
   fields:
@@ -29,6 +33,42 @@ addon_stop:
       example: core_ssh
       selector:
         addon:
+
+app_start:
+  fields:
+    app:
+      required: true
+      example: core_ssh
+      selector:
+        app:
+
+app_restart:
+  fields:
+    app:
+      required: true
+      example: core_ssh
+      selector:
+        app:
+
+app_stdin:
+  fields:
+    app:
+      required: true
+      example: core_ssh
+      selector:
+        app:
+    input:
+      required: true
+      selector:
+        object:
+
+app_stop:
+  fields:
+    app:
+      required: true
+      example: core_ssh
+      selector:
+        app:
 
 host_reboot:
 host_shutdown:
@@ -64,12 +104,16 @@ backup_partial:
       default: false
       selector:
         boolean:
+    apps:
+      example: ["core_ssh", "core_samba", "core_mosquitto"]
+      selector:
+        object:
     addons:
       example: ["core_ssh", "core_samba", "core_mosquitto"]
       selector:
         object:
     folders:
-      example: ["homeassistant", "share"]
+      example: ["share", "ssl"]
       selector:
         object:
     name:
@@ -110,7 +154,11 @@ restore_partial:
       selector:
         boolean:
     folders:
-      example: ["homeassistant", "share"]
+      example: ["share", "ssl"]
+      selector:
+        object:
+    apps:
+      example: ["core_ssh", "core_samba", "core_mosquitto"]
       selector:
         object:
     addons:
@@ -121,3 +169,13 @@ restore_partial:
       example: "password"
       selector:
         text:
+
+mount_reload:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          filter:
+            integration: hassio
+            model: Home Assistant Mount

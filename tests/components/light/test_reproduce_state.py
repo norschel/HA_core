@@ -1,12 +1,16 @@
 """Test reproduce state for Light."""
 
 import pytest
+from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.components import light
+from homeassistant.components.light import (
+    DOMAIN,
+    LightEntityStateAttribute,
+    LightServiceArgument,
+)
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers.state import async_reproduce_state
-
-from tests.common import async_mock_service
 
 VALID_BRIGHTNESS = {"brightness": 180}
 VALID_EFFECT = {"effect": "random"}
@@ -39,8 +43,8 @@ async def test_reproducing_states(
     hass.states.async_set("light.entity_rgb", "on", VALID_RGB_COLOR)
     hass.states.async_set("light.entity_xy", "on", VALID_XY_COLOR)
 
-    turn_on_calls = async_mock_service(hass, "light", "turn_on")
-    turn_off_calls = async_mock_service(hass, "light", "turn_off")
+    turn_on_calls = async_mock_service(hass, DOMAIN, "turn_on")
+    turn_off_calls = async_mock_service(hass, DOMAIN, "turn_off")
 
     # These calls should do nothing as entities already in desired state
     await async_reproduce_state(
@@ -155,7 +159,7 @@ async def test_filter_color_modes(
         **VALID_BRIGHTNESS,
     }
 
-    turn_on_calls = async_mock_service(hass, "light", "turn_on")
+    turn_on_calls = async_mock_service(hass, DOMAIN, "turn_on")
 
     await async_reproduce_state(
         hass, [State("light.entity", "on", {**all_colors, "color_mode": color_mode})]
@@ -175,7 +179,9 @@ async def test_filter_color_modes(
         },
         light.ColorMode.WHITE: {
             **VALID_BRIGHTNESS,
-            light.ATTR_WHITE: VALID_BRIGHTNESS[light.ATTR_BRIGHTNESS],
+            LightServiceArgument.WHITE: VALID_BRIGHTNESS[
+                LightEntityStateAttribute.BRIGHTNESS
+            ],
         },
         light.ColorMode.XY: {**VALID_BRIGHTNESS, **VALID_XY_COLOR},
     }
@@ -205,7 +211,7 @@ async def test_filter_color_modes_missing_attributes(
     )
     expected_fallback_log = "using color_temp (mireds) as fallback"
 
-    turn_on_calls = async_mock_service(hass, "light", "turn_on")
+    turn_on_calls = async_mock_service(hass, DOMAIN, "turn_on")
 
     all_colors = {
         **VALID_COLOR_TEMP_KELVIN,
@@ -228,19 +234,6 @@ async def test_filter_color_modes_missing_attributes(
     assert len(turn_on_calls) == 0
     assert expected_log in caplog.text
     assert expected_fallback_log not in caplog.text
-
-    # Test with deprecated `color_temp` attribute
-    stored_attributes["color_temp"] = 250
-    expected = {"brightness": 180, "color_temp_kelvin": 4000}
-    caplog.clear()
-    await async_reproduce_state(
-        hass,
-        [State("light.entity", "on", {**stored_attributes, "color_mode": color_mode})],
-    )
-
-    assert len(turn_on_calls) == 1
-    assert expected_log in caplog.text
-    assert expected_fallback_log in caplog.text
 
     # Test with correct `color_temp_kelvin` attribute
     expected = {"brightness": 180, "color_temp_kelvin": 4200}
@@ -274,7 +267,7 @@ async def test_filter_none(hass: HomeAssistant, saved_state) -> None:
     """Test filtering of parameters which are None."""
     hass.states.async_set("light.entity", "off", {})
 
-    turn_on_calls = async_mock_service(hass, "light", "turn_on")
+    turn_on_calls = async_mock_service(hass, DOMAIN, "turn_on")
 
     await async_reproduce_state(hass, [State("light.entity", "on", saved_state)])
 

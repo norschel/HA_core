@@ -1,7 +1,5 @@
 """Hass.io Add-on ingress service."""
 
-from __future__ import annotations
-
 import asyncio
 from collections.abc import Iterable
 from functools import lru_cache
@@ -18,11 +16,11 @@ from yarl import URL
 
 from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.typing import UNDEFINED
+from homeassistant.helpers.typing import Undefined
 from homeassistant.util.async_ import create_eager_task
 
-from .const import X_HASS_SOURCE, X_INGRESS_PATH
+from .const import X_FORWARDED_PREFIX, X_HASS_SOURCE, X_INGRESS_PATH
+from .handler import SupervisorConnection, get_supervisor_connection
 from .http import should_compress
 
 _LOGGER = logging.getLogger(__name__)
@@ -45,18 +43,16 @@ RESPONSE_HEADERS_FILTER = {
 }
 
 MIN_COMPRESSED_SIZE = 128
+MAX_WEBSOCKET_MESSAGE_SIZE = 16 * 1024 * 1024  # 16 MiB
 MAX_SIMPLE_RESPONSE_SIZE = 4194000
 
 DISABLED_TIMEOUT = ClientTimeout(total=None)
 
 
 @callback
-def async_setup_ingress_view(hass: HomeAssistant, host: str) -> None:
-    """Auth setup."""
-    websession = async_get_clientsession(hass)
-
-    hassio_ingress = HassIOIngress(host, websession)
-    hass.http.register_view(hassio_ingress)
+def async_setup_ingress_view(hass: HomeAssistant) -> None:
+    """Set up the Hass.io ingress HTTP view."""
+    hass.http.register_view(HassIOIngress(get_supervisor_connection(hass)))
 
 
 class HassIOIngress(HomeAssistantView):
@@ -66,11 +62,10 @@ class HassIOIngress(HomeAssistantView):
     url = "/api/hassio_ingress/{token}/{path:.*}"
     requires_auth = False
 
-    def __init__(self, host: str, websession: aiohttp.ClientSession) -> None:
+    def __init__(self, connection: SupervisorConnection) -> None:
         """Initialize a Hass.io ingress view."""
-        self._host = host
-        self._websession = websession
-        self._url = URL(f"http://{host}")
+        self._websession = connection.session
+        self._url = connection.base_url
 
     @lru_cache
     def _create_url(self, token: str, path: str) -> URL:
@@ -126,7 +121,10 @@ class HassIOIngress(HomeAssistantView):
             req_protocols = ()
 
         ws_server = web.WebSocketResponse(
-            protocols=req_protocols, autoclose=False, autoping=False
+            protocols=req_protocols,
+            autoclose=False,
+            autoping=False,
+            max_msg_size=MAX_WEBSOCKET_MESSAGE_SIZE,
         )
         await ws_server.prepare(request)
 
@@ -149,6 +147,7 @@ class HassIOIngress(HomeAssistantView):
                 protocols=req_protocols,
                 autoclose=False,
                 autoping=False,
+                max_msg_size=MAX_WEBSOCKET_MESSAGE_SIZE,
             ) as ws_client:
                 # Proxy requests
                 await asyncio.wait(
@@ -181,8 +180,7 @@ class HassIOIngress(HomeAssistantView):
             skip_auto_headers={hdrs.CONTENT_TYPE},
         ) as result:
             headers = _response_header(result)
-            content_length_int = 0
-            content_length = result.headers.get(hdrs.CONTENT_LENGTH, UNDEFINED)
+
             # Avoid parsing content_type in simple cases for better performance
             if maybe_content_type := result.headers.get(hdrs.CONTENT_TYPE):
                 content_type: str = (maybe_content_type.partition(";"))[0].strip()
@@ -190,17 +188,31 @@ class HassIOIngress(HomeAssistantView):
                 # default value according to RFC 2616
                 content_type = "application/octet-stream"
 
+            # Empty body responses (304, 204, HEAD, etc.) should not be streamed,
+            # otherwise aiohttp < 3.9.0 may generate an invalid "0\r\n\r\n" chunk
+            # This also avoids setting content_type for empty responses.
+            if must_be_empty_body(request.method, result.status):
+                # If upstream contains content-type, preserve it
+                # (e.g. for HEAD requests)
+                # Note: This still is omitting content-length. We can't simply forward
+                # the upstream length since the proxy might change the body length
+                # (e.g. due to compression).
+                if maybe_content_type:
+                    headers[hdrs.CONTENT_TYPE] = content_type
+                return web.Response(
+                    headers=headers,
+                    status=result.status,
+                )
+
             # Simple request
-            if (empty_body := must_be_empty_body(result.method, result.status)) or (
-                content_length is not UNDEFINED
+            content_length_int = 0
+            content_length = result.headers.get(hdrs.CONTENT_LENGTH, Undefined)
+            if (
+                content_length is not Undefined
                 and (content_length_int := int(content_length))
                 <= MAX_SIMPLE_RESPONSE_SIZE
             ):
-                # Return Response
-                if empty_body:
-                    body = None
-                else:
-                    body = await result.read()
+                body = await result.read()
                 simple_response = web.Response(
                     headers=headers,
                     status=result.status,
@@ -255,7 +267,9 @@ def _init_header(request: web.Request, token: str) -> CIMultiDict:
     )
     # Ingress information
     headers[X_HASS_SOURCE] = "core.ingress"
-    headers[X_INGRESS_PATH] = f"/api/hassio_ingress/{token}"
+    ingress_path = f"/api/hassio_ingress/{token}"
+    headers[X_INGRESS_PATH] = ingress_path
+    headers[X_FORWARDED_PREFIX] = ingress_path
 
     # Set X-Forwarded-For
     forward_for = request.headers.get(hdrs.X_FORWARDED_FOR)
