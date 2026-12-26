@@ -55,6 +55,7 @@ async def test_all_entities(
             device_id="zigbee-################-2",
         ),
         Fixture({"type:virtual;smartRoomControl"}, "vicare/RoomControl.json"),
+        Fixture({"type:ventilation"}, "vicare/ViAir300F.json"),
     ]
     with (
         patch(

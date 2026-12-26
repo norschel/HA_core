@@ -176,6 +176,21 @@ GLOBAL_SENSORS: tuple[ViCareBinarySensorEntityDescription, ...] = (
         translation_key="ventilation_frost_protection",
         value_getter=lambda api: api.getHeatExchangerFrostProtectionActive(),
     ),
+    ViCareBinarySensorEntityDescription(
+        key="ventilation_bypass",
+        translation_key="ventilation_bypass",
+        value_getter=lambda api: api.getBypassActive(),
+    ),
+    ViCareBinarySensorEntityDescription(
+        key="ventilation_bypass_automatic_mode",
+        translation_key="ventilation_bypass_automatic_mode",
+        value_getter=lambda api: api.getBypassAutomaticMode(),
+    ),
+    ViCareBinarySensorEntityDescription(
+        key="ventilation_bypass_open_mode",
+        translation_key="ventilation_bypass_open_mode",
+        value_getter=lambda api: api.getBypassOpenMode(),
+    ),
 )
 
 
